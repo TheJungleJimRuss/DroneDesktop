@@ -8,9 +8,21 @@ A personal logbook for one drone pilot: the flights they fly, the packs and airc
 One takeoff-to-landing on one pack, bounded by a Start and a Stop. Two hops on the same pack are two flights.
 _Avoid_: Sortie, run, pack (as a unit of flying)
 
+**Stop missed**:
+A flight that was never stopped, left with no end time until fixed by hand.
+_Avoid_: Open flight, dangling flight
+
 **Session**:
-A run of flights at one spot under one flight mode. Moving to another spot starts a new session.
+A run of flights at one spot under one flight mode. It ends by End, by starting a session at another spot, or by a stale close.
 _Avoid_: Outing, day, trip
+
+**Stale close**:
+The app ending a forgotten session at its last Stop, after a long gap with no flying or when the day changes.
+_Avoid_: Timeout, auto-end
+
+**Session summary**:
+What a session amounted to: its flights, airtime, packs and aircraft flown, crashes and notes.
+_Avoid_: Report, recap, debrief
 
 **Spot**:
 A named place the pilot flies from.
@@ -27,6 +39,14 @@ _Avoid_: Hobby, fun
 **Part 107**:
 Flight mode for flying under the FAA's small UAS rule, carrying per-session compliance details.
 _Avoid_: Commercial, work
+
+**Checklist**:
+The pilot's editable list of items to tick before flying, one for each flight mode.
+_Avoid_: Template, checklist template, preflight (as the list)
+
+**Preflight check**:
+One session's ticked copy of its flight mode's checklist: done, partial or skipped, with when each item was ticked.
+_Avoid_: Checklist run, inspection, preflight (as a record)
 
 ## Equipment
 
@@ -51,12 +71,24 @@ The charge state of a pack that has been flown since it was last charged.
 _Avoid_: Needs charge, empty, flat
 
 **Retired**:
-The charge state of a pack that will never fly again, including damaged ones.
-_Avoid_: Dead, archived, damaged (as a state)
+The charge state of a pack that will never fly again, including damaged ones; aircraft and gear can be Retired too, keeping their history.
+_Avoid_: Dead, archived, damaged (as a state), deleted
 
 **Cycle**:
 One recharge of a pack after use. Extra flights on a Used pack add no cycle.
 _Avoid_: Charge count, flight count
+
+**Maintenance entry**:
+A dated record of work on one aircraft or piece of gear, of one kind: Repair, Part swap, Firmware, Inspection or Other.
+_Avoid_: Service, repair log, ticket
+
+**Inspection**:
+The maintenance entry kind for a full check of an aircraft; it is the only kind that resets the inspection count.
+_Avoid_: Check-up, service
+
+**Inspection due**:
+An aircraft that has flown 25 flights since its last inspection, or since it was added.
+_Avoid_: Overdue, service due
 
 ## Records
 

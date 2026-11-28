@@ -25,10 +25,12 @@ An approved v1 spec for DroneDesktop: a personal, phone-first, offline installab
 - [Desktop layout adaptation](08-desktop-layout-adaptation.md): from tablet width up, the tabs become a top bar with Fly as a pill button at its right end, a running flight is a full-width band under it, and Today becomes a board of panels with Fly as the biggest; Flights is a table, Packs a board by charge state, More shows its pages side by side.
 - [Stack choice](06-stack-choice.md): new-pwa template (Vite + TS, vite-plugin-pwa, GitHub Pages) with Preact + signals, plain CSS tokens and CSS Modules, Dexie used only inside a logbook data module, hash routes, updates held during a flight, and Vitest + Testing Library + Playwright; sync adapter removed.
 - [Backup file format and restore flow](09-backup-format-and-restore.md): versioned JSON in `drone-logbook-YYYY-MM-DD.txt` holding everything set up; restore replaces all after a summary and one-tap safety copy, upgrades older formats and refuses newer; a flights CSV export; a Backup page under More with last-backup date and storage status, a quiet 7-day nudge on Today, and restore on the first-run empty state.
+- [How a session ends and its summary](14-session-end-and-summary.md): End on Fly, a session at another spot, or a stale close (3h idle or a new day) ends it; End stops a running flight first, stale close marks it Stop missed; same-day same-spot offers Resume; the summary (flights, airtime, packs and aircraft, crashes and notes) shows on Fly after End, then as the session's page in Flights with Part 107 details.
+- [Maintenance log depth](11-maintenance-log-depth.md): an entry is a date, a kind (Repair, Part swap, Firmware, Inspection, Other), a note, an optional parts line and an optional link to one crashed flight; no cost or photos; every aircraft is quietly Inspection due on Today after 25 flights since its last Inspection; item pages show one timeline with totals; aircraft and gear can be Retired.
+- [Preflight checklist design](10-preflight-checklist-design.md): one checklist per flight mode (8 Recreational, 12 Part 107 default items), run once per session; the first Start opens it with Start anyway always offered; the session keeps a preflight check snapshot with tick times, finishable from Fly until the session ends; Part 107 details stay separate; edited under More (add, rename, reorder, delete, reset).
 
 ## Not yet specified
 
-- Flights tab beyond the list: totals (airtime per aircraft, per mode), search, and how a missed Start or Stop is fixed by hand; sharpens once How a session ends and its summary is settled.
 - Assembling the v1 spec itself once the frontier is clear (the destination).
 
 ## Out of scope
