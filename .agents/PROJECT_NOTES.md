@@ -14,5 +14,5 @@ Reach an approved v1 spec (the map's destination) for a personal, phone-first, o
 ## Gotchas
 - iOS Safari can evict IndexedDB if unpersisted; request `navigator.storage.persist()`.
 ## Next steps
-- Work the map's frontier with `/wayfinder docs/wayfinder/logbook-v1/map.md`, one ticket per session: Visual direction prototypes (round 2, on the Tabs layout; start by asking what did or didn't work in round 1), Stack choice, Desktop layout adaptation.
+- Work the map's frontier with `/wayfinder docs/wayfinder/logbook-v1/map.md`, one ticket per session: Visual direction prototypes (round 2, on the Tabs layout, with the palette reference in the ticket; start by asking what did or didn't work in round 1), Stack choice, Desktop layout adaptation.
 - Layout prototype: `prototypes/navigation-layout/` (variant A won). Not yet committed; the repo has no commits, so capture both prototypes on a throwaway branch when you commit.
