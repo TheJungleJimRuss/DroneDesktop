@@ -68,6 +68,18 @@ _Avoid_: Incident, mishap
 A crash under Part 107 that meets the FAA's reporting test and must be reported within 10 days.
 _Avoid_: Incident, accident (unqualified)
 
+**Backup**:
+One file holding all of the pilot's logbook data, saved by hand and restorable onto any device.
+_Avoid_: Sync, snapshot, save
+
+**Restore**:
+Replacing all logbook data on a device with the contents of a backup.
+_Avoid_: Import, merge, load
+
+**Flight export**:
+A spreadsheet file of chosen flights for reading elsewhere; it is never restored.
+_Avoid_: Backup, report, CSV backup
+
 **Pilot registration**:
 The pilot's recreational FAA registration number, shared by all their recreational aircraft.
 _Avoid_: Recreational reg, FAA number

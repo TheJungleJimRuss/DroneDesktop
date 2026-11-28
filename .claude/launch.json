@@ -36,6 +36,18 @@
         "prototypes/visual-direction-r2"
       ],
       "port": 5175
+    },
+    {
+      "name": "prototype-desktop-layout",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5176",
+        "-d",
+        "prototypes/desktop-layout"
+      ],
+      "port": 5176
     }
   ]
 }

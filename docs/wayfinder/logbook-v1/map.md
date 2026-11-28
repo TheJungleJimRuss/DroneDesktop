@@ -22,19 +22,14 @@ An approved v1 spec for DroneDesktop: a personal, phone-first, offline installab
 - [Core terms: flight, session, cycle, charge state](02-core-terms.md): flight is one Start to Stop; session is one spot and one mode; packs are Charged, Used, Storage or Retired, and Stop sets Used; a cycle is one recharge; terms are in GLOSSARY.md.
 - [Navigation and home screen layout](05-navigation-and-home-layout.md): five bottom tabs (Today, Flights, a raised Fly button, Packs, More); the app opens on Fly while a session runs, the preflight checklist is reached from Fly, and a running flight shows as a Stop bar on every tab.
 - [Visual direction prototypes](03-visual-direction-prototypes.md): A · Sunset bands, full 70s retro in the user's palette on Wheatfield, Fraunces titles over Barlow Semi Condensed body, pill buttons, and a striped sunset arch around the flight timer as the signature element.
+- [Desktop layout adaptation](08-desktop-layout-adaptation.md): from tablet width up, the tabs become a top bar with Fly as a pill button at its right end, a running flight is a full-width band under it, and Today becomes a board of panels with Fly as the biggest; Flights is a table, Packs a board by charge state, More shows its pages side by side.
+- [Stack choice](06-stack-choice.md): new-pwa template (Vite + TS, vite-plugin-pwa, GitHub Pages) with Preact + signals, plain CSS tokens and CSS Modules, Dexie used only inside a logbook data module, hash routes, updates held during a flight, and Vitest + Testing Library + Playwright; sync adapter removed.
+- [Backup file format and restore flow](09-backup-format-and-restore.md): versioned JSON in `drone-logbook-YYYY-MM-DD.txt` holding everything set up; restore replaces all after a summary and one-tap safety copy, upgrades older formats and refuses newer; a flights CSV export; a Backup page under More with last-backup date and storage status, a quiet 7-day nudge on Today, and restore on the first-run empty state.
 
 ## Not yet specified
 
-- Preflight checklist design: default items, editing templates (under More), whether the checklist on Fly gates Start or only records it.
-- Backup/export format and restore flow (hangs on the storage research and stack choice).
-- Maintenance log depth for aircraft & gear (what events, whether parts or costs matter).
-- Pack health signals beyond cycles (voltage, internal resistance, puffing), and which charge-state reminders fire and when (decided: reminders exist).
-- What a crash does to an aircraft (needs a check, grounded, or nothing) and how that feeds "aircraft needing attention".
-- How a session ends (automatically, an explicit End tap, or on moving spots), and what a session summary shows.
-- What happens at home after flying: setting packs to storage or charged, turning crash notes into repairs, tidying flights, backing up.
-- Where Part 107 weather comes from: the research says it must be assessed, not recorded, so quick picks or a METAR link are both optional evidence. What remains is a product call: whether to record it at all.
-- How an aircraft records its Remote ID method (built-in, module, FRIA) and which registration it shows per flight mode (names settled: pilot registration, aircraft registration).
-- Whether v1 needs a dark/night theme for the Sunset bands look (round 2 was light only).
+- Flights tab beyond the list: totals (airtime per aircraft, per mode), search, and how a missed Start or Stop is fixed by hand; sharpens once How a session ends and its summary is settled.
+- Assembling the v1 spec itself once the frontier is clear (the destination).
 
 ## Out of scope
 

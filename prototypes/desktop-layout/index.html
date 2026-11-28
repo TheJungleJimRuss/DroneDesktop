@@ -1,0 +1,370 @@
+<!doctype html>
+<!--
+  PROTOTYPE, throwaway. Ticket: Desktop layout adaptation (docs/wayfinder/logbook-v1/08).
+  How the chosen phone layout (Tabs, ticket 05 variant A) adapts at tablet (640–1099px) and desktop (≥1100px).
+  Below 640px every variant falls back to the phone Tabs layout unchanged.
+  Switch via ?variant=A|B|C, the floating bar, or ← / →.
+    A Side rail   — the tab bar turns into a left rail (labelled sidebar on desktop, More's pages listed inline);
+                    the running flight sits at the foot of the rail; lists get a detail pane on desktop.
+    B Fly dock    — Fly becomes a persistent right-hand panel next to whatever tab you're on;
+                    the other four tabs move to a top bar; no running-flight bar needed.
+    C Top bar + board — tabs as a top bar with Fly as a button at its right end; Today becomes a multi-panel board;
+                    the running flight is a full-width band under the top bar.
+  Greyscale on purpose: judge structure, not looks. In-memory state only; reload resets it.
+  Run: python3 -m http.server 5176 -d prototypes/desktop-layout
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PROTOTYPE · desktop layout</title>
+<style>
+  :root { --k:#111; --d:#444; --m:#777; --l:#bbb; --f:#e6e6e6; --w:#fff; --bg:#f4f4f4; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font: 17px/1.35 system-ui, -apple-system, sans-serif; color: var(--k); background: var(--bg); -webkit-tap-highlight-color: transparent; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: inherit; }
+  h1 { font-size: 28px; font-weight: 800; } h2 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--m); margin: 22px 0 8px; }
+  h2:first-child { margin-top: 0; }
+  .pad { padding: 16px 18px; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 18px 6px; min-height: 64px; }
+  .back { font-weight: 600; padding: 10px 0; min-width: 60px; }
+  .card { background: var(--w); border: 2px solid var(--f); border-radius: 14px; padding: 14px 16px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 10px 16px; background: var(--w); border-bottom: 1px solid var(--f); width: 100%; }
+  .row:first-child { border-radius: 12px 12px 0 0; } .row:last-child { border-radius: 0 0 12px 12px; border-bottom: 0; } .row:only-child { border-radius: 12px; }
+  .row.sel { background: var(--f); box-shadow: inset 4px 0 0 var(--k); }
+  .list { border: 2px solid var(--f); border-radius: 14px; }
+  .sub { color: var(--m); font-size: 14px; }
+  .chip { display: inline-block; font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 999px; border: 2px solid var(--k); white-space: nowrap; }
+  .chip.Charged { background: var(--k); color: var(--w); } .chip.Used { background: var(--w); } .chip.Storage { background: var(--l); border-color: var(--l); } .chip.Retired { border-style: dashed; color: var(--m); border-color: var(--m); }
+  .warn { font-weight: 700; } .warn::before { content: "▲ "; }
+  .big { display: block; width: 100%; min-height: 76px; border-radius: 18px; font-size: 24px; font-weight: 800; text-align: center; background: var(--k); color: var(--w); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 18px; border-radius: 12px; border: 2px solid var(--k); font-weight: 700; white-space: nowrap; }
+  .btn.solid { background: var(--k); color: var(--w); }
+  .timer { font-size: 64px; font-weight: 800; font-variant-numeric: tabular-nums; text-align: center; letter-spacing: -.02em; }
+  .pick { display: flex; gap: 10px; margin: 12px 0; } .pick > button { flex: 1; text-align: left; } .pick .lbl { font-size: 12px; color: var(--m); text-transform: uppercase; font-weight: 700; }
+  .ann { margin: 10px 18px 0; padding: 8px 12px; border: 2px dashed var(--l); border-radius: 10px; font-size: 13px; color: var(--d); }
+  .empty { display: grid; place-items: center; min-height: 240px; color: var(--m); border: 2px dashed var(--l); border-radius: 14px; }
+  .kv { display: grid; grid-template-columns: 120px 1fr; gap: 8px 12px; margin-top: 12px; } .kv dt { color: var(--m); font-size: 14px; }
+
+  /* phone tabs (ticket 05 variant A, unchanged) */
+  .phone { max-width: 430px; margin: 0 auto; min-height: 100dvh; padding-bottom: 150px; }
+  .tabbar { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; display: flex; align-items: flex-end; background: var(--w); border-top: 2px solid var(--f); padding: 6px 4px 64px; z-index: 5; }
+  .tabbar button { flex: 1; text-align: center; font-size: 13px; font-weight: 600; color: var(--m); padding: 8px 0; }
+  .ic { display: block; width: 26px; height: 26px; margin: 0 auto 4px; border: 2px solid currentColor; border-radius: 7px; flex: none; }
+  .tabbar .on, .rail .on { color: var(--k); } .on > .ic { background: var(--k); }
+  .flyic { width: 64px; height: 64px; border-radius: 50%; background: var(--k); border: 4px solid var(--bg); color: var(--w); font-size: 15px; display: grid; place-items: center; font-weight: 800; }
+  .tabbar .fly { margin-top: -30px; }
+  .mini { position: fixed; left: 50%; transform: translateX(-50%); width: calc(100% - 20px); max-width: 410px; bottom: 150px; background: var(--k); color: var(--w); border-radius: 14px; display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 8px 16px; z-index: 6; }
+  .mini .btn, .band .btn, .railrun .btn { border-color: var(--w); }
+
+  /* A side rail */
+  .A { display: grid; grid-template-columns: var(--rw) 1fr; min-height: 100dvh; }
+  .A.tablet { --rw: 96px; } .A.desktop { --rw: 236px; }
+  .rail { position: sticky; top: 0; height: 100dvh; background: var(--w); border-right: 2px solid var(--f); display: flex; flex-direction: column; gap: 4px; padding: 16px 10px; }
+  .rail .item { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 12px; font-weight: 600; color: var(--m); }
+  .tablet .rail .item { flex-direction: column; gap: 2px; font-size: 12px; text-align: center; }
+  .tablet .rail .item .ic { margin: 0; }
+  .rail .item.on { background: var(--f); }
+  .rail .flyitem { margin: 8px 0; } .rail .flyitem .flyic { border-color: var(--w); }
+  .desktop .rail .flyitem { background: var(--k); color: var(--w) !important; border-radius: 16px; font-size: 20px; min-height: 64px; justify-content: center; }
+  .rail .subitem { padding: 8px 10px 8px 48px; font-size: 15px; }
+  .rail .brand { font-weight: 800; padding: 4px 10px 12px; } .tablet .rail .brand { text-align: center; font-size: 13px; }
+  .railrun { margin-top: auto; background: var(--k); color: var(--w); border-radius: 14px; padding: 12px; display: grid; gap: 8px; text-align: center; }
+  .railrun b { font-size: 26px; font-variant-numeric: tabular-nums; }
+  .A main { min-width: 0; }
+  .wrap { max-width: 1100px; }
+  .split { display: grid; gap: 20px; align-items: start; }
+  .desktop .split { grid-template-columns: minmax(320px, 420px) 1fr; }
+  .desktop .split > .detail { position: sticky; top: 16px; }
+  .cols2 { display: grid; gap: 20px; align-items: start; } .desktop .cols2 { grid-template-columns: 1fr 1fr; }
+  .flycol { max-width: 560px; }
+
+  /* B fly dock */
+  .B { display: grid; grid-template-columns: 1fr var(--dw); min-height: 100dvh; }
+  .B.tablet { --dw: 340px; } .B.desktop { --dw: 420px; }
+  .topnav { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 6px; padding: 10px 18px; background: var(--w); border-bottom: 2px solid var(--f); }
+  .topnav .brand { font-weight: 800; margin-right: 14px; }
+  .topnav .tab { padding: 10px 14px; border-radius: 10px; font-weight: 600; color: var(--m); }
+  .topnav .tab.on { background: var(--f); }
+  .dock { position: sticky; top: 0; height: 100dvh; overflow: auto; background: var(--w); border-left: 2px solid var(--k); padding: 16px 16px 90px; }
+  .dock .dockhead { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; } .dock .dockhead .flyic { margin: 0; width: 40px; height: 40px; border: 0; font-size: 13px; }
+  .dock .card { background: var(--bg); }
+  .B main { min-width: 0; }
+
+  /* C top bar + board */
+  .C header { position: sticky; top: 0; z-index: 4; background: var(--w); border-bottom: 2px solid var(--f); }
+  .C .bar { display: flex; align-items: center; gap: 6px; padding: 10px 18px; max-width: 1320px; margin: 0 auto; }
+  .C .bar .brand { font-weight: 800; margin-right: 14px; }
+  .C .bar .tab { padding: 10px 14px; border-radius: 10px; font-weight: 600; color: var(--m); }
+  .C .bar .tab.on { background: var(--f); }
+  .C .bar .flybtn { margin-left: auto; background: var(--k); color: var(--w); border-radius: 999px; padding: 0 26px; min-height: 52px; font-weight: 800; font-size: 18px; display: inline-flex; align-items: center; gap: 8px; }
+  .C .bar .flybtn.on { outline: 3px solid var(--k); outline-offset: 3px; }
+  .band { background: var(--k); color: var(--w); } .band > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 18px; max-width: 1320px; margin: 0 auto; }
+  .band b { font-size: 24px; font-variant-numeric: tabular-nums; }
+  .C main { max-width: 1320px; margin: 0 auto; }
+  .board { display: grid; gap: 16px; align-items: start; }
+  .tablet .board { grid-template-columns: 1fr 1fr; } .desktop .board { grid-template-columns: 1.3fr 1fr 1fr; }
+  .board .panel { background: var(--w); border: 2px solid var(--f); border-radius: 16px; padding: 16px; min-width: 0; }
+  .board .panel.hero { grid-row: span 2; border-color: var(--k); }
+  .tablet .board .panel.hero { grid-column: 1 / -1; grid-row: auto; }
+  .board .panel .list { border-width: 1px; }
+  .kanban { display: grid; gap: 14px; grid-template-columns: repeat(4, minmax(0,1fr)); align-items: start; }
+  .tablet .kanban { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .kanban .colh { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .kanban .pk { width: 100%; margin-bottom: 8px; text-align: left; }
+  table { width: 100%; border-collapse: collapse; background: var(--w); border: 2px solid var(--f); border-radius: 14px; overflow: hidden; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--f); } th { font-size: 13px; color: var(--m); text-transform: uppercase; letter-spacing: .05em; }
+  tr.click { cursor: pointer; } tr.click:hover td { background: var(--f); }
+  .focus { display: grid; gap: 24px; align-items: start; } .desktop .focus { grid-template-columns: minmax(420px, 560px) 1fr; }
+
+  /* sheets: bottom sheet on phone, centred dialog wider up */
+  .sheet-wrap { position: fixed; inset: 0; display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.45); z-index: 20; }
+  .sheet { width: 100%; max-width: 430px; background: var(--w); color: var(--k); border-radius: 20px 20px 0 0; padding: 22px 18px 120px; max-height: 90dvh; overflow: auto; }
+  .wide .sheet-wrap { align-items: center; } .wide .sheet { max-width: 480px; border-radius: 20px; padding-bottom: 22px; }
+  .sheet h3 { font-size: 22px; margin-bottom: 12px; }
+  .opts { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 16px; }
+  .opts button { min-height: 52px; padding: 0 16px; border: 2px solid var(--l); border-radius: 12px; font-weight: 600; }
+  .opts button.on { border-color: var(--k); background: var(--k); color: var(--w); }
+  .sheet textarea { width: 100%; min-height: 80px; font: inherit; padding: 12px; border: 2px solid var(--l); border-radius: 12px; margin: 4px 0 16px; }
+
+  #switcher { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 50; display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; background: #c0392b; color: #fff; font: 600 13px/1 system-ui, sans-serif; box-shadow: 0 4px 16px rgba(0,0,0,.35); }
+  #switcher button { width: 36px; height: 36px; border-radius: 50%; color: #fff; font-size: 18px; text-align: center; }
+  #switcher span { padding: 0 8px; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="sheet"></div>
+<div id="switcher"><button id="prev" aria-label="Previous variant">←</button><span id="vlabel"></span><button id="next" aria-label="Next variant">→</button></div>
+<script>
+/* ---------- in-memory data (same as ticket 05's prototype) ---------- */
+const S = {
+  packs: [
+    { id:'F1', name:'6S 1300 #1', kind:'FPV', state:'Charged', cycles:41 },
+    { id:'F2', name:'6S 1300 #2', kind:'FPV', state:'Charged', cycles:38 },
+    { id:'F3', name:'6S 1300 #3', kind:'FPV', state:'Used', cycles:40, since:'3 days' },
+    { id:'F4', name:'6S 1300 #4', kind:'FPV', state:'Charged', cycles:12 },
+    { id:'F5', name:'6S 1300 #5', kind:'FPV', state:'Storage', cycles:77 },
+    { id:'C1', name:'Mini 4 #1', kind:'Camera', state:'Charged', cycles:22 },
+    { id:'C2', name:'Mini 4 #2', kind:'Camera', state:'Charged', cycles:19 },
+    { id:'F6', name:'6S 1300 #6', kind:'FPV', state:'Retired', cycles:150 },
+  ],
+  aircraft: [
+    { id:'A1', name:'5" freestyle', kind:'FPV', attn:'Crash on last flight' },
+    { id:'A2', name:'Mini 4 Pro', kind:'Camera', attn:null },
+    { id:'A3', name:'Whoop', kind:'FPV', attn:null },
+  ],
+  gear: [ { name:'Radio' }, { name:'Goggles' }, { name:'Charger', attn:'Fan noisy' } ],
+  checklists: [ { name:'Preflight — FPV', n:7 }, { name:'Preflight — Camera', n:9 }, { name:'Part 107 day', n:5 } ],
+  spots: ['North Field', 'Quarry', 'Beach lot'],
+  history: [
+    { spot:'Quarry', mode:'Recreational', date:'Sat 22 Nov', flights:[ {id:'h1', pack:'6S 1300 #3', ac:'5" freestyle', mins:'3:40', crash:true, note:'Clipped a branch'}, {id:'h2', pack:'6S 1300 #1', ac:'5" freestyle', mins:'4:02'} ] },
+    { spot:'North Field', mode:'Recreational', date:'Wed 19 Nov', flights:[ {id:'h3', pack:'6S 1300 #2', ac:'5" freestyle', mins:'3:55'}, {id:'h4', pack:'6S 1300 #4', ac:'Whoop', mins:'4:30'} ] },
+    { spot:'Beach lot', mode:'Part 107', date:'Tue 18 Nov', flights:[ {id:'h5', pack:'Mini 4 #1', ac:'Mini 4 Pro', mins:'24:10'} ] },
+  ],
+  session: null, running: null, lastAc: 'A1',
+  ui: { tab:'today', page:null, sel:null },
+};
+let fid = 10;
+const pack = id => S.packs.find(p => p.id === id);
+const ac = id => S.aircraft.find(a => a.id === id);
+const charged = () => S.packs.filter(p => p.state === 'Charged');
+const attn = () => [...S.aircraft, ...S.gear].filter(x => x.attn);
+const nextPack = () => { const a = ac(S.lastAc); return charged().find(p => p.kind === a.kind) || charged()[0] || S.packs.find(p => p.state === 'Used'); };
+const elapsed = () => { if (!S.running) return '0:00'; const s = Math.floor((Date.now() - S.running.t0) / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const allFlights = () => [...(S.session ? [{ ...S.session, date:'Today' }] : []), ...S.history].flatMap(h => h.flights.map(f => ({ ...f, spot:h.spot, mode:h.mode, date:h.date })));
+let selPack = null;
+
+/* ---------- actions (stub mutations) ---------- */
+function startSession(spot, mode) { S.session = { spot, mode, flights: [] }; closeSheet(); render(); }
+function endSession() { if (S.running) return; if (S.session.flights.length) S.history.unshift({ ...S.session, date:'Today' }); S.session = null; render(); }
+function startFlight() { const p = selPack || nextPack(); if (!p) return; S.running = { pack:p.id, ac:S.lastAc, t0:Date.now() }; selPack = null; render(); }
+function stopFlight(crash, note) {
+  const r = S.running; const p = pack(r.pack); p.state = 'Used';
+  S.session.flights.unshift({ id:'f'+(fid++), pack:p.name, ac:ac(r.ac).name, mins:elapsed(), crash, note });
+  if (crash) ac(r.ac).attn = 'Crash: ' + (note || 'check it');
+  S.running = null; closeSheet(); render();
+}
+function cycleState(id) { const order = ['Charged','Used','Storage','Retired']; const p = pack(id); p.state = order[(order.indexOf(p.state) + 1) % 4]; delete p.since; render(); }
+function nav(tab, page = null) { S.ui = { tab, page, sel:null }; render(); }
+function sel(id) { S.ui.sel = id; render(); }
+
+/* ---------- sheets ---------- */
+function openSheet(html) { document.getElementById('sheet').innerHTML = `<div class="sheet-wrap" onclick="if(event.target===this)closeSheet()"><div class="sheet">${html}</div></div>`; }
+function closeSheet() { document.getElementById('sheet').innerHTML = ''; }
+let tmp = {};
+function sessionSheet() {
+  tmp = { spot:S.spots[0], mode:'Recreational' };
+  const draw = () => openSheet(`<h3>New session</h3>
+    <div class="sub">Spot (GPS suggests the nearest)</div>
+    <div class="opts">${S.spots.map(s => `<button class="${s===tmp.spot?'on':''}" onclick="tmp.spot='${s}';redraw()">${s}</button>`).join('')}</div>
+    <div class="sub">Flight mode</div>
+    <div class="opts">${['Recreational','Part 107'].map(m => `<button class="${m===tmp.mode?'on':''}" onclick="tmp.mode='${m}';redraw()">${m}</button>`).join('')}</div>
+    <button class="big" onclick="startSession(tmp.spot,tmp.mode)">Start session</button>`);
+  window.redraw = draw; draw();
+}
+function stopSheet() {
+  tmp = { crash:false, note:'' };
+  const draw = () => openSheet(`<h3>Stop · ${elapsed()}</h3>
+    <div class="opts"><button class="${!tmp.crash?'on':''}" onclick="tmp.crash=false;redraw()">Clean landing</button><button class="${tmp.crash?'on':''}" onclick="tmp.crash=true;redraw()">Crash</button></div>
+    <textarea placeholder="Short note (optional)" oninput="tmp.note=this.value">${tmp.note}</textarea>
+    <button class="big" onclick="stopFlight(tmp.crash,tmp.note)">Save flight</button>`);
+  window.redraw = draw; draw();
+}
+function packSheet() { openSheet(`<h3>Pick a pack</h3><div class="list">${S.packs.filter(p => p.state==='Charged'||p.state==='Used').map(p => `<button class="row" onclick="selPack=pack('${p.id}');closeSheet();render()"><span>${p.name}<div class="sub">${p.kind} · ${p.cycles} cycles</div></span><span class="chip ${p.state}">${p.state}</span></button>`).join('')}</div>`); }
+function acSheet() { openSheet(`<h3>Pick an aircraft</h3><div class="list">${S.aircraft.map(a => `<button class="row" onclick="S.lastAc='${a.id}';closeSheet();render()"><span>${a.name}<div class="sub">${a.kind}</div></span>${a.attn?'<span class="warn sub">attention</span>':''}</button>`).join('')}</div>`); }
+function checklistSheet() { openSheet(`<h3>Preflight — ${ac(S.lastAc).kind}</h3><p class="sub">Checklist contents are still fog on the map. Reached from Fly in every variant.</p><div style="height:16px"></div><button class="big" onclick="closeSheet()">Done</button>`); }
+
+/* ---------- shared content blocks (variants rearrange these, they don't change them) ---------- */
+function consoleBlock() {
+  if (!S.session) return `<div class="card" style="text-align:center;padding:28px 16px"><div class="sub" style="margin-bottom:14px">No session running</div><button class="big" onclick="sessionSheet()">Start session</button></div>`;
+  const sess = `<div class="card" style="display:flex;justify-content:space-between;align-items:center"><span><b>${S.session.spot}</b><div class="sub">${S.session.mode} · ${S.session.flights.length} flights</div></span><button class="btn" onclick="endSession()" ${S.running?'disabled style="opacity:.3"':''}>End</button></div>`;
+  if (S.running) return `${sess}<div class="card" style="margin-top:12px"><div class="sub" style="text-align:center">${pack(S.running.pack).name} · ${ac(S.running.ac).name}</div><div class="timer" data-timer>${elapsed()}</div><button class="big" onclick="stopSheet()">Stop</button></div>`;
+  const p = selPack || nextPack();
+  return `${sess}<div class="pick"><button class="card" onclick="acSheet()"><div class="lbl">Aircraft</div><b>${ac(S.lastAc).name}</b></button><button class="card" onclick="packSheet()"><div class="lbl">Pack</div><b>${p ? p.name : '—'}</b>${p && p.state==='Used' ? '<div class="sub warn">Used</div>' : ''}</button></div>
+    <button class="btn" style="width:100%;margin-bottom:10px" onclick="checklistSheet()">Preflight checklist</button><button class="big" onclick="startFlight()">Start</button>`;
+}
+function sessionFlights(h2 = true) {
+  if (!S.session || !S.session.flights.length) return '';
+  return `${h2?'<h2>This session</h2>':''}<div class="list">${S.session.flights.map(f => `<div class="row"><span>${f.pack}<div class="sub">${f.ac}${f.note?' · '+f.note:''}</div></span><span>${f.crash?'<span class="warn">Crash</span> ':''}${f.mins}</span></div>`).join('')}</div>`;
+}
+function prepBlock() {
+  const used = S.packs.filter(p => p.state === 'Used');
+  return `<div class="list">
+    <div class="row"><span><b>${charged().length} packs charged</b><div class="sub">${charged().filter(p=>p.kind==='FPV').length} FPV · ${charged().filter(p=>p.kind==='Camera').length} camera</div></span></div>
+    ${used.length ? `<div class="row"><span class="warn">${used.length} pack${used.length>1?'s':''} left Used</span><span class="sub">${used.map(p=>p.name.split(' ').pop()).join(', ')}</span></div>` : ''}
+    ${attn().map(x => `<div class="row"><span class="warn">${x.name}</span><span class="sub">${x.attn}</span></div>`).join('')}
+  </div>`;
+}
+function sessionCard() { return S.session ? `<button class="card" style="width:100%;margin-bottom:6px" onclick="nav('fly')"><div class="sub">Session running</div><b>${S.session.spot} · ${S.session.flights.length} flights</b></button>` : ''; }
+function flightsList(selectable) {
+  const groups = [...(S.session ? [{ ...S.session, date:'Today' }] : []), ...S.history];
+  return groups.filter(h => h.flights.length).map(h => `<h2>${h.date} · ${h.spot} · ${h.mode}</h2><div class="list">${h.flights.map(f => `<${selectable?'button':'div'} class="row ${S.ui.sel===f.id?'sel':''}" ${selectable?`onclick="sel('${f.id}')"`:''}><span>${f.pack}<div class="sub">${f.ac}</div></span><span>${f.crash?'<span class="warn">Crash</span> ':''}${f.mins}</span></${selectable?'button':'div'}>`).join('')}</div>`).join('');
+}
+function flightDetail() {
+  const f = allFlights().find(x => x.id === S.ui.sel);
+  if (!f) return `<div class="empty">Pick a flight</div>`;
+  return `<div class="card"><h1 style="font-size:24px">${f.mins} · ${f.ac}</h1><div class="sub">${f.date} · ${f.spot}</div>
+    <dl class="kv"><dt>Pack</dt><dd>${f.pack}</dd><dt>Mode</dt><dd>${f.mode}</dd><dt>Landing</dt><dd>${f.crash?'<span class="warn">Crash</span>':'Clean'}</dd><dt>Note</dt><dd>${f.note||'—'}</dd></dl></div>`;
+}
+function packsList(selectable) {
+  return `<div class="list">${S.packs.map(p => `<button class="row ${S.ui.sel===p.id?'sel':''}" onclick="${selectable?`sel('${p.id}')`:`cycleState('${p.id}')`}"><span>${p.name}<div class="sub">${p.kind} · ${p.cycles} cycles${p.since?' · Used '+p.since:''}</div></span><span class="chip ${p.state}">${p.state}</span></button>`).join('')}</div>${selectable?'':'<p class="sub" style="margin-top:10px">Tap a pack to change its charge state.</p>'}`;
+}
+function packDetail() {
+  const p = pack(S.ui.sel);
+  if (!p) return `<div class="empty">Pick a pack</div>`;
+  const fl = allFlights().filter(f => f.pack === p.name);
+  return `<div class="card"><h1 style="font-size:24px">${p.name}</h1><div class="sub">${p.kind} · ${p.cycles} cycles</div>
+    <h2>Charge state</h2><div class="opts">${['Charged','Used','Storage','Retired'].map(s => `<button class="${p.state===s?'on':''}" onclick="pack('${p.id}').state='${s}';render()">${s}</button>`).join('')}</div>
+    <h2>Flights on this pack</h2>${fl.length ? `<div class="list">${fl.map(f => `<div class="row"><span>${f.date}<div class="sub">${f.spot} · ${f.ac}</div></span><span>${f.mins}</span></div>`).join('')}</div>` : '<p class="sub">None logged.</p>'}</div>`;
+}
+const MORE = {
+  hangar: ['Aircraft & gear', () => `<h2>Aircraft</h2><div class="list">${S.aircraft.map(a => `<div class="row"><span>${a.name}<div class="sub">${a.kind}</div></span>${a.attn?`<span class="warn sub">${a.attn}</span>`:''}</div>`).join('')}</div><h2>Gear</h2><div class="list">${S.gear.map(g => `<div class="row"><span>${g.name}</span>${g.attn?`<span class="warn sub">${g.attn}</span>`:''}</div>`).join('')}</div>`],
+  checklists: ['Checklists', () => `<div class="list">${S.checklists.map(c => `<div class="row"><span>${c.name}</span><span class="sub">${c.n} items</span></div>`).join('')}</div><p class="sub" style="margin-top:10px">Templates live here; the checklist itself is run from Fly.</p>`],
+  backup: ['Backup', () => `<div class="card"><b>Last backup: 9 days ago</b><div class="sub" style="margin:6px 0 14px">Saves a file you keep somewhere safe.</div><button class="btn solid">Back up now</button></div>`],
+};
+const moreSummary = k => ({ hangar: attn().length ? `<span class="warn">${attn().length} need attention</span>` : 'All OK', checklists: `${S.checklists.length} lists`, backup: '9 days ago' }[k]);
+const moreHub = () => `<div class="list">${Object.keys(MORE).map(k => `<button class="row" onclick="nav('more','${k}')"><b>${MORE[k][0]}</b><span class="sub">${moreSummary(k)} ›</span></button>`).join('')}</div>`;
+const TABS = [['today','Today'],['flights','Flights'],['fly','Fly'],['packs','Packs'],['more','More']];
+const flyGlyph = () => S.running ? '■' : '▶';
+
+/* ---------- phone (all variants below 640px): ticket 05's Tabs, unchanged ---------- */
+function Phone() {
+  const t = S.ui.tab; let body;
+  if (t === 'today') body = `<div class="top"><h1>Today</h1></div><div class="pad" style="padding-top:0">${sessionCard()}<h2>Ready to fly</h2>${prepBlock()}${sessionFlights()}</div>`;
+  else if (t === 'fly') body = `<div class="top"><h1>Fly</h1></div><div class="pad" style="padding-top:0">${consoleBlock()}${sessionFlights()}</div>`;
+  else if (t === 'flights') body = `<div class="top"><h1>Flights</h1></div><div class="pad" style="padding-top:0">${flightsList(false)}</div>`;
+  else if (t === 'packs') body = `<div class="top"><h1>Packs</h1></div><div class="pad" style="padding-top:0">${packsList(false)}</div>`;
+  else if (!S.ui.page) body = `<div class="top"><h1>More</h1></div><div class="pad" style="padding-top:0">${moreHub()}</div>`;
+  else body = `<div class="top"><button class="back" onclick="nav('more')">‹ More</button><h1>${MORE[S.ui.page][0]}</h1><span></span></div><div class="pad" style="padding-top:0">${MORE[S.ui.page][1]()}</div>`;
+  const mini = S.running && t !== 'fly' ? `<div class="mini"><span>Flying <b data-timer>${elapsed()}</b> · ${pack(S.running.pack).name}</span><button class="btn" onclick="stopSheet()">Stop</button></div>` : '';
+  return `<div class="phone"><div class="ann">Phone width: the chosen Tabs layout, the same in every variant. Widen the window to see ${v} adapt.</div>${body}${mini}
+    <nav class="tabbar">${TABS.map(([k,l]) => `<button class="${k==='fly'?'fly':''} ${t===k?'on':''}" onclick="nav('${k}')"><span class="ic ${k==='fly'?'flyic':''}">${k==='fly'?flyGlyph():''}</span>${l}</button>`).join('')}</nav></div>`;
+}
+
+/* ---------- A: Side rail ---------- */
+function VariantA(m) {
+  const t = S.ui.tab, D = m === 'desktop';
+  const item = (k, l) => k === 'fly'
+    ? `<button class="item flyitem ${t==='fly'?'on':''}" onclick="nav('fly')">${D ? `${flyGlyph()} Fly` : `<span class="ic flyic">${flyGlyph()}</span>Fly`}</button>`
+    : `<button class="item ${t===k && !(D && k==='more' && S.ui.page)?'on':''}" onclick="nav('${k}')"><span class="ic"></span>${l}</button>`;
+  // desktop: More's pages listed right in the sidebar
+  const subs = D ? Object.keys(MORE).map(k => `<button class="item subitem ${t==='more'&&S.ui.page===k?'on':''}" onclick="nav('more','${k}')">${MORE[k][0]}</button>`).join('') : '';
+  const run = S.running ? (D
+    ? `<div class="railrun"><span class="sub" style="color:#ccc">Flying · ${pack(S.running.pack).name}</span><b data-timer>${elapsed()}</b><button class="btn" onclick="stopSheet()">Stop</button></div>`
+    : `<div class="railrun" style="padding:8px"><b data-timer style="font-size:18px">${elapsed()}</b><button class="btn" style="padding:0" onclick="stopSheet()">■</button></div>`) : '';
+  const rail = `<nav class="rail"><div class="brand">Logbook</div>${TABS.map(([k,l]) => item(k, D && k==='more' ? 'More' : l)).join('')}${subs}${t==='fly' ? '' : run}</nav>`;
+
+  let body;
+  if (t === 'today') body = `<div class="top"><h1>Today</h1></div><div class="pad wrap" style="padding-top:0"><div class="cols2"><div><h2>Ready to fly</h2>${prepBlock()}</div><div>${S.session ? `<h2>Session</h2>${sessionCard()}${sessionFlights()}` : `<h2>Last session</h2><div class="list"><button class="row" onclick="nav('flights')"><span>${S.history[0].spot}<div class="sub">${S.history[0].date} · ${S.history[0].flights.length} flights</div></span><span class="sub">›</span></button></div>`}</div></div></div>`;
+  else if (t === 'fly') body = `<div class="top"><h1>Fly</h1></div><div class="pad" style="padding-top:0"><div class="${D?'cols2 wrap':'flycol'}"><div>${consoleBlock()}</div><div>${sessionFlights(!D) || (D ? '<div class="empty">This session\'s flights land here</div>' : '')}</div></div></div>`;
+  else if (t === 'flights') body = `<div class="top"><h1>Flights</h1></div><div class="pad wrap" style="padding-top:0">${D ? `<div class="split"><div>${flightsList(true)}</div><div class="detail">${flightDetail()}</div></div>` : flightsList(false)}</div>`;
+  else if (t === 'packs') body = `<div class="top"><h1>Packs</h1></div><div class="pad wrap" style="padding-top:0">${D ? `<div class="split"><div>${packsList(true)}</div><div class="detail">${packDetail()}</div></div>` : packsList(false)}</div>`;
+  else if (!S.ui.page) body = D ? `<div class="top"><h1>More</h1></div><div class="pad wrap" style="padding-top:0">${moreHub()}</div>` : `<div class="top"><h1>More</h1></div><div class="pad flycol" style="padding-top:0">${moreHub()}</div>`;
+  else body = `<div class="top">${D?'':`<button class="back" onclick="nav('more')">‹ More</button>`}<h1>${MORE[S.ui.page][0]}</h1><span></span></div><div class="pad flycol" style="padding-top:0">${MORE[S.ui.page][1]()}</div>`;
+  return `<div class="A ${m}">${rail}<main><div class="ann">A · Side rail: the tab bar becomes a left rail${D ? ' (labelled, with More\'s pages inline). Flights and Packs get a detail pane' : ' of icons'}. A running flight sits at the foot of the rail.</div>${body}<div style="height:80px"></div></main></div>`;
+}
+
+/* ---------- B: Fly dock ---------- */
+function VariantB(m) {
+  const t = S.ui.tab === 'fly' ? 'today' : S.ui.tab, D = m === 'desktop';
+  const tabs = TABS.filter(([k]) => k !== 'fly');
+  const top = `<nav class="topnav"><span class="brand">Logbook</span>${tabs.map(([k,l]) => `<button class="tab ${t===k?'on':''}" onclick="nav('${k}')">${l}</button>`).join('')}</nav>`;
+  let body;
+  if (t === 'today') body = `<div class="top"><h1>Today</h1></div><div class="pad" style="padding-top:0"><h2>Ready to fly</h2>${prepBlock()}<h2>Last session</h2><div class="list"><button class="row" onclick="nav('flights')"><span>${S.history[0].spot}<div class="sub">${S.history[0].date} · ${S.history[0].flights.length} flights</div></span><span class="sub">›</span></button></div></div>`;
+  else if (t === 'flights') body = `<div class="top"><h1>Flights</h1></div><div class="pad" style="padding-top:0">${D ? `<div class="split"><div>${flightsList(true)}</div><div class="detail">${flightDetail()}</div></div>` : flightsList(false)}</div>`;
+  else if (t === 'packs') body = `<div class="top"><h1>Packs</h1></div><div class="pad" style="padding-top:0">${D ? `<div class="split"><div>${packsList(true)}</div><div class="detail">${packDetail()}</div></div>` : packsList(false)}</div>`;
+  else if (!S.ui.page) body = `<div class="top"><h1>More</h1></div><div class="pad" style="padding-top:0">${moreHub()}</div>`;
+  else body = `<div class="top"><button class="back" onclick="nav('more')">‹ More</button><h1>${MORE[S.ui.page][0]}</h1><span></span></div><div class="pad" style="padding-top:0">${MORE[S.ui.page][1]()}</div>`;
+  const dock = `<aside class="dock"><div class="dockhead"><span class="ic flyic">${flyGlyph()}</span><h1 style="font-size:22px">Fly</h1></div>${consoleBlock()}${sessionFlights()}</aside>`;
+  return `<div class="B ${m}"><main>${top}<div class="ann">B · Fly dock: Fly is a panel that is always open on the right, next to whatever tab you're on. Four tabs move to the top. No running-flight bar needed: the timer is always in view.</div>${body}<div style="height:80px"></div></main>${dock}</div>`;
+}
+
+/* ---------- C: Top bar + board ---------- */
+function VariantC(m) {
+  const t = S.ui.tab, D = m === 'desktop';
+  const tabs = TABS.filter(([k]) => k !== 'fly');
+  const header = `<header><div class="bar"><span class="brand">Logbook</span>${tabs.map(([k,l]) => `<button class="tab ${t===k?'on':''}" onclick="nav('${k}')">${l}</button>`).join('')}
+    <button class="flybtn ${t==='fly'?'on':''}" onclick="nav('fly')">${flyGlyph()} Fly</button></div></header>
+    ${S.running && t !== 'fly' ? `<div class="band"><div><span>Flying · ${pack(S.running.pack).name} · ${ac(S.running.ac).name}</span><b data-timer>${elapsed()}</b><button class="btn" onclick="stopSheet()">Stop</button></div></div>` : ''}`;
+  let body;
+  if (t === 'today') body = `<div class="top"><h1>Today</h1></div><div class="pad" style="padding-top:0"><div class="board">
+      <div class="panel hero"><h2>Fly</h2>${consoleBlock()}${sessionFlights()}</div>
+      <div class="panel"><h2>Ready to fly</h2>${prepBlock()}</div>
+      <div class="panel"><h2>Packs</h2><div class="opts" style="margin:0">${S.packs.filter(p=>p.state!=='Retired').map(p => `<span class="chip ${p.state}">${p.name.replace('6S 1300 ','')}</span>`).join('')}</div><div style="margin-top:12px"><button class="btn" onclick="nav('packs')">All packs ›</button></div></div>
+      <div class="panel"><h2>Recent flights</h2><div class="list">${allFlights().slice(0,4).map(f => `<div class="row"><span>${f.pack}<div class="sub">${f.date} · ${f.spot}</div></span><span>${f.mins}</span></div>`).join('')}</div></div>
+      <div class="panel"><h2>Backup</h2>${MORE.backup[1]()}</div>
+    </div></div>`;
+  else if (t === 'fly') body = `<div class="top"><h1>Fly</h1></div><div class="pad" style="padding-top:0"><div class="focus"><div>${consoleBlock()}</div><div>${sessionFlights() || (D ? '<div class="empty">This session\'s flights land here</div>' : '')}</div></div></div>`;
+  else if (t === 'flights') body = `<div class="top"><h1>Flights</h1></div><div class="pad" style="padding-top:0"><table><thead><tr><th>Date</th><th>Spot</th>${D?'<th>Mode</th>':''}<th>Aircraft</th><th>Pack</th><th>Time</th><th></th></tr></thead><tbody>
+      ${allFlights().map(f => `<tr class="click" onclick="sel('${f.id}')"><td>${f.date}</td><td>${f.spot}</td>${D?`<td>${f.mode}</td>`:''}<td>${f.ac}</td><td>${f.pack}</td><td>${f.mins}</td><td>${f.crash?'<span class="warn">Crash</span>':''}</td></tr>`).join('')}</tbody></table>
+      ${S.ui.sel ? `<div style="margin-top:16px;max-width:560px">${flightDetail()}</div>` : ''}</div>`;
+  else if (t === 'packs') body = `<div class="top"><h1>Packs</h1><span class="sub">Tap a pack to move it to the next state</span></div><div class="pad" style="padding-top:0"><div class="kanban">${['Charged','Used','Storage','Retired'].map(s => { const ps = S.packs.filter(p => p.state === s); return `<div><div class="colh"><h2 style="margin:0">${s}</h2><span class="sub">${ps.length}</span></div>${ps.map(p => `<button class="card pk" onclick="cycleState('${p.id}')"><b>${p.name}</b><div class="sub">${p.kind} · ${p.cycles} cycles${p.since?' · '+p.since:''}</div></button>`).join('') || '<div class="empty" style="min-height:80px">—</div>'}</div>`; }).join('')}</div></div>`;
+  else body = `<div class="top"><h1>More</h1></div><div class="pad" style="padding-top:0"><div class="board">${Object.keys(MORE).map(k => `<div class="panel"><h2>${MORE[k][0]}</h2>${MORE[k][1]()}</div>`).join('')}</div></div>`;
+  return `<div class="C ${m}">${header}<main><div class="ann">C · Top bar + board: tabs across the top with Fly as a button at the end. Today becomes a board with Fly as its biggest panel; Packs is a board by charge state; More shows its pages side by side. A running flight is a band under the bar.</div>${body}<div style="height:80px"></div></main></div>`;
+}
+
+/* ---------- switcher + render ---------- */
+const VARIANTS = { A:['Side rail',VariantA], B:['Fly dock',VariantB], C:['Top bar + board',VariantC] };
+const keys = Object.keys(VARIANTS);
+let v = new URLSearchParams(location.search).get('variant'); if (!VARIANTS[v]) v = 'A';
+const mode = () => innerWidth < 640 ? 'phone' : innerWidth < 1100 ? 'tablet' : 'desktop';
+let lastMode = mode();
+function setV(nv) { v = nv; S.ui = { tab:'today', page:null, sel:null }; const u = new URL(location); u.searchParams.set('variant', v); history.replaceState(null, '', u); render(); }
+function step(d) { setV(keys[(keys.indexOf(v) + d + keys.length) % keys.length]); }
+document.getElementById('prev').onclick = () => step(-1);
+document.getElementById('next').onclick = () => step(1);
+addEventListener('keydown', e => { if (e.target.closest('input,textarea,[contenteditable]')) return; if (e.key==='ArrowLeft') step(-1); if (e.key==='ArrowRight') step(1); });
+addEventListener('resize', () => { if (mode() !== lastMode) { lastMode = mode(); render(); } else label(); });
+function label() { document.getElementById('vlabel').textContent = `${v} (${VARIANTS[v][0]}) · ${mode()} ${innerWidth}px`; }
+function render() {
+  const m = mode();
+  document.body.classList.toggle('wide', m !== 'phone');
+  document.getElementById('app').innerHTML = m === 'phone' ? Phone() : VARIANTS[v][1](m);
+  label();
+}
+setInterval(() => document.querySelectorAll('[data-timer]').forEach(el => el.textContent = elapsed()), 1000);
+render();
+</script>
+</body>
+</html>
