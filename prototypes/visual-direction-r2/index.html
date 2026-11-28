@@ -1,0 +1,341 @@
+<!doctype html>
+<!--
+  PROTOTYPE, throwaway. Ticket: Visual direction prototypes, round 2 (docs/wayfinder/logbook-v1/03).
+  Three visual directions in the user's warm retro palette, all on the chosen Tabs layout
+  (prototypes/navigation-layout, variant A). Switch with ?variant=A|B|C, the floating bar, or ← / →.
+    A Sunset bands — full retro: wonky display serif, striped sunset bands, sparkles.
+    B Signal blocks — modern flat: grotesk, full-bleed colour blocks, square edges, no cards.
+    C Trail patch  — in between: rounded sans, outlined badges with hard shadows, luggage-tag packs.
+  Palette: Blaze Orange #F06B04, Orange Yellow #FBB728, Wheatfield #F5ECD2, Curious Blue #2C9FC7,
+  Nice Blue #1570AC, Wine #A1081F. Body text uses darker inks derived from Wine / Nice Blue.
+  In-memory state only; reload resets it. Opens on Fly because a session is running.
+  Run: python3 -m http.server 5175 -d prototypes/visual-direction-r2
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PROTOTYPE · visual direction r2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..900,100,1&family=Barlow+Semi+Condensed:wght@500;600;700&family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Rubik:wght@400..900&display=swap" rel="stylesheet">
+<style>
+  :root { --orange:#F06B04; --yellow:#FBB728; --wheat:#F5ECD2; --cblue:#2C9FC7; --nblue:#1570AC; --wine:#A1081F; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { -webkit-tap-highlight-color: transparent; background: #8a8170; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: inherit; }
+  button:focus-visible { outline: 3px solid var(--nblue); outline-offset: 3px; }
+  #app { position: relative; min-height: 100dvh; max-width: 430px; margin: 0 auto; padding-bottom: 240px; overflow-x: hidden; }
+  svg.i { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; display: block; }
+  .tabbar { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; display: flex; align-items: flex-end; z-index: 5; padding-bottom: 60px; }
+  .tabbar button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 0 8px; font-size: 13px; }
+  .mini { position: fixed; left: 50%; transform: translateX(-50%); width: calc(100% - 20px); max-width: 410px; bottom: 148px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 8px 8px 16px; z-index: 6; }
+  .sheet-wrap { position: fixed; inset: 0; display: flex; align-items: flex-end; justify-content: center; background: rgba(40,10,10,.5); z-index: 20; }
+  .sheet { width: 100%; max-width: 430px; padding: 24px 18px 120px; max-height: 90dvh; overflow: auto; }
+  .opts { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 18px; }
+  .opts button { min-height: 54px; padding: 0 18px; }
+  .sheet textarea { width: 100%; min-height: 84px; font: inherit; padding: 12px; margin: 4px 0 18px; background: #fff; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; width: 100%; }
+  .pick { display: flex; gap: 10px; } .pick > button { flex: 1; min-height: 76px; }
+  .big { display: block; width: 100%; min-height: 84px; text-align: center; }
+  .timer { font-variant-numeric: tabular-nums; text-align: center; }
+  .tag { white-space: nowrap; }
+  #switcher { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 50; display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; background: #222; color: #fff; font: 600 13px/1 system-ui, sans-serif; box-shadow: 0 4px 16px rgba(0,0,0,.4); }
+  #switcher button { width: 36px; height: 36px; border-radius: 50%; color: #fff; font-size: 18px; text-align: center; }
+  #switcher span { padding: 0 8px; white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+  /* ============ A · Sunset bands (full retro) ============ */
+  .vA { --ink:#4A0714; --soft:#7A3A2E; --bands: linear-gradient(var(--orange) 0 25%, var(--yellow) 0 50%, var(--cblue) 0 75%, var(--nblue) 0);
+    background: var(--wheat); color: var(--ink); font: 600 18px/1.4 'Barlow Semi Condensed', sans-serif; }
+  .vA .disp { font-family: Fraunces, serif; font-variation-settings: 'SOFT' 100, 'WONK' 1; font-weight: 900; letter-spacing: -.01em; }
+  .vA .top { padding: 24px 20px 6px; position: relative; }
+  .vA .top h1 { font: 900 44px/1 Fraunces, serif; font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144; color: var(--wine); }
+  .vA .top::after { content: '✦'; position: absolute; right: 22px; top: 22px; font-size: 34px; color: var(--orange); }
+  .vA .top .kick { color: var(--soft); font-size: 17px; margin-top: 4px; }
+  .vA .pad { padding: 8px 20px; }
+  .vA h2 { font: 800 24px/1.1 Fraunces, serif; font-variation-settings: 'SOFT' 100, 'WONK' 1; color: var(--wine); margin: 26px 0 8px; display: flex; align-items: center; gap: 8px; }
+  .vA h2::before { content: ''; width: 34px; height: 18px; background: var(--bands); border-radius: 9px 9px 0 0; }
+  .vA .row { border-bottom: 2px dotted #D7BFA0; padding: 8px 0; }
+  .vA .sub { color: var(--soft); font-weight: 500; font-size: 16px; }
+  .vA .sess { display: flex; justify-content: space-between; align-items: center; padding: 6px 0 14px; }
+  .vA .sess b { font: 900 26px/1.1 Fraunces, serif; font-variation-settings: 'SOFT' 100, 'WONK' 1; display: block; }
+  .vA .btn { min-height: 50px; padding: 0 20px; border-radius: 999px; border: 3px solid var(--ink); font-weight: 700; }
+  .vA .pick > button { background: #fff8e6; border: 3px solid var(--ink); border-radius: 22px; padding: 10px 16px; }
+  .vA .pick b { font-size: 21px; display: block; } .vA .pick .sub { font-size: 15px; }
+  /* the memorable thing: the sunset button / hero */
+  .vA .big { margin-top: 16px; border-radius: 999px; font: 900 34px/1 Fraunces, serif; font-variation-settings: 'SOFT' 100, 'WONK' 1; color: var(--ink);
+    background: var(--yellow); border: 4px solid var(--ink); box-shadow: inset 0 -14px 0 var(--orange), inset 0 -24px 0 var(--yellow); min-height: 96px; }
+  .vA .big.stop { background: var(--wine); color: var(--wheat); box-shadow: inset 0 -14px 0 #6E0414; }
+  .vA .hero { margin-top: 6px; border-radius: 200px 200px 28px 28px; overflow: hidden; border: 4px solid var(--ink); background: var(--bands); padding: 38px 18px 22px; text-align: center; }
+  .vA .hero .timer { display: inline-block; background: var(--wheat); border: 4px solid var(--ink); border-radius: 999px; padding: 6px 30px; font: 900 84px/1 Fraunces, serif; font-variation-settings: 'SOFT' 100, 'WONK' 0, 'opsz' 144; }
+  .vA .hero .sub { color: var(--wheat); font-weight: 700; font-size: 18px; margin-top: 12px; }
+  .vA .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+  .vA .stat { padding: 10px 0; border-bottom: 2px dotted #D7BFA0; }
+  .vA .stat .n { font: 900 54px/1 Fraunces, serif; font-variation-settings: 'SOFT' 100, 'WONK' 1; color: var(--nblue); }
+  .vA .stat.warn .n { color: var(--wine); }
+  .vA .warnline { color: var(--wine); font-weight: 700; } .vA .warnline::before { content: '✦ '; }
+  .vA .tag { font-weight: 700; font-size: 15px; padding: 5px 14px; border-radius: 999px; border: 2px solid var(--ink); }
+  .vA .t-Charged { background: var(--nblue); color: var(--wheat); border-color: var(--nblue); } .vA .t-Used { background: var(--orange); }
+  .vA .t-Storage { background: var(--yellow); } .vA .t-Retired { border-style: dashed; color: var(--soft); border-color: var(--soft); }
+  .vA .card { background: #fff8e6; border: 3px solid var(--ink); border-radius: 22px; padding: 14px 16px; width: 100%; display: block; }
+  .vA .tabbar { background: var(--wheat); border-top: 0; box-shadow: 0 -10px 0 -4px var(--wheat); }
+  .vA .tabbar::before { content: ''; position: absolute; top: -12px; left: 0; right: 0; height: 12px; background: linear-gradient(var(--orange) 0 33%, var(--yellow) 0 66%, var(--cblue) 0); }
+  .vA .tabbar button { color: var(--soft); font-weight: 700; } .vA .tabbar button.on { color: var(--wine); }
+  .vA .tabbar button.on .ic { background: var(--yellow); border-radius: 999px; }
+  .vA .tabbar .ic { padding: 3px 12px; }
+  .vA .tabbar .fly .ic { width: 74px; height: 74px; margin-top: -44px; border-radius: 50%; padding: 0; display: grid; place-items: center; background: var(--orange); color: var(--ink); border: 4px solid var(--ink); box-shadow: 0 0 0 5px var(--wheat), 0 0 0 9px var(--yellow); }
+  .vA .tabbar .fly .ic svg { width: 32px; height: 32px; }
+  .vA .mini { background: var(--wine); color: var(--wheat); border-radius: 999px; border: 3px solid var(--ink); }
+  .vA .mini .btn { border-color: var(--wheat); background: var(--wheat); color: var(--wine); }
+  .vA .sheet { background: var(--wheat); border-radius: 32px 32px 0 0; border-top: 6px solid var(--orange); }
+  .vA .sheet h3 { font: 900 32px/1.1 Fraunces, serif; font-variation-settings: 'SOFT' 100, 'WONK' 1; color: var(--wine); margin-bottom: 12px; }
+  .vA .opts button { border: 3px solid var(--ink); border-radius: 999px; font-weight: 700; } .vA .opts button.on { background: var(--nblue); color: var(--wheat); border-color: var(--nblue); }
+  .vA .sheet textarea { border: 3px solid var(--ink); border-radius: 18px; }
+
+  /* ============ B · Signal blocks (modern flat) ============ */
+  .vB { --ink:#0B2A45; --soft:#3C5468; background: var(--wheat); color: var(--ink); font: 500 18px/1.35 'Bricolage Grotesque', sans-serif; }
+  .vB .top { background: var(--nblue); color: var(--wheat); padding: 26px 18px 18px; }
+  .vB .top h1 { font: 800 52px/.95 'Bricolage Grotesque', sans-serif; font-variation-settings: 'opsz' 96, 'wdth' 75; letter-spacing: -.02em; }
+  .vB .top .kick { font-size: 17px; margin-top: 8px; opacity: .95; }
+  .vB .pad { padding: 0; }
+  .vB h2 { font: 700 20px/1 'Bricolage Grotesque', sans-serif; padding: 22px 18px 10px; }
+  .vB .row { padding: 10px 18px; border-bottom: 2px solid var(--ink); background: var(--wheat); }
+  .vB .list { border-top: 2px solid var(--ink); }
+  .vB .sub { color: var(--soft); font-size: 16px; }
+  .vB .sess { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; background: var(--cblue); color: var(--ink); }
+  .vB .sess b { font-size: 24px; font-weight: 800; display: block; } .vB .sess .sub { color: var(--ink); }
+  .vB .btn { min-height: 52px; padding: 0 20px; border: 2px solid var(--ink); font-weight: 700; }
+  .vB .pick { gap: 0; } .vB .pick > button { padding: 12px 18px; border-bottom: 2px solid var(--ink); } .vB .pick > button + button { border-left: 2px solid var(--ink); }
+  .vB .pick b { font-size: 22px; font-weight: 800; display: block; }
+  .vB .big { font: 800 44px/1 'Bricolage Grotesque', sans-serif; font-variation-settings: 'wdth' 75; background: var(--orange); color: var(--ink); min-height: 132px; text-align: left; padding: 0 18px; display: flex; align-items: center; justify-content: space-between; }
+  .vB .big::after { content: ''; width: 0; height: 0; border-style: solid; border-width: 22px 0 22px 34px; border-color: transparent transparent transparent var(--ink); }
+  .vB .big.stop { background: var(--wine); color: var(--wheat); } .vB .big.stop::after { border: 0; width: 38px; height: 38px; background: var(--wheat); }
+  .vB .hero { background: var(--yellow); padding: 26px 18px 18px; }
+  .vB .hero .timer { font: 800 132px/.85 'Bricolage Grotesque', sans-serif; font-variation-settings: 'opsz' 96, 'wdth' 75; letter-spacing: -.03em; text-align: left; }
+  .vB .hero .sub { color: var(--ink); font-size: 18px; margin-top: 10px; }
+  .vB .stats { display: grid; grid-template-columns: 1fr 1fr; }
+  .vB .stat { padding: 16px 18px; min-height: 128px; display: flex; flex-direction: column; justify-content: space-between; }
+  .vB .stat .n { font: 800 64px/1 'Bricolage Grotesque', sans-serif; font-variation-settings: 'wdth' 75; }
+  .vB .stat:nth-child(1) { background: var(--nblue); color: var(--wheat); } .vB .stat:nth-child(1) .sub { color: var(--wheat); }
+  .vB .stat:nth-child(2) { background: var(--orange); } .vB .stat:nth-child(2) .sub { color: var(--ink); }
+  .vB .stat.warn { background: var(--wine); color: var(--wheat); } .vB .stat.warn .sub { color: var(--wheat); }
+  .vB .stat.ok { background: var(--cblue); } .vB .stat:nth-child(even) { border-left: 3px solid var(--wheat); }
+  .vB .warnline { font-weight: 800; color: var(--wine); }
+  .vB .pack { padding-left: 0; } .vB .pack .sw { align-self: stretch; width: 14px; margin-right: 4px; }
+  .vB .tag { font-weight: 800; font-size: 16px; padding: 6px 10px; }
+  .vB .t-Charged { background: var(--nblue); color: var(--wheat); } .vB .t-Used { background: var(--orange); } .vB .t-Storage { background: var(--yellow); } .vB .t-Retired { color: var(--soft); text-decoration: line-through; }
+  .vB .sw.t-Retired { background: #CFC3A6; }
+  .vB .card { display: block; width: 100%; padding: 14px 18px; background: var(--cblue); }
+  .vB .tabbar { background: var(--ink); color: var(--wheat); }
+  .vB .tabbar button { color: #B8C6D2; font-weight: 600; } .vB .tabbar button.on { color: var(--yellow); box-shadow: inset 0 4px 0 var(--yellow); }
+  .vB .tabbar .fly .ic { width: 68px; height: 68px; margin-top: -36px; display: grid; place-items: center; background: var(--orange); color: var(--ink); }
+  .vB .tabbar .fly.on { box-shadow: none; }
+  .vB .mini { background: var(--orange); color: var(--ink); width: 100%; max-width: 430px; bottom: 144px; border-top: 2px solid var(--ink); }
+  .vB .mini .btn { background: var(--ink); color: var(--wheat); }
+  .vB .sheet { background: var(--wheat); border-top: 10px solid var(--nblue); }
+  .vB .sheet h3 { font: 800 36px/1 'Bricolage Grotesque', sans-serif; font-variation-settings: 'wdth' 75; margin-bottom: 12px; }
+  .vB .opts button { border: 2px solid var(--ink); font-weight: 700; } .vB .opts button.on { background: var(--ink); color: var(--wheat); }
+  .vB .sheet textarea { border: 2px solid var(--ink); }
+  .vB .sheet .big { margin: 0 -18px; width: calc(100% + 36px); }
+
+  /* ============ C · Trail patch (in between) ============ */
+  .vC { --ink:#3A0C12; --soft:#6E4A3E; background: var(--wheat); color: var(--ink); font: 500 18px/1.4 Rubik, sans-serif; }
+  .vC .top { padding: 22px 18px 6px; display: flex; align-items: center; gap: 12px; }
+  .vC .top .badge { width: 52px; height: 52px; border-radius: 50%; background: var(--wine); color: var(--yellow); display: grid; place-items: center; border: 3px solid var(--ink); box-shadow: 0 0 0 3px var(--wheat), 0 0 0 6px var(--wine); flex: none; }
+  .vC .top h1 { font: 800 36px/1 Rubik, sans-serif; letter-spacing: -.01em; }
+  .vC .top .kick { color: var(--soft); font-size: 16px; }
+  .vC .pad { padding: 8px 18px; }
+  .vC h2 { font: 700 19px/1 Rubik, sans-serif; margin: 24px 0 10px; color: var(--wine); }
+  .vC .list { background: #FFF9EB; border: 3px solid var(--ink); border-radius: 18px; box-shadow: 5px 5px 0 var(--ink); overflow: hidden; }
+  .vC .row { padding: 10px 16px; border-bottom: 2px solid #E8D9B8; } .vC .list > :last-child { border-bottom: 0; }
+  .vC .sub { color: var(--soft); font-size: 16px; }
+  .vC .sess { display: flex; justify-content: space-between; align-items: center; background: var(--nblue); color: var(--wheat); border: 3px solid var(--ink); border-radius: 18px; padding: 12px 12px 12px 16px; box-shadow: 5px 5px 0 var(--ink); }
+  .vC .sess b { font-size: 22px; font-weight: 800; display: block; } .vC .sess .sub { color: var(--wheat); }
+  .vC .sess .btn { border-color: var(--wheat); color: var(--wheat); }
+  .vC .btn { min-height: 50px; padding: 0 18px; border: 3px solid var(--ink); border-radius: 14px; font-weight: 700; }
+  .vC .pick { margin-top: 16px; } .vC .pick > button { background: #FFF9EB; border: 3px solid var(--ink); border-radius: 18px; padding: 10px 14px; box-shadow: 4px 4px 0 var(--ink); }
+  .vC .pick b { font-size: 20px; display: block; }
+  .vC .big { margin-top: 18px; border-radius: 22px; font: 800 34px/1 Rubik, sans-serif; background: var(--orange); color: var(--ink); border: 3px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); }
+  .vC .big:active { transform: translate(4px,4px); box-shadow: 2px 2px 0 var(--ink); }
+  .vC .big.stop { background: var(--wine); color: var(--wheat); }
+  .vC .hero { display: grid; place-items: center; margin: 18px 0 4px; }
+  .vC .hero .ring { width: 270px; height: 270px; border-radius: 50%; background: var(--yellow); border: 4px solid var(--ink); box-shadow: 0 0 0 8px var(--wheat), 0 0 0 12px var(--wine), 6px 6px 0 12px var(--ink);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .vC .hero .timer { font: 800 78px/1 Rubik, sans-serif; letter-spacing: -.02em; }
+  .vC .hero .sub { color: var(--ink); font-weight: 600; max-width: 190px; }
+  .vC .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .vC .stat { background: #FFF9EB; border: 3px solid var(--ink); border-radius: 18px; padding: 12px 14px; box-shadow: 5px 5px 0 var(--ink); }
+  .vC .stat .n { font: 800 48px/1 Rubik, sans-serif; color: var(--nblue); }
+  .vC .stat.warn { background: var(--yellow); } .vC .stat.warn .n { color: var(--wine); }
+  .vC .warnline { color: var(--wine); font-weight: 700; }
+  /* luggage-tag pack labels */
+  .vC .tag { position: relative; font-weight: 700; font-size: 15px; padding: 6px 14px 6px 26px; border: 2px solid var(--ink); clip-path: polygon(12px 0, 100% 0, 100% 100%, 12px 100%, 0 50%); border-radius: 0 8px 8px 0; }
+  .vC .tag::before { content: ''; position: absolute; left: 11px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: var(--wheat); border: 2px solid var(--ink); }
+  .vC .t-Charged { background: var(--nblue); color: var(--wheat); } .vC .t-Used { background: var(--orange); } .vC .t-Storage { background: var(--yellow); } .vC .t-Retired { background: #E0D3B4; color: var(--soft); }
+  .vC .card { display: block; width: 100%; background: var(--cblue); border: 3px solid var(--ink); border-radius: 18px; padding: 12px 16px; box-shadow: 5px 5px 0 var(--ink); }
+  .vC .tabbar { left: 50%; width: calc(100% - 20px); max-width: 410px; bottom: 60px; padding-bottom: 0; background: #FFF9EB; border: 3px solid var(--ink); border-radius: 26px; box-shadow: 4px 4px 0 var(--ink); }
+  .vC .tabbar button { color: var(--soft); font-weight: 600; } .vC .tabbar button.on { color: var(--ink); } .vC .tabbar button.on .ic { background: var(--yellow); border-radius: 12px; }
+  .vC .tabbar .ic { padding: 3px 10px; border: 2px solid transparent; } .vC .tabbar button.on .ic { border-color: var(--ink); }
+  .vC .tabbar .fly .ic { width: 72px; height: 72px; margin-top: -42px; border-radius: 50%; display: grid; place-items: center; background: var(--wine); color: var(--yellow); border: 3px solid var(--ink); box-shadow: 0 0 0 4px var(--wheat), 0 0 0 7px var(--wine); }
+  .vC .tabbar .fly.on .ic { background: var(--wine); }
+  .vC .mini { background: var(--yellow); color: var(--ink); border: 3px solid var(--ink); border-radius: 18px; box-shadow: 4px 4px 0 var(--ink); bottom: 156px; }
+  .vC .mini .btn { background: var(--wine); color: var(--wheat); }
+  .vC .sheet { background: var(--wheat); border: 3px solid var(--ink); border-bottom: 0; border-radius: 26px 26px 0 0; }
+  .vC .sheet h3 { font: 800 30px/1.1 Rubik, sans-serif; margin-bottom: 12px; }
+  .vC .opts button { border: 3px solid var(--ink); border-radius: 14px; font-weight: 600; background: #FFF9EB; } .vC .opts button.on { background: var(--nblue); color: var(--wheat); }
+  .vC .sheet textarea { border: 3px solid var(--ink); border-radius: 14px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="sheet"></div>
+<div id="switcher"><button id="prev" aria-label="Previous variant">←</button><span id="vlabel"></span><button id="next" aria-label="Next variant">→</button></div>
+<script>
+/* ---------- in-memory data (same as the layout prototype) ---------- */
+const S = {
+  packs: [
+    { id:'F1', name:'6S 1300 #1', kind:'FPV', state:'Charged', cycles:41 },
+    { id:'F2', name:'6S 1300 #2', kind:'FPV', state:'Charged', cycles:38 },
+    { id:'F3', name:'6S 1300 #3', kind:'FPV', state:'Used', cycles:40 },
+    { id:'F4', name:'6S 1300 #4', kind:'FPV', state:'Charged', cycles:12 },
+    { id:'F5', name:'6S 1300 #5', kind:'FPV', state:'Storage', cycles:77 },
+    { id:'C1', name:'Mini 4 #1', kind:'Camera', state:'Charged', cycles:22 },
+    { id:'C2', name:'Mini 4 #2', kind:'Camera', state:'Charged', cycles:19 },
+    { id:'F6', name:'6S 1300 #6', kind:'FPV', state:'Retired', cycles:150 },
+  ],
+  aircraft: [
+    { id:'A1', name:'5" freestyle', kind:'FPV', attn:null },
+    { id:'A2', name:'Mini 4 Pro', kind:'Camera', attn:null },
+    { id:'A3', name:'Whoop', kind:'FPV', attn:null },
+  ],
+  gear: [ { name:'Radio' }, { name:'Goggles' }, { name:'Charger', attn:'Fan noisy' } ],
+  checklists: [ { name:'Preflight, FPV', n:7 }, { name:'Preflight, camera', n:9 }, { name:'Part 107 day', n:5 } ],
+  spots: ['North Field', 'Quarry', 'Beach lot'],
+  history: [
+    { spot:'Quarry', mode:'Recreational', date:'Sat 22 Nov', flights:[ {pack:'6S 1300 #3', ac:'5" freestyle', mins:'3:40', crash:true}, {pack:'6S 1300 #1', ac:'5" freestyle', mins:'4:02'} ] },
+    { spot:'Beach lot', mode:'Part 107', date:'Tue 18 Nov', flights:[ {pack:'Mini 4 #1', ac:'Mini 4 Pro', mins:'24:10'} ] },
+  ],
+  session: { spot:'North Field', mode:'Recreational', flights:[ { pack:'6S 1300 #3', ac:'5" freestyle', mins:'4:12', crash:false, note:'' } ] },
+  running: null, lastAc: 'A1', ui: { tab:'fly', page:null },
+};
+const pack = id => S.packs.find(p => p.id === id);
+const ac = id => S.aircraft.find(a => a.id === id);
+const charged = () => S.packs.filter(p => p.state === 'Charged');
+const attn = () => [...S.aircraft, ...S.gear].filter(x => x.attn);
+const nextPack = () => { const a = ac(S.lastAc); return charged().find(p => p.kind === a.kind) || charged()[0]; };
+const elapsed = () => { if (!S.running) return '0:00'; const s = Math.floor((Date.now() - S.running.t0) / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+let selPack = null, tmp = {};
+
+/* ---------- stub actions ---------- */
+function startSession(spot, mode) { S.session = { spot, mode, flights: [] }; closeSheet(); render(); }
+function endSession() { if (S.running) return; if (S.session.flights.length) S.history.unshift({ ...S.session, date:'Today' }); S.session = null; render(); }
+function startFlight() { const p = selPack || nextPack(); if (!p) return; S.running = { pack:p.id, ac:S.lastAc, t0:Date.now() - 83000 }; selPack = null; render(); }
+function stopFlight(crash, note) {
+  const r = S.running, p = pack(r.pack); p.state = 'Used';
+  S.session.flights.unshift({ pack:p.name, ac:ac(r.ac).name, mins:elapsed(), crash, note });
+  if (crash) ac(r.ac).attn = 'Crash: ' + (note || 'check it');
+  S.running = null; closeSheet(); render();
+}
+function cycleState(id) { const o = ['Charged','Used','Storage','Retired'], p = pack(id); p.state = o[(o.indexOf(p.state) + 1) % 4]; render(); }
+function go(fn) { fn(); render(); }
+
+/* ---------- icons ---------- */
+const I = {
+  today:'<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>',
+  flights:'<path d="M4 6h16M4 12h16M4 18h10"/>',
+  play:'<path d="M8 5l11 7-11 7z" fill="currentColor"/>',
+  stop:'<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>',
+  packs:'<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M22 10v4M7 10v4M11 10v4"/>',
+  more:'<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>',
+  star:'<path d="M12 2c.6 5.4 4.6 9.4 10 10-5.4.6-9.4 4.6-10 10-.6-5.4-4.6-9.4-10-10 5.4-.6 9.4-4.6 10-10z" fill="currentColor" stroke="none"/>',
+};
+const icon = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
+
+/* ---------- sheets ---------- */
+function openSheet(h) { document.getElementById('sheet').innerHTML = `<div class="sheet-wrap v${v}" style="background:rgba(40,10,10,.5)" onclick="if(event.target===this)closeSheet()"><div class="sheet">${h}</div></div>`; }
+function closeSheet() { document.getElementById('sheet').innerHTML = ''; }
+function sessionSheet() {
+  tmp = { spot:S.spots[0], mode:'Recreational' };
+  const draw = () => openSheet(`<h3>New session</h3><div class="sub">Where are you flying?</div>
+    <div class="opts">${S.spots.map(s => `<button class="${s===tmp.spot?'on':''}" onclick="tmp.spot='${s}';redraw()">${s}</button>`).join('')}</div>
+    <div class="sub">Flight mode</div>
+    <div class="opts">${['Recreational','Part 107'].map(m => `<button class="${m===tmp.mode?'on':''}" onclick="tmp.mode='${m}';redraw()">${m}</button>`).join('')}</div>
+    <button class="big" onclick="startSession(tmp.spot,tmp.mode)">Start session</button>`);
+  window.redraw = draw; draw();
+}
+function stopSheet() {
+  tmp = { crash:false, note:'' };
+  const draw = () => openSheet(`<h3>Landed at ${elapsed()}</h3>
+    <div class="opts"><button class="${!tmp.crash?'on':''}" onclick="tmp.crash=false;redraw()">Clean landing</button><button class="${tmp.crash?'on':''}" onclick="tmp.crash=true;redraw()">Crashed</button></div>
+    <textarea placeholder="Note, if any" oninput="tmp.note=this.value">${tmp.note}</textarea>
+    <button class="big stop" onclick="stopFlight(tmp.crash,tmp.note)">Save flight</button>`);
+  window.redraw = draw; draw();
+}
+function packSheet() { openSheet(`<h3>Pick a pack</h3><div class="list">${S.packs.filter(p => p.state==='Charged'||p.state==='Used').map(p => `<button class="row" onclick="selPack=pack('${p.id}');closeSheet();render()"><span>${p.name}<div class="sub">${p.kind}, ${p.cycles} cycles</div></span><span class="tag t-${p.state}">${p.state}</span></button>`).join('')}</div>`); }
+function acSheet() { openSheet(`<h3>Pick an aircraft</h3><div class="list">${S.aircraft.map(a => `<button class="row" onclick="S.lastAc='${a.id}';closeSheet();render()"><span>${a.name}<div class="sub">${a.kind}</div></span>${a.attn?'<span class="warnline">Check it</span>':''}</button>`).join('')}</div>`); }
+
+/* ---------- screens (same content in every variant; the CSS carries the direction) ---------- */
+function head(title, kick) {
+  const badge = v === 'C' ? `<span class="badge">${icon('star')}</span>` : '';
+  return `<header class="top">${badge}<div><h1>${title}</h1>${kick ? `<div class="kick">${kick}</div>` : ''}</div></header>`;
+}
+function flightRows(list) { return `<div class="list">${list.map(f => `<div class="row"><span>${f.pack}<div class="sub">${f.ac}${f.note?', '+f.note:''}</div></span><span>${f.crash?'<span class="warnline">Crash</span> ':''}<b>${f.mins}</b></span></div>`).join('')}</div>`; }
+function Today() {
+  const used = S.packs.filter(p => p.state === 'Used'), a = attn();
+  return head('Today', 'Saturday 28 November') + `<div class="pad">
+    ${S.session ? `<button class="card" onclick="go(()=>S.ui.tab='fly')"><b>Flying at ${S.session.spot}</b><div class="sub" style="color:inherit">${S.session.flights.length} flight${S.session.flights.length===1?'':'s'} so far. Open Fly</div></button>` : ''}
+    <h2>Ready to fly</h2></div>
+    <div class="${v==='B'?'':'pad'}"><div class="stats">
+      <div class="stat"><div class="n">${charged().filter(p=>p.kind==='FPV').length}</div><div class="sub">FPV packs charged</div></div>
+      <div class="stat"><div class="n">${charged().filter(p=>p.kind==='Camera').length}</div><div class="sub">camera packs charged</div></div>
+      <div class="stat ${used.length?'warn':'ok'}"><div class="n">${used.length}</div><div class="sub">left Used, recharge or store</div></div>
+      <div class="stat ${a.length?'warn':'ok'}"><div class="n">${a.length}</div><div class="sub">need attention</div></div>
+    </div></div>
+    ${a.length ? `<div class="pad"><h2>Needs attention</h2></div><div class="${v==='B'?'':'pad'}"><div class="list">${a.map(x => `<div class="row"><b>${x.name}</b><span class="warnline">${x.attn}</span></div>`).join('')}</div></div>` : ''}`;
+}
+function Fly() {
+  if (!S.session) return head('Fly', 'No session running') + `<div class="pad"><p class="sub" style="margin:20px 0 4px">Pick a spot and a flight mode, then log each pack with Start and Stop.</p><button class="big" onclick="sessionSheet()">Start session</button></div>`;
+  const sess = `<div class="sess"><span><b>${S.session.spot}</b><span class="sub">${S.session.mode}, ${S.session.flights.length} flight${S.session.flights.length===1?'':'s'}</span></span><button class="btn" onclick="endSession()" ${S.running?'disabled style="opacity:.35"':''}>End</button></div>`;
+  let main;
+  if (S.running) main = `<div class="hero">${v==='C'?'<div class="ring">':''}<div class="timer" data-timer>${elapsed()}</div><div class="sub">${pack(S.running.pack).name} in the ${ac(S.running.ac).name}</div>${v==='C'?'</div>':''}</div>
+      <div class="${v==='B'?'':'pad'}" style="${v==='B'?'':'padding:0'}"><button class="big stop" onclick="stopSheet()">Stop</button></div>`;
+  else { const p = selPack || nextPack();
+    main = `<div class="pick"><button onclick="acSheet()"><span class="sub">Aircraft</span><b>${ac(S.lastAc).name}</b></button><button onclick="packSheet()"><span class="sub">Pack</span><b>${p ? p.name : 'None charged'}</b></button></div>
+      <button class="big" onclick="startFlight()">Start flight</button>
+      <div style="${v==='B'?'padding:12px 18px 0':'margin-top:14px'}"><button class="btn" onclick="alert('Checklist design is still open on the map')">Preflight checklist</button></div>`; }
+  const wrap = v === 'B' ? s => s : s => `<div class="pad">${s}</div>`;
+  return head('Fly') + wrap(sess + main) + (S.session.flights.length ? `${wrap('<h2>This session</h2>')}${wrap(flightRows(S.session.flights))}` : '');
+}
+function Flights() { const wrap = v === 'B' ? s => s : s => `<div class="pad">${s}</div>`;
+  return head('Flights', `${S.history.reduce((n,h)=>n+h.flights.length,0)} logged`) + S.history.map(h => wrap(`<h2>${h.date}, ${h.spot}</h2>`) + wrap(flightRows(h.flights))).join(''); }
+function Packs() { const wrap = v === 'B' ? s => s : s => `<div class="pad">${s}</div>`;
+  return head('Packs', `${charged().length} charged, tap a pack to change it`) + wrap(`<div class="list" style="margin-top:14px">${S.packs.map(p => `<button class="row pack" onclick="cycleState('${p.id}')">${v==='B'?`<span class="sw t-${p.state}"></span>`:''}<span style="flex:1"><b>${p.name}</b><div class="sub">${p.kind}, ${p.cycles} cycles</div></span><span class="tag t-${p.state}">${p.state}</span></button>`).join('')}</div>`); }
+function More() { const wrap = v === 'B' ? s => s : s => `<div class="pad">${s}</div>`;
+  const rows = [['Aircraft & gear', attn().length ? `<span class="warnline">${attn().length} need attention</span>` : 'All fine'], ['Checklist templates', `${S.checklists.length} lists`], ['Backup', 'Last one 9 days ago']];
+  return head('More') + wrap(`<div class="list" style="margin-top:14px">${rows.map(([t,s]) => `<button class="row"><b>${t}</b><span class="sub">${s}</span></button>`).join('')}</div>`); }
+
+/* ---------- shell ---------- */
+const SCREENS = { today:Today, flights:Flights, fly:Fly, packs:Packs, more:More };
+const TABS = [['today','Today','today'],['flights','Flights','flights'],['fly','Fly','play'],['packs','Packs','packs'],['more','More','more']];
+const VARIANTS = { A:'Sunset bands', B:'Signal blocks', C:'Trail patch' };
+const keys = Object.keys(VARIANTS);
+let v = new URLSearchParams(location.search).get('variant'); if (!VARIANTS[v]) v = 'A';
+function render() {
+  const t = S.ui.tab, app = document.getElementById('app');
+  app.className = 'v' + v;
+  const mini = S.running && t !== 'fly' ? `<div class="mini"><span>Flying <b data-timer>${elapsed()}</b>, ${pack(S.running.pack).name}</span><button class="btn" onclick="stopSheet()">Stop</button></div>` : '';
+  app.innerHTML = SCREENS[t]() + mini + `<nav class="tabbar">${TABS.map(([k,l,ic]) => `<button class="${k==='fly'?'fly':''} ${t===k?'on':''}" ${t===k?'aria-current="page"':''} onclick="go(()=>S.ui.tab='${k}')"><span class="ic">${icon(k==='fly'&&S.running?'stop':ic)}</span>${l}</button>`).join('')}</nav>`;
+  document.body.style.background = '#8a8170';
+  document.getElementById('vlabel').textContent = `${v} (${VARIANTS[v]})`;
+}
+function setV(nv) { v = nv; closeSheet(); const u = new URL(location); u.searchParams.set('variant', v); history.replaceState(null, '', u); render(); }
+function step(d) { setV(keys[(keys.indexOf(v) + d + keys.length) % keys.length]); }
+document.getElementById('prev').onclick = () => step(-1);
+document.getElementById('next').onclick = () => step(1);
+addEventListener('keydown', e => { if (e.target.closest('input,textarea,[contenteditable]')) return; if (e.key==='ArrowLeft') step(-1); if (e.key==='ArrowRight') step(1); });
+setInterval(() => document.querySelectorAll('[data-timer]').forEach(el => el.textContent = elapsed()), 1000);
+render();
+</script>
+</body>
+</html>

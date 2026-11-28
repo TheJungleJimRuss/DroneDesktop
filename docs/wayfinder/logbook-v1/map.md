@@ -21,6 +21,7 @@ An approved v1 spec for DroneDesktop: a personal, phone-first, offline installab
 - [Part 107 and recreational record-keeping requirements](07-part-107-record-keeping.md): no flight log or weather record is legally required in either mode; carry and show TRUST or the Part 107 certificate plus registration, register per mode (one number for the recreational inventory, one per aircraft for Part 107), comply with Remote ID, hold LAANC for controlled airspace, and report Part 107 accidents (injury, or over $500 third-party damage) within 10 days; weather can be quick picks.
 - [Core terms: flight, session, cycle, charge state](02-core-terms.md): flight is one Start to Stop; session is one spot and one mode; packs are Charged, Used, Storage or Retired, and Stop sets Used; a cycle is one recharge; terms are in GLOSSARY.md.
 - [Navigation and home screen layout](05-navigation-and-home-layout.md): five bottom tabs (Today, Flights, a raised Fly button, Packs, More); the app opens on Fly while a session runs, the preflight checklist is reached from Fly, and a running flight shows as a Stop bar on every tab.
+- [Visual direction prototypes](03-visual-direction-prototypes.md): A · Sunset bands, full 70s retro in the user's palette on Wheatfield, Fraunces titles over Barlow Semi Condensed body, pill buttons, and a striped sunset arch around the flight timer as the signature element.
 
 ## Not yet specified
 
@@ -33,6 +34,7 @@ An approved v1 spec for DroneDesktop: a personal, phone-first, offline installab
 - What happens at home after flying: setting packs to storage or charged, turning crash notes into repairs, tidying flights, backing up.
 - Where Part 107 weather comes from: the research says it must be assessed, not recorded, so quick picks or a METAR link are both optional evidence. What remains is a product call: whether to record it at all.
 - How an aircraft records its Remote ID method (built-in, module, FRIA) and which registration it shows per flight mode (names settled: pilot registration, aircraft registration).
+- Whether v1 needs a dark/night theme for the Sunset bands look (round 2 was light only).
 
 ## Out of scope
 
