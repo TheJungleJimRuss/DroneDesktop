@@ -58,9 +58,21 @@ _Avoid_: Drone (as a category), quad, rig
 Non-flying equipment such as radios, goggles, chargers and cameras, tracked only for maintenance.
 _Avoid_: Equipment, accessories
 
+**Aircraft kind**:
+What an aircraft is flown for: FPV or Camera.
+_Avoid_: Type, class, category (for aircraft)
+
+**Gear category**:
+What a piece of gear is: Radio, Goggles, Charger, Camera or Other.
+_Avoid_: Kind, type (for gear)
+
 **Pack**:
 A rechargeable battery that powers flights.
 _Avoid_: Battery, lipo, smart battery
+
+**Fits**:
+The aircraft a pack can power; a pack fits one or many aircraft, and its FPV or camera side comes from them.
+_Avoid_: Compatible, assigned, belongs to
 
 **Charge state**:
 Where a pack stands: Charged, Used, Storage or Retired.
@@ -71,12 +83,28 @@ The charge state of a pack that has been flown since it was last charged.
 _Avoid_: Needs charge, empty, flat
 
 **Retired**:
-The charge state of a pack that will never fly again, including damaged ones; aircraft and gear can be Retired too, keeping their history.
+The charge state of a pack that will never fly again, including damaged ones; aircraft and gear can be Retired too, keeping their history, and unlike a pack can be brought back.
 _Avoid_: Dead, archived, damaged (as a state), deleted
 
 **Cycle**:
 One recharge of a pack after use. Extra flights on a Used pack add no cycle.
 _Avoid_: Charge count, flight count
+
+**Pack note**:
+A dated note on one pack, of one kind: Puffed, Damaged, OK again or Other.
+_Avoid_: Health check, pack log, battery note
+
+**Flagged pack**:
+A pack whose latest Puffed or Damaged note has no OK again note after it; flying it is warned, never blocked.
+_Avoid_: Damaged pack, bad pack, unsafe
+
+**Retire? hint**:
+A quiet suggestion to retire a pack that is flagged or has reached 150 cycles; retiring stays the pilot's tap.
+_Avoid_: End of life, worn out
+
+**Pack reminder**:
+A quiet line on Today for packs left Charged 3 days or Used 7 days, asking to store or charge them.
+_Avoid_: Notification, alert, storage warning
 
 **Maintenance entry**:
 A dated record of work on one aircraft or piece of gear, of one kind: Repair, Part swap, Firmware, Inspection or Other.
@@ -85,6 +113,14 @@ _Avoid_: Service, repair log, ticket
 **Inspection**:
 The maintenance entry kind for a full check of an aircraft; it is the only kind that resets the inspection count.
 _Avoid_: Check-up, service
+
+**Crash check**:
+An aircraft or pack that was flying in a crash and hasn't been looked at since; it never blocks flying.
+_Avoid_: Grounded, damaged, needs repair
+
+**Needs attention**:
+The list on Today of what to deal with before flying: reportable accidents, crash checks and inspections due.
+_Avoid_: Alerts, warnings, issues
 
 **Inspection due**:
 An aircraft that has flown 25 flights since its last inspection, or since it was added.
