@@ -1,0 +1,41 @@
+---
+title: Drone logbook v1
+labels: [wayfinder:map]
+---
+
+## Destination
+
+An approved v1 spec for DroneDesktop: a personal, phone-first, offline installable web app (PWA) logbook for a single FPV/camera pilot flying recreationally and under Part 107, covering flight logging, batteries, aircraft & gear, and preflight checklists, with a new layout and visual direction. Ready to hand to `to-tickets`; no code is written on this map.
+
+## Notes
+
+- Clean-slate restart (2026-11-20). The Nov 6 spec and wireframe (`~/.gemini/antigravity/brain/e216eb9b-.../`) are reference only, not decisions. It was rejected as too plain and generic, wrongly structured, hard to use in the field, and too dense.
+- Settled at charting: same product idea; single user (me); phone first, desktop adapts; data stays on device with an export/backup file; stays a PWA.
+- Grilling tickets: use `grilling` + `domain-modeling` and keep `GLOSSARY.md` current. Prototype tickets: use `prototype` and `frontend-design:frontend-design`, viewed at phone width.
+- Tracker: local markdown, see `docs/agents/issue-tracker.md`.
+
+## Decisions so far
+
+- [Field session walkthrough](01-field-session-walkthrough.md): the core loop is a per-day setup (spot, plus a Recreational default or Part 107 details), then one-tap Start and a Stop with crash flag and note for each pack; Part 107 is now in scope.
+- [PWA storage and backup facts](04-pwa-storage-and-backup-facts.md): IndexedDB in an installed PWA (exempt from Safari's 7-day cap, best odds for persist()), plus a manual backup file via Web Share / showSaveFilePicker / <a download> (.txt or .csv, since Chromium won't share .json) and restore via <input type=file>.
+- [Part 107 and recreational record-keeping requirements](07-part-107-record-keeping.md): no flight log or weather record is legally required in either mode; carry and show TRUST or the Part 107 certificate plus registration, register per mode (one number for the recreational inventory, one per aircraft for Part 107), comply with Remote ID, hold LAANC for controlled airspace, and report Part 107 accidents (injury, or over $500 third-party damage) within 10 days; weather can be quick picks.
+- [Core terms: flight, session, cycle, charge state](02-core-terms.md): flight is one Start to Stop; session is one spot and one mode; packs are Charged, Used, Storage or Retired, and Stop sets Used; a cycle is one recharge; terms are in GLOSSARY.md.
+- [Navigation and home screen layout](05-navigation-and-home-layout.md): five bottom tabs (Today, Flights, a raised Fly button, Packs, More); the app opens on Fly while a session runs, the preflight checklist is reached from Fly, and a running flight shows as a Stop bar on every tab.
+
+## Not yet specified
+
+- Preflight checklist design: default items, editing templates (under More), whether the checklist on Fly gates Start or only records it.
+- Backup/export format and restore flow (hangs on the storage research and stack choice).
+- Maintenance log depth for aircraft & gear (what events, whether parts or costs matter).
+- Pack health signals beyond cycles (voltage, internal resistance, puffing), and which charge-state reminders fire and when (decided: reminders exist).
+- What a crash does to an aircraft (needs a check, grounded, or nothing) and how that feeds "aircraft needing attention".
+- How a session ends (automatically, an explicit End tap, or on moving spots), and what a session summary shows.
+- What happens at home after flying: setting packs to storage or charged, turning crash notes into repairs, tidying flights, backing up.
+- Where Part 107 weather comes from: the research says it must be assessed, not recorded, so quick picks or a METAR link are both optional evidence. What remains is a product call: whether to record it at all.
+- How an aircraft records its Remote ID method (built-in, module, FRIA) and which registration it shows per flight mode (names settled: pilot registration, aircraft registration).
+
+## Out of scope
+
+- Cloud sync and accounts: settled at charting, data stays on device for v1.
+- Blackbox or DJI telemetry import, live hardware telemetry.
+- Multi-pilot teams, clubs, sharing.

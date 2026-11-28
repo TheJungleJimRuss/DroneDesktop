@@ -1,0 +1,261 @@
+<!doctype html>
+<!--
+  PROTOTYPE, throwaway. Ticket: Navigation and home screen layout (docs/wayfinder/logbook-v1/05).
+  Three structurally different greyscale layouts, switchable via ?variant=A|B|C, the floating bar, or ← / →.
+    A Tabs      — bottom tab bar, raised centre Fly tab, mini "flying" bar on every tab.
+    B One home  — one scrolling home: live session controls on top, section rows below that push pages.
+    C Two modes — Home mode (hub of status tiles + Go flying) vs Field mode (full-screen console) while a session runs.
+  Greyscale on purpose: judge structure, not looks. In-memory state only; reload resets it.
+  Run: python3 -m http.server 5174 -d prototypes/navigation-layout
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PROTOTYPE · navigation layout</title>
+<style>
+  :root { --k:#111; --d:#444; --m:#777; --l:#bbb; --f:#e6e6e6; --w:#fff; --bg:#f4f4f4; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font: 17px/1.35 system-ui, -apple-system, sans-serif; color: var(--k); background: #cfcfcf; -webkit-tap-highlight-color: transparent; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: inherit; }
+  #app { position: relative; min-height: 100dvh; max-width: 430px; margin: 0 auto; background: var(--bg); padding-bottom: 150px; overflow-x: hidden; }
+  h1 { font-size: 28px; font-weight: 800; } h2 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--m); margin: 22px 0 8px; }
+  .pad { padding: 16px 18px; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 18px 6px; min-height: 64px; }
+  .back { font-weight: 600; padding: 10px 0; min-width: 60px; }
+  .card { background: var(--w); border: 2px solid var(--f); border-radius: 14px; padding: 14px 16px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 10px 16px; background: var(--w); border-bottom: 1px solid var(--f); width: 100%; }
+  .row:first-child { border-radius: 14px 14px 0 0; } .row:last-child { border-radius: 0 0 14px 14px; border-bottom: 0; } .row:only-child { border-radius: 14px; }
+  .list { border: 2px solid var(--f); border-radius: 14px; }
+  .sub { color: var(--m); font-size: 14px; }
+  .chip { display: inline-block; font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 999px; border: 2px solid var(--k); white-space: nowrap; }
+  .chip.Charged { background: var(--k); color: var(--w); } .chip.Used { background: var(--w); } .chip.Storage { background: var(--l); border-color: var(--l); } .chip.Retired { border-style: dashed; color: var(--m); border-color: var(--m); }
+  .warn { font-weight: 700; } .warn::before { content: "▲ "; }
+  .big { display: block; width: 100%; min-height: 76px; border-radius: 18px; font-size: 24px; font-weight: 800; text-align: center; background: var(--k); color: var(--w); }
+  .big.alt { background: var(--w); color: var(--k); border: 3px solid var(--k); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 18px; border-radius: 12px; border: 2px solid var(--k); font-weight: 700; }
+  .btn.solid { background: var(--k); color: var(--w); }
+  .timer { font-size: 64px; font-weight: 800; font-variant-numeric: tabular-nums; text-align: center; letter-spacing: -.02em; }
+  .pick { display: flex; gap: 10px; margin: 12px 0; } .pick > button { flex: 1; text-align: left; } .pick .lbl { font-size: 12px; color: var(--m); text-transform: uppercase; font-weight: 700; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .tile { min-height: 132px; display: flex; flex-direction: column; justify-content: space-between; text-align: left; }
+  .tile b { font-size: 20px; } .tile .n { font-size: 34px; font-weight: 800; }
+  .ann { margin: 10px 18px 0; padding: 8px 12px; border: 2px dashed var(--l); border-radius: 10px; font-size: 13px; color: var(--d); }
+
+  /* A tabs */
+  .tabbar { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; display: flex; align-items: flex-end; background: var(--w); border-top: 2px solid var(--f); padding: 6px 4px 64px; z-index: 5; }
+  .tabbar button { flex: 1; text-align: center; font-size: 13px; font-weight: 600; color: var(--m); padding: 8px 0; }
+  .tabbar button .ic { display: block; width: 26px; height: 26px; margin: 0 auto 4px; border: 2px solid currentColor; border-radius: 7px; }
+  .tabbar button.on { color: var(--k); } .tabbar button.on .ic { background: var(--k); }
+  .tabbar .fly { margin-top: -30px; } .tabbar .fly .ic { width: 64px; height: 64px; border-radius: 50%; background: var(--k); border: 4px solid var(--bg); color: var(--w); font-size: 15px; display: grid; place-items: center; font-weight: 800; }
+  .mini { position: fixed; left: 50%; transform: translateX(-50%); width: calc(100% - 20px); max-width: 410px; bottom: 150px; background: var(--k); color: var(--w); border-radius: 14px; display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 8px 16px; z-index: 6; }
+  .mini .btn { border-color: var(--w); }
+  /* B banner */
+  .banner { position: sticky; top: 0; z-index: 6; background: var(--k); color: var(--w); display: flex; align-items: center; justify-content: space-between; padding: 10px 10px 10px 18px; }
+  .banner .btn { border-color: var(--w); }
+  /* C field mode */
+  .field { background: #2a2a2a; color: var(--w); min-height: 100dvh; }
+  .field .card { background: #3a3a3a; border-color: #4a4a4a; } .field .sub { color: #aaa; }
+  .field .big { background: var(--w); color: var(--k); } .field .big.alt { background: transparent; color: var(--w); border-color: var(--w); }
+  .field .btn { border-color: var(--w); }
+  .field .row { background: #3a3a3a; border-color: #4a4a4a; }
+
+  /* sheets */
+  .sheet-wrap { position: fixed; inset: 0; display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.45); z-index: 20; }
+  .sheet { width: 100%; max-width: 430px; background: var(--w); color: var(--k); border-radius: 20px 20px 0 0; padding: 22px 18px 120px; max-height: 90dvh; overflow: auto; }
+  .sheet h3 { font-size: 22px; margin-bottom: 12px; }
+  .opts { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 16px; }
+  .opts button { min-height: 52px; padding: 0 16px; border: 2px solid var(--l); border-radius: 12px; font-weight: 600; }
+  .opts button.on { border-color: var(--k); background: var(--k); color: var(--w); }
+  .sheet textarea { width: 100%; min-height: 80px; font: inherit; padding: 12px; border: 2px solid var(--l); border-radius: 12px; margin: 4px 0 16px; }
+
+  #switcher { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 50; display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; background: #c0392b; color: #fff; font: 600 13px/1 system-ui, sans-serif; box-shadow: 0 4px 16px rgba(0,0,0,.35); }
+  #switcher button { width: 36px; height: 36px; border-radius: 50%; color: #fff; font-size: 18px; text-align: center; }
+  #switcher span { padding: 0 8px; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="sheet"></div>
+<div id="switcher"><button id="prev" aria-label="Previous variant">←</button><span id="vlabel"></span><button id="next" aria-label="Next variant">→</button></div>
+<script>
+/* ---------- in-memory data ---------- */
+const S = {
+  packs: [
+    { id:'F1', name:'6S 1300 #1', kind:'FPV', state:'Charged', cycles:41 },
+    { id:'F2', name:'6S 1300 #2', kind:'FPV', state:'Charged', cycles:38 },
+    { id:'F3', name:'6S 1300 #3', kind:'FPV', state:'Used', cycles:40, since:'3 days' },
+    { id:'F4', name:'6S 1300 #4', kind:'FPV', state:'Charged', cycles:12 },
+    { id:'F5', name:'6S 1300 #5', kind:'FPV', state:'Storage', cycles:77 },
+    { id:'C1', name:'Mini 4 #1', kind:'Camera', state:'Charged', cycles:22 },
+    { id:'C2', name:'Mini 4 #2', kind:'Camera', state:'Charged', cycles:19 },
+    { id:'F6', name:'6S 1300 #6', kind:'FPV', state:'Retired', cycles:150 },
+  ],
+  aircraft: [
+    { id:'A1', name:'5" freestyle', kind:'FPV', attn:'Crash on last flight' },
+    { id:'A2', name:'Mini 4 Pro', kind:'Camera', attn:null },
+    { id:'A3', name:'Whoop', kind:'FPV', attn:null },
+  ],
+  gear: [ { name:'Radio' }, { name:'Goggles' }, { name:'Charger', attn:'Fan noisy' } ],
+  checklists: [ { name:'Preflight — FPV', n:7 }, { name:'Preflight — Camera', n:9 }, { name:'Part 107 day', n:5 } ],
+  spots: ['North Field', 'Quarry', 'Beach lot'],
+  history: [
+    { spot:'Quarry', mode:'Recreational', date:'Sat 22 Nov', flights:[ {pack:'6S 1300 #3', ac:'5" freestyle', mins:'3:40', crash:true}, {pack:'6S 1300 #1', ac:'5" freestyle', mins:'4:02'} ] },
+    { spot:'Beach lot', mode:'Part 107', date:'Tue 18 Nov', flights:[ {pack:'Mini 4 #1', ac:'Mini 4 Pro', mins:'24:10'} ] },
+  ],
+  session: null,   // { spot, mode, flights:[] }
+  running: null,   // { pack, ac, t0 }
+  lastAc: 'A1',
+  ui: { tab:'today', page:null, peek:false },
+};
+const pack = id => S.packs.find(p => p.id === id);
+const ac = id => S.aircraft.find(a => a.id === id);
+const charged = () => S.packs.filter(p => p.state === 'Charged');
+const attnCount = () => [...S.aircraft, ...S.gear].filter(x => x.attn).length;
+const nextPack = () => { const a = ac(S.lastAc); return charged().find(p => p.kind === a.kind) || charged()[0] || S.packs.find(p => p.state === 'Used'); };
+const elapsed = () => { if (!S.running) return '0:00'; const s = Math.floor((Date.now() - S.running.t0) / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+let selPack = null;
+
+/* ---------- actions (stub mutations) ---------- */
+function startSession(spot, mode) { S.session = { spot, mode, flights: [] }; closeSheet(); render(); }
+function endSession() { if (S.running) return; if (S.session.flights.length) S.history.unshift({ ...S.session, date:'Today' }); S.session = null; render(); }
+function startFlight() { const p = selPack || nextPack(); if (!p) return; S.running = { pack:p.id, ac:S.lastAc, t0:Date.now() }; selPack = null; render(); }
+function stopFlight(crash, note) {
+  const r = S.running; const p = pack(r.pack); p.state = 'Used';
+  S.session.flights.unshift({ pack:p.name, ac:ac(r.ac).name, mins:elapsed(), crash, note });
+  if (crash) ac(r.ac).attn = 'Crash: ' + (note || 'check it');
+  S.running = null; closeSheet(); render();
+}
+function go(fn) { fn(); render(); }
+
+/* ---------- sheets ---------- */
+function openSheet(html) { document.getElementById('sheet').innerHTML = `<div class="sheet-wrap" onclick="if(event.target===this)closeSheet()"><div class="sheet">${html}</div></div>`; }
+function closeSheet() { document.getElementById('sheet').innerHTML = ''; }
+let tmp = {};
+function sessionSheet() {
+  tmp = { spot:S.spots[0], mode:'Recreational' };
+  const draw = () => openSheet(`<h3>New session</h3>
+    <div class="sub">Spot (GPS suggests the nearest)</div>
+    <div class="opts">${S.spots.map(s => `<button class="${s===tmp.spot?'on':''}" onclick="tmp.spot='${s}';redraw()">${s}</button>`).join('')}</div>
+    <div class="sub">Flight mode</div>
+    <div class="opts">${['Recreational','Part 107'].map(m => `<button class="${m===tmp.mode?'on':''}" onclick="tmp.mode='${m}';redraw()">${m}</button>`).join('')}</div>
+    ${tmp.mode==='Part 107' ? `<div class="card sub" style="margin-bottom:16px">Part 107 adds: airspace / LAANC, purpose or client, Remote ID, weather. (Not wireframed.)</div>` : ''}
+    <button class="big" onclick="startSession(tmp.spot,tmp.mode)">Start session</button>`);
+  window.redraw = draw; draw();
+}
+function stopSheet() {
+  tmp = { crash:false, note:'' };
+  const draw = () => openSheet(`<h3>Stop · ${elapsed()}</h3>
+    <div class="opts"><button class="${!tmp.crash?'on':''}" onclick="tmp.crash=false;redraw()">Clean landing</button><button class="${tmp.crash?'on':''}" onclick="tmp.crash=true;redraw()">Crash</button></div>
+    <textarea placeholder="Short note (optional)" oninput="tmp.note=this.value">${tmp.note}</textarea>
+    <button class="big" onclick="stopFlight(tmp.crash,tmp.note)">Save flight</button>`);
+  window.redraw = draw; draw();
+}
+function packSheet() {
+  openSheet(`<h3>Pick a pack</h3><div class="list">${S.packs.filter(p => p.state==='Charged'||p.state==='Used').map(p => `<button class="row" onclick="selPack=pack('${p.id}');closeSheet();render()"><span>${p.name}<div class="sub">${p.kind} · ${p.cycles} cycles</div></span><span class="chip ${p.state}">${p.state}</span></button>`).join('')}</div>`);
+}
+function acSheet() {
+  openSheet(`<h3>Pick an aircraft</h3><div class="list">${S.aircraft.map(a => `<button class="row" onclick="S.lastAc='${a.id}';closeSheet();render()"><span>${a.name}<div class="sub">${a.kind}</div></span>${a.attn?'<span class="warn sub">attention</span>':''}</button>`).join('')}</div>`);
+}
+
+/* ---------- shared content blocks (layouts differ, content doesn't) ---------- */
+function consoleBlock() {
+  if (!S.session) return `<div class="card" style="text-align:center;padding:28px 16px"><div class="sub" style="margin-bottom:14px">No session running</div><button class="big" onclick="sessionSheet()">Start session</button></div>`;
+  const sess = `<div class="card" style="display:flex;justify-content:space-between;align-items:center"><span><b>${S.session.spot}</b><div class="sub">${S.session.mode} · ${S.session.flights.length} flights</div></span><button class="btn" onclick="endSession()" ${S.running?'disabled style="opacity:.3"':''}>End</button></div>`;
+  if (S.running) return `${sess}<div class="card" style="margin-top:12px"><div class="sub" style="text-align:center">${pack(S.running.pack).name} · ${ac(S.running.ac).name}</div><div class="timer" data-timer>${elapsed()}</div><button class="big" onclick="stopSheet()">Stop</button></div>`;
+  const p = selPack || nextPack();
+  return `${sess}<div class="pick"><button class="card" onclick="acSheet()"><div class="lbl">Aircraft</div><b>${ac(S.lastAc).name}</b></button><button class="card" onclick="packSheet()"><div class="lbl">Pack</div><b>${p ? p.name : '—'}</b>${p && p.state==='Used' ? '<div class="sub warn">Used</div>' : ''}</button></div><button class="big" onclick="startFlight()">Start</button>`;
+}
+function sessionFlights() {
+  if (!S.session || !S.session.flights.length) return '';
+  return `<h2>This session</h2><div class="list">${S.session.flights.map(f => `<div class="row"><span>${f.pack}<div class="sub">${f.ac}${f.note?' · '+f.note:''}</div></span><span>${f.crash?'<span class="warn">Crash</span> ':''}${f.mins}</span></div>`).join('')}</div>`;
+}
+function prepBlock() {
+  const used = S.packs.filter(p => p.state === 'Used');
+  return `<div class="list">
+    <div class="row"><span><b>${charged().length} packs charged</b><div class="sub">${charged().filter(p=>p.kind==='FPV').length} FPV · ${charged().filter(p=>p.kind==='Camera').length} camera</div></span></div>
+    ${used.length ? `<div class="row"><span class="warn">${used.length} pack${used.length>1?'s':''} left Used</span><span class="sub">${used.map(p=>p.name.split(' ').pop()).join(', ')}</span></div>` : ''}
+    ${[...S.aircraft, ...S.gear].filter(x => x.attn).map(x => `<div class="row"><span class="warn">${x.name}</span><span class="sub">${x.attn}</span></div>`).join('')}
+  </div>`;
+}
+const PAGES = {
+  flights: ['Flights', () => `${S.history.map(h => `<h2>${h.date} · ${h.spot} · ${h.mode}</h2><div class="list">${h.flights.map(f => `<div class="row"><span>${f.pack}<div class="sub">${f.ac}</div></span><span>${f.crash?'<span class="warn">Crash</span> ':''}${f.mins}</span></div>`).join('')}</div>`).join('')}`],
+  packs: ['Packs', () => `<div class="list">${S.packs.map(p => `<button class="row" onclick="cycleState('${p.id}')"><span>${p.name}<div class="sub">${p.kind} · ${p.cycles} cycles${p.since?' · Used '+p.since:''}</div></span><span class="chip ${p.state}">${p.state}</span></button>`).join('')}</div><p class="sub" style="margin-top:10px">Tap a pack to change its charge state.</p>`],
+  hangar: ['Aircraft & gear', () => `<h2>Aircraft</h2><div class="list">${S.aircraft.map(a => `<div class="row"><span>${a.name}<div class="sub">${a.kind}</div></span>${a.attn?`<span class="warn sub">${a.attn}</span>`:''}</div>`).join('')}</div><h2>Gear</h2><div class="list">${S.gear.map(g => `<div class="row"><span>${g.name}</span>${g.attn?`<span class="warn sub">${g.attn}</span>`:''}</div>`).join('')}</div>`],
+  checklists: ['Checklists', () => `<div class="list">${S.checklists.map(c => `<div class="row"><span>${c.name}</span><span class="sub">${c.n} items</span></div>`).join('')}</div><p class="sub" style="margin-top:10px">Checklist design is still fog; this is just where they live.</p>`],
+  backup: ['Backup', () => `<div class="card"><b>Last backup: 9 days ago</b><div class="sub" style="margin:6px 0 14px">Saves a file you keep somewhere safe.</div><button class="btn solid">Back up now</button></div>`],
+};
+const ORDER = ['packs','flights','hangar','checklists','backup'];
+function cycleState(id) { const order = ['Charged','Used','Storage','Retired']; const p = pack(id); p.state = order[(order.indexOf(p.state) + 1) % 4]; delete p.since; render(); }
+function pageSummary(k) {
+  return { packs: `${charged().length} charged · ${S.packs.filter(p=>p.state==='Used').length} used`, flights: `Last: ${S.history[0].date}, ${S.history[0].spot}`,
+    hangar: attnCount() ? `<span class="warn">${attnCount()} need attention</span>` : 'All OK', checklists: `${S.checklists.length} lists`, backup: '9 days ago' }[k];
+}
+
+/* ---------- A: Tabs ---------- */
+function VariantA() {
+  const t = S.ui.tab, tabs = [['today','Today'],['flights','Flights'],['fly','Fly'],['packs','Packs'],['more','More']];
+  let body;
+  if (t === 'today') body = `<div class="top"><h1>Today</h1></div><div class="pad" style="padding-top:0">
+      ${S.session ? `<button class="card" style="width:100%;margin-bottom:6px" onclick="go(()=>S.ui.tab='fly')"><div class="sub">Session running</div><b>${S.session.spot} · ${S.session.flights.length} flights</b></button>` : ''}
+      <h2>Ready to fly</h2>${prepBlock()}${sessionFlights()}</div>`;
+  else if (t === 'fly') body = `<div class="top"><h1>Fly</h1></div><div class="pad" style="padding-top:0">${consoleBlock()}${sessionFlights()}</div>`;
+  else if (t === 'more' && !S.ui.page) body = `<div class="top"><h1>More</h1></div><div class="pad" style="padding-top:0"><div class="list">${['hangar','checklists','backup'].map(k => `<button class="row" onclick="go(()=>S.ui.page='${k}')"><b>${PAGES[k][0]}</b><span class="sub">${pageSummary(k)} ›</span></button>`).join('')}</div></div>`;
+  else { const k = t === 'more' ? S.ui.page : t; body = `<div class="top">${t==='more'?`<button class="back" onclick="go(()=>S.ui.page=null)">‹ More</button>`:''}<h1>${PAGES[k][0]}</h1><span></span></div><div class="pad" style="padding-top:0">${PAGES[k][1]()}</div>`; }
+  const mini = S.running && t !== 'fly' ? `<div class="mini"><span>Flying <b data-timer>${elapsed()}</b> · ${pack(S.running.pack).name}</span><button class="btn" onclick="stopSheet()">Stop</button></div>` : '';
+  return `<div class="ann">A · Tabs: five tabs, Fly in the middle. A flight in progress follows you as a bar on every tab.</div>${body}${mini}
+    <nav class="tabbar">${tabs.map(([k,l]) => `<button class="${k==='fly'?'fly':''} ${t===k?'on':''}" onclick="go(()=>{S.ui.tab='${k}';S.ui.page=null})"><span class="ic">${k==='fly'?(S.running?'■':'▶'):''}</span>${l}</button>`).join('')}</nav>`;
+}
+
+/* ---------- B: One home ---------- */
+function VariantB() {
+  const k = S.ui.page;
+  if (k) {
+    const banner = S.running ? `<div class="banner"><span>Flying <b data-timer>${elapsed()}</b> · ${pack(S.running.pack).name}</span><button class="btn" onclick="stopSheet()">Stop</button></div>` : '';
+    return `${banner}<div class="top"><button class="back" onclick="go(()=>S.ui.page=null)">‹ Home</button><h1>${PAGES[k][0]}</h1><span style="min-width:60px"></span></div><div class="pad" style="padding-top:0">${PAGES[k][1]()}</div>`;
+  }
+  return `<div class="ann">B · One home: the flying controls are the top of home; everything else is a row below that opens a page. No tab bar.</div>
+    <div class="top"><h1>Logbook</h1></div><div class="pad" style="padding-top:0">${consoleBlock()}${sessionFlights()}
+    ${S.session ? '' : `<h2>Before you go</h2>${prepBlock()}`}
+    <h2>Logbook</h2><div class="list">${ORDER.map(k => `<button class="row" onclick="go(()=>S.ui.page='${k}')"><b>${PAGES[k][0]}</b><span class="sub">${pageSummary(k)} ›</span></button>`).join('')}</div></div>`;
+}
+
+/* ---------- C: Two modes ---------- */
+function VariantC() {
+  const k = S.ui.page;
+  if (S.session && !S.ui.peek) {
+    return `<div class="field"><div class="ann" style="color:#ccc;border-color:#555">C · Field mode: while a session runs the whole phone is the console. Logbook is one tap away.</div>
+      <div class="top"><span class="sub">FIELD MODE</span><button class="btn" onclick="go(()=>S.ui.peek=true)">Logbook</button></div>
+      <div class="pad" style="padding-top:0">${consoleBlock()}${sessionFlights()}</div></div>`;
+  }
+  const back = S.session ? `<div class="banner"><span>${S.running?`Flying <b data-timer>${elapsed()}</b>`:`Session at ${S.session.spot}`}</span><button class="btn" onclick="go(()=>{S.ui.peek=false;S.ui.page=null})">Back to field</button></div>` : '';
+  if (k) return `${back}<div class="top"><button class="back" onclick="go(()=>S.ui.page=null)">‹ Hub</button><h1>${PAGES[k][0]}</h1><span style="min-width:60px"></span></div><div class="pad" style="padding-top:0">${PAGES[k][1]()}</div>`;
+  return `${back}<div class="ann">C · Two modes: at home a hub of status tiles; "Go flying" switches the app into Field mode.</div>
+    <div class="top"><h1>Hangar</h1><button class="btn" onclick="go(()=>S.ui.page='backup')">Backup</button></div>
+    <div class="pad" style="padding-top:0"><div class="grid">
+      <button class="card tile" onclick="go(()=>S.ui.page='packs')"><b>Packs</b><span><span class="n">${charged().length}</span> <span class="sub">charged</span></span></button>
+      <button class="card tile" onclick="go(()=>S.ui.page='hangar')"><b>Aircraft & gear</b><span>${attnCount()?`<span class="n">${attnCount()}</span> <span class="sub warn">attention</span>`:'<span class="sub">All OK</span>'}</span></button>
+      <button class="card tile" onclick="go(()=>S.ui.page='flights')"><b>Flights</b><span class="sub">Last: ${S.history[0].date}<br>${S.history[0].spot}</span></button>
+      <button class="card tile" onclick="go(()=>S.ui.page='checklists')"><b>Checklists</b><span class="sub">${S.checklists.length} lists</span></button>
+    </div><div style="margin-top:18px">${S.session ? '' : `<button class="big" onclick="sessionSheet()">Go flying</button>`}</div></div>`;
+}
+
+/* ---------- switcher + render ---------- */
+const VARIANTS = { A:['Tabs',VariantA], B:['One home',VariantB], C:['Two modes',VariantC] };
+const keys = Object.keys(VARIANTS);
+let v = new URLSearchParams(location.search).get('variant'); if (!VARIANTS[v]) v = 'A';
+function setV(nv) { v = nv; S.ui = { tab:'today', page:null, peek:false }; const u = new URL(location); u.searchParams.set('variant', v); history.replaceState(null, '', u); render(); }
+function step(d) { setV(keys[(keys.indexOf(v) + d + keys.length) % keys.length]); }
+document.getElementById('prev').onclick = () => step(-1);
+document.getElementById('next').onclick = () => step(1);
+addEventListener('keydown', e => { if (e.target.closest('input,textarea,[contenteditable]')) return; if (e.key==='ArrowLeft') step(-1); if (e.key==='ArrowRight') step(1); });
+function render() {
+  document.getElementById('app').innerHTML = VARIANTS[v][1]();
+  document.getElementById('vlabel').textContent = `${v} (${VARIANTS[v][0]})`;
+  window.scrollTo(0, 0);
+}
+setInterval(() => document.querySelectorAll('[data-timer]').forEach(el => el.textContent = elapsed()), 1000);
+render();
+</script>
+</body>
+</html>
