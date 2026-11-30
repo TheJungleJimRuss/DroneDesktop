@@ -77,6 +77,10 @@
   --running-button-bg: var(--wheatfield);
   --running-button-fg: var(--wine);
 
+  /* one-tap choices (aircraft kind, gear category) */
+  --choice-selected-bg: var(--orange-yellow);
+  --choice-selected-fg: var(--oxblood);
+
   /* type */
   --font-display: 'Fraunces', Georgia, serif;
   --font-body: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif;
@@ -165,4 +169,7 @@
   --running-fg: var(--ember-ink);
   --running-button-bg: var(--ember-ink);
   --running-button-fg: var(--ember-stop-base);
+
+  --choice-selected-bg: var(--ember-gold);
+  --choice-selected-fg: var(--ember-night);
 }

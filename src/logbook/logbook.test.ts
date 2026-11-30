@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import Dexie from 'dexie';
 import { afterEach, describe, expect, it } from 'vitest';
 import { openLogbook, type Logbook } from './index';
 
@@ -19,9 +20,22 @@ afterEach(async () => {
 });
 
 describe('logbook data module', () => {
-  it('opens at schema version 1', async () => {
+  it('opens at schema version 2', async () => {
     const logbook = await fresh();
-    expect(logbook.schemaVersion).toBe(1);
+    expect(logbook.schemaVersion).toBe(2);
+  });
+
+  it('upgrades a version 1 database, keeping its settings and adding empty aircraft and gear', async () => {
+    const name = 'test-logbook-v1-upgrade';
+    const v1 = new Dexie(name);
+    v1.version(1).stores({ settings: 'key' });
+    await v1.table('settings').put({ key: 'theme', value: 'night' });
+    v1.close();
+    const logbook = await openLogbook({ name, clock: fixedClock });
+    opened.push(logbook);
+    expect(logbook.schemaVersion).toBe(2);
+    expect(await logbook.readSettings()).toEqual({ theme: 'night' });
+    expect(await logbook.aircraftCount()).toBe(0);
   });
 
   it('starts with Day settings on a new device', async () => {

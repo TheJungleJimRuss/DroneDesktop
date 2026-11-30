@@ -31,6 +31,9 @@ export function hrefFor(tab: Tab, ...rest: string[]): string {
 /** The current route. Read it in components; change it with links or `navigate`. */
 export const route = signal<Route>({ tab: 'today', rest: [] });
 
+/** The route shown before the current one, so a form can go back to where it was opened from. */
+let previousHash: string | null = null;
+
 /**
  * Starts following `location.hash`. With no valid route, `fallback` is shown and written into the
  * address with `replaceState`, so it adds no history entry and Back still leaves the app.
@@ -39,6 +42,8 @@ export function startRouter(fallback: () => Tab): () => void {
   const sync = () => {
     const parsed = parseHash(location.hash);
     if (parsed) {
+      const current = hrefFor(route.value.tab, ...route.value.rest);
+      if (current !== hrefFor(parsed.tab, ...parsed.rest)) previousHash = current;
       route.value = parsed;
       return;
     }
@@ -53,4 +58,14 @@ export function startRouter(fallback: () => Tab): () => void {
 
 export function navigate(tab: Tab, ...rest: string[]): void {
   location.hash = hrefFor(tab, ...rest).slice(1);
+}
+
+/**
+ * Leaves a form for `tab`/`rest`. When the form was opened from there, this steps back in history,
+ * so Back afterwards doesn't reopen the form; otherwise (a deep link) it replaces the form's entry.
+ */
+export function returnTo(tab: Tab, ...rest: string[]): void {
+  const target = hrefFor(tab, ...rest);
+  if (previousHash === target && history.length > 1) history.back();
+  else location.replace(target);
 }

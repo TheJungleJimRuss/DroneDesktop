@@ -1,10 +1,36 @@
+import { AircraftGear } from '../aircraft-gear/AircraftGear';
+import { AddAircraft, AddGear, EditAircraft, EditGear, type Back } from '../aircraft-gear/forms';
+import { hrefFor, route } from '../router';
 import { Appearance } from './Appearance';
 import { Screen } from './Screen';
+import styles from './More.module.css';
+
+const TO_GEAR: Back = { tab: 'more', rest: ['gear'] };
 
 export function More() {
+  const [page, ...rest] = route.value.rest;
+  if (page === 'gear') return <GearPages rest={rest} />;
   return (
     <Screen title="More" kicker="Aircraft, gear, papers and backup.">
+      <ul class={styles.rows}>
+        <li>
+          <a class={styles.row} href={hrefFor('more', 'gear')}>
+            Aircraft &amp; gear
+          </a>
+        </li>
+      </ul>
       <Appearance />
     </Screen>
   );
+}
+
+/** `#/more/gear/...`: the Aircraft & gear page and its add and edit forms. */
+function GearPages({ rest: [what, rawId] }: { rest: string[] }) {
+  const id = Number(rawId);
+  const validId = Number.isSafeInteger(id) && id > 0;
+  if (what === 'new-aircraft') return <AddAircraft back={TO_GEAR} />;
+  if (what === 'new-gear') return <AddGear back={TO_GEAR} />;
+  if (what === 'aircraft' && validId) return <EditAircraft id={id} back={TO_GEAR} />;
+  if (what === 'gear' && validId) return <EditGear id={id} back={TO_GEAR} />;
+  return <AircraftGear />;
 }
