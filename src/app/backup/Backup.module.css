@@ -1,0 +1,90 @@
+.actions {
+  display: grid;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.primary,
+.secondary {
+  display: inline-grid;
+  place-items: center;
+  min-height: var(--tap);
+  padding: 0 22px;
+  border-radius: var(--radius-pill);
+  border: var(--border) solid var(--color-outline);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.primary {
+  background: var(--button-primary-bg);
+  color: var(--button-primary-fg);
+}
+
+.secondary {
+  background: var(--color-raised);
+  color: var(--color-ink);
+}
+
+.primary:disabled,
+.secondary:disabled {
+  opacity: 0.55;
+}
+
+.facts {
+  display: grid;
+  gap: 4px;
+  margin: 18px 0 6px;
+}
+
+.fact {
+  color: var(--color-secondary);
+}
+
+.fact b {
+  color: var(--color-ink);
+}
+
+.note {
+  margin-top: 10px;
+  color: var(--color-secondary);
+}
+
+.warn {
+  margin-top: 10px;
+  color: var(--color-warn);
+  font-weight: 700;
+}
+
+.hidden {
+  display: none;
+}
+
+.summary {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+}
+
+.sheetActions {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+/* the quiet nudge on Today and the first-run offer */
+.nudge {
+  display: block;
+  margin-top: 8px;
+  padding: 12px 16px;
+  min-height: var(--tap);
+  background: var(--color-raised);
+  border: var(--border) dotted var(--color-outline);
+  border-radius: var(--radius-card);
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.nudge b {
+  color: var(--color-title);
+}

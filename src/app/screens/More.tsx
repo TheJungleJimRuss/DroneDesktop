@@ -1,5 +1,6 @@
 import { AircraftGear } from '../aircraft-gear/AircraftGear';
 import { AddAircraft, AddGear, EditAircraft, EditGear, type Back } from '../aircraft-gear/forms';
+import { BackupPage } from '../backup/BackupPage';
 import { hrefFor, route } from '../router';
 import { Appearance } from './Appearance';
 import { Screen } from './Screen';
@@ -10,12 +11,18 @@ const TO_GEAR: Back = { tab: 'more', rest: ['gear'] };
 export function More() {
   const [page, ...rest] = route.value.rest;
   if (page === 'gear') return <GearPages rest={rest} />;
+  if (page === 'backup') return <BackupPage />;
   return (
     <Screen title="More" kicker="Aircraft, gear, papers and backup.">
       <ul class={styles.rows}>
         <li>
           <a class={styles.row} href={hrefFor('more', 'gear')}>
             Aircraft &amp; gear
+          </a>
+        </li>
+        <li>
+          <a class={styles.row} href={hrefFor('more', 'backup')}>
+            Backup
           </a>
         </li>
       </ul>
