@@ -42,7 +42,39 @@ export interface FlightRow {
   id: number;
   aircraftId: number;
   /** The pack number the flight used; version 3 indexes it for the pack delete guard. */
-  packId?: number;
+  packId: number;
+  /** Version 4: the session the flight belongs to. */
+  sessionId: number;
+  /** ISO time of Start. A flight with no `endedAt` is running (or, later, Stop missed). */
+  startedAt: string;
+  endedAt?: string;
+  crash: boolean;
+  note: string;
+  /** The pack's charge state at Start; Used or Storage earns a light warning. */
+  startedOn: ChargeState;
+}
+
+export const FLIGHT_MODES = ['recreational'] as const;
+export type FlightMode = (typeof FLIGHT_MODES)[number];
+export type SessionEndReason = 'end' | 'another-spot';
+
+/** A named place the pilot flies from. */
+export interface SpotRow {
+  id: number;
+  name: string;
+  lat?: number;
+  lon?: number;
+  addedAt: string;
+}
+
+/** A run of flights at one spot under one flight mode; running while it has no `endedAt`. */
+export interface SessionRow {
+  id: number;
+  spotId: number;
+  mode: FlightMode;
+  startedAt: string;
+  endedAt?: string;
+  endReason?: SessionEndReason;
 }
 
 export const CHARGE_STATES = ['charged', 'used', 'storage', 'retired'] as const;
@@ -81,6 +113,8 @@ export class LogbookDb extends Dexie {
   gear!: EntityTable<GearRow, 'id'>;
   flights!: EntityTable<FlightRow, 'id'>;
   maintenance!: EntityTable<MaintenanceRow, 'id'>;
+  spots!: EntityTable<SpotRow, 'id'>;
+  sessions!: EntityTable<SessionRow, 'id'>;
   packs!: EntityTable<PackRow, 'number'>;
   counters!: EntityTable<CounterRow, 'name'>;
 
@@ -99,6 +133,12 @@ export class LogbookDb extends Dexie {
       packs: 'number, chargeState, *fits',
       counters: 'name',
       flights: '++id, aircraftId, packId',
+    });
+    // Spots, sessions and the field-loop fields of a flight. Nothing to migrate: no flights existed before.
+    this.version(4).stores({
+      spots: '++id',
+      sessions: '++id, spotId',
+      flights: '++id, aircraftId, packId, sessionId',
     });
   }
 }

@@ -3,7 +3,7 @@
   max-width: var(--page-max);
   margin: 0 auto;
   /* room for the tab bar, its stripe and the raised Fly button */
-  padding-bottom: calc(var(--tabbar-clearance) + 8px);
+  padding-bottom: calc(var(--tabbar-clearance) + var(--running-bar-space, 0px) + 8px);
 }
 
 .top {

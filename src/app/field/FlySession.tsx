@@ -1,0 +1,274 @@
+import { useState } from 'preact/hooks';
+import type { AircraftRow, FieldState, FlightView, PickerPack, SessionView } from '../../logbook';
+import { useLogbook } from '../logbook-context';
+import { hrefFor } from '../router';
+import { useQuery } from '../use-query';
+import { StateChip } from '../packs/StateChip';
+import { specLabel } from '../packs/labels';
+import { Sheet } from './Sheet';
+import { StopSheet } from './StopSheet';
+import { clockTime, formatTimer, useElapsed } from './use-field';
+import styles from './Field.module.css';
+
+type Open = 'aircraft' | 'pack' | 'stop' | 'end' | undefined;
+
+/** Fly while a session runs: the arch, Start or Stop, this session's flights, and End. */
+export function FlySession({ session, flight, flights }: { session: SessionView } & Pick<FieldState, 'flight' | 'flights'>) {
+  const logbook = useLogbook();
+  const [open, setOpen] = useState<Open>();
+  const [problem, setProblem] = useState('');
+  const attempt = (action: () => Promise<unknown>) => {
+    setProblem('');
+    action().catch((error: unknown) => setProblem(error instanceof Error ? error.message : String(error)));
+  };
+  return (
+    <>
+      {flight ? (
+        <Running flight={flight} onStop={() => setOpen('stop')} attempt={attempt} />
+      ) : (
+        <Ready session={session} attempt={attempt} />
+      )}
+      <p class={styles.problem} role="alert">
+        {problem}
+      </p>
+      <FlightList flights={flights} />
+      <button type="button" class={styles.endButton} onClick={() => setOpen('end')}>
+        End session
+      </button>
+      {open === 'stop' && flight && <StopSheet flight={flight} onClose={() => setOpen(undefined)} />}
+      {open === 'end' && flight && <StopSheet flight={flight} ending onClose={() => setOpen(undefined)} />}
+      {open === 'end' && !flight && (
+        <Sheet title="End session" onClose={() => setOpen(undefined)}>
+          <p class={styles.sheetLine}>End your session at {session.spot.name}?</p>
+          <div class={styles.actions}>
+            <button type="button" class={styles.stopButton} onClick={() => attempt(() => logbook.endSession().then(() => setOpen(undefined)))}>
+              End session
+            </button>
+            <button type="button" class={styles.secondary} onClick={() => setOpen(undefined)}>
+              Keep flying
+            </button>
+          </div>
+        </Sheet>
+      )}
+    </>
+  );
+}
+
+/** The striped sunset arch with the timer (or a ready word) inside it. */
+function Arch({ children, label }: { children: string; label: string }) {
+  return (
+    <div class={styles.archWrap}>
+      <div class={styles.arch}>
+        <p class={styles.archLabel}>{label}</p>
+        <p class={styles.timer} role="timer" aria-label={`${label} ${children}`}>
+          {children}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function Running({ flight, onStop, attempt }: { flight: FlightView; onStop(): void; attempt(a: () => Promise<unknown>): void }) {
+  const logbook = useLogbook();
+  const seconds = useElapsed(flight.startedAt);
+  return (
+    <section aria-label="Running flight" class={styles.start}>
+      <Arch label="Flying">{formatTimer(seconds)}</Arch>
+      <p class={styles.what}>
+        Pack {flight.pack.number} · {flight.aircraft.name} · started {clockTime(flight.startedAt)}
+      </p>
+      <Notes startedOn={flight.startedOn} fits={flight.fits} aircraftName={flight.aircraft.name} onFit={() => attempt(() => logbook.addPackFit(flight.pack.number, flight.aircraft.id))} />
+      <button type="button" class={styles.stop} onClick={onStop}>
+        Stop
+      </button>
+    </section>
+  );
+}
+
+function Ready({ session, attempt }: { session: SessionView; attempt(a: () => Promise<unknown>): void }) {
+  const logbook = useLogbook();
+  const [aircraftId, setAircraftId] = useState<number | undefined>();
+  const [packNumber, setPackNumber] = useState<number | undefined>();
+  const [picking, setPicking] = useState<'aircraft' | 'pack' | undefined>();
+  const suggestion = useQuery((l) => l.startSuggestion(aircraftId), [aircraftId]);
+  const aircraftList = useQuery((l) => l.aircraftGearList().then((list) => list.aircraft.flatMap((g) => g.items)));
+  if (!suggestion) return null;
+
+  const aircraft = suggestion.aircraft;
+  const pack = suggestion.packs.find((p) => p.number === packNumber) ?? suggestion.pack;
+  const start = () =>
+    aircraft &&
+    pack &&
+    attempt(async () => {
+      await logbook.startFlight({ aircraftId: aircraft.id, packId: pack.number });
+      setPackNumber(undefined);
+    });
+
+  return (
+    <section aria-label="Start a flight" class={styles.start}>
+      <Arch label={`${session.spot.name} · Recreational`}>Ready</Arch>
+      <div class={styles.chips}>
+        <button type="button" class={styles.chip} onClick={() => setPicking('aircraft')} disabled={!aircraft}>
+          <span class={styles.chipLabel}>Aircraft</span>
+          <span class={styles.chipValue}>{aircraft?.name ?? 'None'}</span>
+        </button>
+        <button type="button" class={styles.chip} onClick={() => setPicking('pack')} disabled={!aircraft}>
+          <span class={styles.chipLabel}>Pack</span>
+          <span class={styles.chipValue}>{pack ? `Pack ${pack.number}` : 'None'}</span>
+        </button>
+      </div>
+      {aircraft && pack && (
+        <Notes
+          startedOn={pack.chargeState}
+          fits={pack.fit}
+          aircraftName={aircraft.name}
+          onFit={() => attempt(() => logbook.addPackFit(pack.number, aircraft.id))}
+        />
+      )}
+      {aircraft && !pack && (
+        <p class={styles.note}>
+          No Charged or Used pack fits {aircraft.name}. Pick a pack above, or <a href={hrefFor('packs')}>charge one on the Packs tab</a>.
+        </p>
+      )}
+      {!aircraft && (
+        <p class={styles.note}>
+          Every aircraft is retired. <a href={hrefFor('fly', 'new-aircraft')}>Add an aircraft</a> to fly.
+        </p>
+      )}
+      <button type="button" class={styles.start_} onClick={start} disabled={!aircraft || !pack}>
+        Start
+      </button>
+      {picking === 'aircraft' && aircraftList && (
+        <AircraftPicker
+          aircraft={aircraftList.filter((a) => !a.retired)}
+          current={aircraft?.id}
+          onPick={(id) => {
+            setAircraftId(id);
+            setPackNumber(undefined);
+            setPicking(undefined);
+          }}
+          onClose={() => setPicking(undefined)}
+        />
+      )}
+      {picking === 'pack' && aircraft && (
+        <PackPicker
+          packs={suggestion.packs}
+          aircraft={aircraft}
+          current={pack?.number}
+          onPick={(n) => {
+            setPackNumber(n);
+            setPicking(undefined);
+          }}
+          onClose={() => setPicking(undefined)}
+        />
+      )}
+    </section>
+  );
+}
+
+/** Light warnings, never blocks: a pack that isn't charged, and a pack not yet marked as fitting. */
+function Notes({ startedOn, fits, aircraftName, onFit }: { startedOn: string; fits: boolean; aircraftName: string; onFit(): void }) {
+  return (
+    <>
+      {startedOn === 'used' && <p class={styles.note}>This pack is Used: it hasn't been charged since its last flight. It adds no cycle.</p>}
+      {startedOn === 'storage' && <p class={styles.note}>This pack is in Storage, not charged.</p>}
+      {!fits && (
+        <p class={styles.note}>
+          This pack isn't marked as fitting {aircraftName}.{' '}
+          <button type="button" class={styles.linkButton} onClick={onFit}>
+            Fits {aircraftName} from now on
+          </button>
+        </p>
+      )}
+    </>
+  );
+}
+
+function AircraftPicker({
+  aircraft,
+  current,
+  onPick,
+  onClose,
+}: {
+  aircraft: AircraftRow[];
+  current?: number;
+  onPick(id: number): void;
+  onClose(): void;
+}) {
+  return (
+    <Sheet title="Pick an aircraft" onClose={onClose}>
+      <ul class={styles.pickList}>
+        {aircraft.map((a) => (
+          <li key={a.id}>
+            <button type="button" class={styles.pick} aria-pressed={a.id === current} onClick={() => onPick(a.id)}>
+              <span>{a.name}</span>
+              <span class={styles.pickHint}>{a.kind === 'fpv' ? 'FPV' : 'Camera'}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Sheet>
+  );
+}
+
+function PackPicker({
+  packs,
+  aircraft,
+  current,
+  onPick,
+  onClose,
+}: {
+  packs: PickerPack[];
+  aircraft: AircraftRow;
+  current?: number;
+  onPick(number: number): void;
+  onClose(): void;
+}) {
+  return (
+    <Sheet title={`Pick a pack for ${aircraft.name}`} onClose={onClose}>
+      {packs.length === 0 && <p class={styles.sheetLine}>No packs yet. Add some on the Packs tab.</p>}
+      <ul class={styles.pickList}>
+        {packs.map((p) => (
+          <li key={p.number}>
+            <button type="button" class={styles.pick} aria-pressed={p.number === current} onClick={() => onPick(p.number)}>
+              <span>
+                Pack {p.number} <span class={styles.pickHint}>{specLabel(p)}</span>
+              </span>
+              <span class={styles.pickState}>
+                {!p.fit && <span class={styles.pickHint}>doesn't fit</span>}
+                <StateChip state={p.chargeState} />
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Sheet>
+  );
+}
+
+function FlightList({ flights }: { flights: FlightView[] }) {
+  return (
+    <section aria-label="This session's flights" class={styles.flights}>
+      <h2 class={styles.heading}>This session</h2>
+      {flights.length === 0 ? (
+        <p class={styles.hint}>No flights yet.</p>
+      ) : (
+        <ol class={styles.flightList}>
+          {flights.map((f) => (
+            <li key={f.id} class={styles.flightItem}>
+              <span class={styles.flightMain}>
+                Pack {f.pack.number} · {f.aircraft.name}
+              </span>
+              <span class={styles.flightTime}>{formatTimer(f.durationSeconds ?? 0)}</span>
+              <span class={styles.flightSub}>
+                {clockTime(f.startedAt)}
+                {f.crash && <strong class={styles.crashTag}> Crash</strong>}
+                {f.note && ` · ${f.note}`}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}
