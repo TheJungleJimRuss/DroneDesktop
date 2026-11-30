@@ -32,6 +32,10 @@ _Avoid_: Debrief, wrap-up, post-flight, routine
 A named place the pilot flies from.
 _Avoid_: Location, field, site
 
+**FRIA spot**:
+A spot that lies inside an FAA-recognized identification area, where an aircraft without Remote ID may fly.
+_Avoid_: FRIA field, club field
+
 **Flight mode**:
 The rules a session is flown under: Recreational or Part 107.
 _Avoid_: Fun / work, hobby / commercial
@@ -62,6 +66,10 @@ _Avoid_: Weather report, conditions, METAR
 Anything that flies: it has flights, registrations and a Remote ID method.
 _Avoid_: Drone (as a category), quad, rig
 
+**Remote ID method**:
+How an aircraft meets Remote ID: Standard (built in), Module (a RID module fitted), or FRIA only.
+_Avoid_: RID status, broadcast type
+
 **Gear**:
 Non-flying equipment such as radios, goggles, chargers and cameras, tracked only for maintenance.
 _Avoid_: Equipment, accessories
@@ -74,9 +82,17 @@ _Avoid_: Type, class, category (for aircraft)
 What a piece of gear is: Radio, Goggles, Charger, Camera or Other.
 _Avoid_: Kind, type (for gear)
 
+**RID module**:
+A broadcast Remote ID module, kept as gear with its serial and fitted to one aircraft at a time.
+_Avoid_: Beacon, transponder, RID tag
+
 **Pack**:
 A rechargeable battery that powers flights.
 _Avoid_: Battery, lipo, smart battery
+
+**Pack number**:
+The number the app gives a pack when it is added, written on its sticker; numbers only go up and are never reused.
+_Avoid_: Label, pack ID, name (for a pack)
 
 **Fits**:
 The aircraft a pack can power; a pack fits one or many aircraft, and its FPV or camera side comes from them.
@@ -127,7 +143,7 @@ An aircraft or pack that was flying in a crash and hasn't been looked at since; 
 _Avoid_: Grounded, damaged, needs repair
 
 **Needs attention**:
-The list on Today of what to deal with before flying: reportable accidents, crash checks and inspections due.
+The list on Today of what to deal with before flying: reportable accidents, crash checks, inspections due and expiry lines.
 _Avoid_: Alerts, warnings, issues
 
 **Inspection due**:
@@ -171,3 +187,15 @@ _Avoid_: Recreational reg, FAA number
 **Aircraft registration**:
 The Part 107 FAA registration number belonging to one aircraft.
 _Avoid_: Part 107 reg, tail number
+
+**Papers**:
+The pilot's own documents kept in the app: pilot registration, TRUST and Part 107 certificate, with their expiry or due dates.
+_Avoid_: Credentials, documents, licences
+
+**Papers card**:
+The full-screen view of the papers that apply to the current flight mode and aircraft, for showing to an officer.
+_Avoid_: ID card, officer mode, license screen
+
+**Expiry line**:
+A quiet line in needs attention for a registration or Part 107 recurrent training due within 30 days, or past due.
+_Avoid_: Renewal alert, expiry warning

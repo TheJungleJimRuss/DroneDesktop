@@ -23,7 +23,7 @@ Resolved 2026-11-28 with the user. New terms **Checklist** and **Preflight check
   - It can also be opened from Fly before Start.
 - **The preflight check is a full snapshot** of the items, saved on the session with each item's tick time, so later edits to the checklist never change past records.
   - Until the session ends, a "Checklist 5/8" chip on Fly reopens it to tick the rest. The session's end (End, a new spot, or a stale close) locks it.
-- **Part 107 details stay separate** from the checklist. Session setup collects LAANC/authorization, purpose or client, Remote ID status and weather as data; checklist items are plain ticks, and overlap between them is fine.
+- **Part 107 details stay separate** from the checklist. Session setup collects LAANC/authorization, purpose or client, Remote ID status and weather as data; checklist items are plain ticks, and overlap between them is fine. *(Amended by ticket 17: Remote ID is no longer a setup detail; it comes from the aircraft.)*
 - **Editing under More**: add, rename, reorder (drag), delete, and Reset to default. Edits apply from the next session. No sections and no required items.
 - **Where it shows**:
   - A Checklist row in the session detail opens the snapshot.

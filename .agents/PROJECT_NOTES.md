@@ -2,7 +2,7 @@
 > History: `.agents/NOTES_ARCHIVE.md`. Keep this file under ~100 lines; move finished work to the top of the archive.
 
 ## Status
-2026-11-30 — After-flying routine, Part 107 weather and Flights tab decided (tickets 15, 16, 19 closed); 3 tickets open (17, 18, 21). Map at `docs/wayfinder/logbook-v1/map.md`; no app code yet.
+2026-11-30 — All wayfinder tickets closed (batch 4: 17, 18, 21); only assembling the v1 spec remains. Map at `docs/wayfinder/logbook-v1/map.md`; no app code yet.
 ## Current goal
 Reach an approved v1 spec (the map's destination) for a personal, phone-first, offline PWA drone logbook: flights, batteries, aircraft & gear, preflight checklists, with a new layout and look.
 ## Active decisions
@@ -23,9 +23,12 @@ Reach an approved v1 spec (the map's destination) for a personal, phone-first, o
 - Weather check: one-tap picks (wind + Gusty, visibility, clouds, temp, precip); Part 107 at setup, skippable; Recreational optional and collapsed; nothing fetched, optional METAR link per spot (tickets 16, 19).
 - After flying: a skippable Put away checklist on Fly and one quiet Today line; Used → Charged/Storage adds a cycle (ticket 15).
 - Flights: sessions list, flat flights when the shared flight filter is on; Stats page under More; flights and sessions editable (merge/split), records only, no ripple to charge states (ticket 19).
+- Papers & Remote ID: Papers page under More (pilot registration, TRUST, Part 107 cert); per-aircraft registration and Remote ID method (Standard / Module / FRIA only, RID module is gear); quiet marks at Start, expiry lines in needs attention, a Papers card on Fly; flights snapshot registration and RID (ticket 17).
+- Night theme: one, Ember (wine-brown, amber ink, warm arch), token override, Day / Night by hand under More › Appearance (ticket 18; prototype `prototypes/night-theme/`, port 5177).
+- Pack setup: app-assigned pack numbers for stickers (never reused), Add packs in bulk with optional cells and capacity and fits ticks (ticket 21).
 - Tracker: local markdown (`docs/agents/issue-tracker.md`).
 ## Gotchas
 - iOS Safari can evict IndexedDB if unpersisted; request `navigator.storage.persist()`.
 ## Next steps
-- Work the map's frontier with `/wayfinder docs/wayfinder/logbook-v1/map.md`, one ticket per session. Frontier: 17 (Remote ID and registration), 18 (night theme prototype), 21 (pack setup); one last batch of three in side sessions, then `to-spec`. Remaining fog: assembling the v1 spec.
-- Prototypes: `prototypes/navigation-layout/` (A Tabs won), `prototypes/visual-direction/` (round 1, none won), `prototypes/visual-direction-r2/` (A Sunset bands won), `prototypes/desktop-layout/` (C Top bar + board won). Capture them on a throwaway branch, out of main, when committing.
+- Frontier is empty. Assemble the v1 spec with `to-spec` from the map and every ticket's Resolution; it waits for the user's "Approved", then `to-tickets`.
+- Prototypes: `prototypes/navigation-layout/` (A Tabs won), `prototypes/visual-direction/` (round 1, none won), `prototypes/visual-direction-r2/` (A Sunset bands won), `prototypes/desktop-layout/` (C Top bar + board won), `prototypes/night-theme/` (Ember won). Capture them on a throwaway branch, out of main, when committing.

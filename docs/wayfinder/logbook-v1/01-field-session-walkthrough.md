@@ -18,7 +18,7 @@ Resolved 2026-11-20 with the user.
 - **Before leaving home**, the app shows which packs are charged and which aircraft need attention.
 - **At the spot**, a day starts with a spot (saved spots; GPS suggests the nearest) and a **flight mode** chosen per day:
   - **Recreational** is the default and asks for nothing more.
-  - **Part 107** is opted into. It records airspace / LAANC authorization, purpose or client, Remote ID status and weather once per day, and shows the aircraft's FAA registration.
+  - **Part 107** is opted into. It records airspace / LAANC authorization, purpose or client, Remote ID status and weather once per day, and shows the aircraft's FAA registration. *(Amended by ticket 17: Remote ID comes from the aircraft and is snapshotted per flight; setup no longer asks it.)*
 - **Each pack** gets timed taps:
   - **Start** is one tap. It reuses the day's details and the last aircraft, and suggests the next ready pack; either can be changed with a tap.
   - **Stop** records a crash flag and a short note. Damage details come later as maintenance.

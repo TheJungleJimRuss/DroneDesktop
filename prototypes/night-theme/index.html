@@ -1,0 +1,255 @@
+<!doctype html>
+<!--
+  PROTOTYPE, throwaway. Ticket: Night theme for Sunset bands (docs/wayfinder/logbook-v1/18).
+  Sunset bands (ticket 03) rewritten on CSS tokens; each night variant is ONLY a token override block,
+  the way the real app (plain CSS tokens) would ship it. Switch with ?variant=A|B|C|D, the floating bar, or ← / →.
+    A Day       — the approved light look, for reference.
+    B Dusk      — after-sunset sky: deep Nice Blue night base, Wheatfield ink, full-bright bands.
+    C Ember     — warm and dim: wine-brown base, amber ink, the arch loses its blues (a true sunset), low blue light.
+    D Red light — OLED black, everything in reds for dark-adapted eyes; charge states by fill vs outline.
+  Opens on Fly with a flight running; open another tab to see the running-flight band. In-memory state only.
+  Run: python3 -m http.server 5177 -d prototypes/night-theme
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>PROTOTYPE · night theme</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..900,100,1&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ---------- palette (ticket 03) ---------- */
+  :root { --orange:#F06B04; --yellow:#FBB728; --wheat:#F5ECD2; --cblue:#2C9FC7; --nblue:#1570AC; --wine:#A1081F; }
+
+  /* ---------- A · Day: the approved tokens ---------- */
+  .tA {
+    --bg: var(--wheat); --surface:#FFF8E6; --ink:#4A0714; --soft:#7A3A2E; --title: var(--wine); --accent: var(--orange);
+    --line:#D7BFA0; --edge: var(--ink); --focus: var(--nblue);
+    --b1: var(--orange); --b2: var(--yellow); --b3: var(--cblue); --b4: var(--nblue);
+    --pill: var(--wheat); --pill-ink: var(--ink); --band-ink: var(--wheat);
+    --start: var(--yellow); --start-base: var(--orange); --start-ink: var(--ink);
+    --stop: var(--wine); --stop-base:#6E0414; --stop-ink: var(--wheat);
+    --num: var(--nblue); --warn: var(--wine);
+    --charged: var(--nblue); --charged-ink: var(--wheat); --used: var(--orange); --used-ink: var(--ink); --storage: var(--yellow); --storage-ink: var(--ink);
+    --tab-on: var(--yellow); --tab-on-ink: var(--wine); --fly: var(--orange); --fly-ink: var(--ink); --fly-ring: var(--yellow);
+    --band: var(--wine); --band-text: var(--wheat); --band-btn: var(--wheat); --band-btn-ink: var(--wine);
+    --scrim: rgba(40,10,10,.5); --outside:#8a8170;
+  }
+  /* ---------- B · Dusk ---------- */
+  .tB {
+    --bg:#0F2238; --surface:#17304D; --ink:#F5ECD2; --soft:#B8B09C; --title: var(--yellow); --accent: var(--orange);
+    --line:#2F4A69; --edge:#C9BC9A; --focus: var(--yellow);
+    --b1: var(--orange); --b2: var(--yellow); --b3: var(--cblue); --b4: var(--nblue);
+    --pill:#0F2238; --pill-ink: var(--wheat); --band-ink: var(--wheat);
+    --start: var(--yellow); --start-base: var(--orange); --start-ink:#2A0A0E;
+    --stop: var(--wine); --stop-base:#6E0414; --stop-ink: var(--wheat);
+    --num:#6CC4E6; --warn:#FF9A73;
+    --charged: var(--cblue); --charged-ink:#0F2238; --used: var(--orange); --used-ink:#2A0A0E; --storage: var(--yellow); --storage-ink:#2A0A0E;
+    --tab-on: var(--yellow); --tab-on-ink:#0F2238; --fly: var(--orange); --fly-ink:#2A0A0E; --fly-ring: var(--yellow);
+    --band: var(--wine); --band-text: var(--wheat); --band-btn: var(--wheat); --band-btn-ink: var(--wine);
+    --scrim: rgba(0,6,14,.65); --outside:#06111D;
+  }
+  /* ---------- C · Ember ---------- */
+  .tC {
+    --bg:#1A0B0A; --surface:#27130F; --ink:#E8D3AE; --soft:#A98F74; --title:#F0A030; --accent:#C85604;
+    --line:#3E2219; --edge:#7A4A35; --focus:#F0A030;
+    --b1:#C85604; --b2:#D6992A; --b3:#8E2A1E; --b4:#5E0A16;
+    --pill:#1A0B0A; --pill-ink:#F2B640; --band-ink:#E8D3AE;
+    --start:#D6992A; --start-base:#C85604; --start-ink:#1A0B0A;
+    --stop:#8E0A1C; --stop-base:#5E0614; --stop-ink:#E8D3AE;
+    --num:#F0A030; --warn:#EE6E50;
+    --charged:#2A6E8A; --charged-ink:#E8D3AE; --used:#C85604; --used-ink:#1A0B0A; --storage:#D6992A; --storage-ink:#1A0B0A;
+    --tab-on:#3E2219; --tab-on-ink:#F0A030; --fly:#C85604; --fly-ink:#1A0B0A; --fly-ring:#D6992A;
+    --band:#5E0614; --band-text:#E8D3AE; --band-btn:#E8D3AE; --band-btn-ink:#5E0614;
+    --scrim: rgba(10,3,2,.7); --outside:#0C0505;
+  }
+  /* ---------- D · Red light ---------- */
+  .tD {
+    --bg:#000; --surface:#0E0302; --ink:#E8452C; --soft:#C23C26; --title:#FF6A3D; --accent:#FF6A3D;
+    --line:#3A0D07; --edge:#7A1E10; --focus:#FF6A3D;
+    --b1:#FF5A2E; --b2:#C8381E; --b3:#8A2414; --b4:#4D130A;
+    --pill:#000; --pill-ink:#FF5A2E; --band-ink:#FF8A64;
+    --start:#2A0804; --start-base:#4D130A; --start-ink:#FF6A3D;
+    --stop:#C8381E; --stop-base:#8A2414; --stop-ink:#000;
+    --num:#FF6A3D; --warn:#FF6A3D;
+    --charged:#C8381E; --charged-ink:#000; --used:transparent; --used-ink:#FF6A3D; --storage:#4D130A; --storage-ink:#FF6A3D;
+    --tab-on:#4D130A; --tab-on-ink:#FF6A3D; --fly:#C8381E; --fly-ink:#000; --fly-ring:#8A2414;
+    --band:#4D130A; --band-text:#FF6A3D; --band-btn:#FF6A3D; --band-btn-ink:#000;
+    --scrim: rgba(0,0,0,.75); --outside:#000;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { -webkit-tap-highlight-color: transparent; background: var(--outside); transition: background .3s; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: inherit; }
+  button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+  #app { position: relative; min-height: 100dvh; max-width: 430px; margin: 0 auto; padding-bottom: 240px; overflow-x: hidden;
+    background: var(--bg); color: var(--ink); font: 600 18px/1.4 'Barlow Semi Condensed', sans-serif; transition: background .3s, color .3s; }
+  svg.i { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; display: block; }
+  .disp, h1, h2, h3, .big, .timer, .stat .n, .sess b { font-family: Fraunces, serif; font-variation-settings: 'SOFT' 100, 'WONK' 1; }
+
+  .top { padding: 24px 20px 6px; position: relative; }
+  .top h1 { font: 900 44px/1 Fraunces, serif; font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144; color: var(--title); }
+  .top::after { content: '✦'; position: absolute; right: 22px; top: 22px; font-size: 34px; color: var(--accent); }
+  .top .kick { color: var(--soft); font-size: 17px; margin-top: 4px; }
+  .pad { padding: 8px 20px; }
+  h2 { font: 800 24px/1.1 Fraunces, serif; color: var(--title); margin: 26px 0 8px; display: flex; align-items: center; gap: 8px; }
+  h2::before { content: ''; width: 34px; height: 18px; background: var(--bands); border-radius: 9px 9px 0 0; }
+  #app, .sheet-wrap { --bands: linear-gradient(var(--b1) 0 25%, var(--b2) 0 50%, var(--b3) 0 75%, var(--b4) 0); }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; width: 100%; border-bottom: 2px dotted var(--line); padding: 8px 0; }
+  .sub { color: var(--soft); font-weight: 500; font-size: 16px; }
+  .sess { display: flex; justify-content: space-between; align-items: center; padding: 6px 0 14px; }
+  .sess b { font-weight: 900; font-size: 26px; line-height: 1.1; display: block; }
+  .btn { min-height: 50px; padding: 0 20px; border-radius: 999px; border: 3px solid var(--edge); font-weight: 700; }
+  .pick { display: flex; gap: 10px; }
+  .pick > button { flex: 1; min-height: 76px; background: var(--surface); border: 3px solid var(--edge); border-radius: 22px; padding: 10px 16px; }
+  .pick b { font-size: 21px; display: block; } .pick .sub { font-size: 15px; }
+  .big { display: block; width: 100%; text-align: center; margin-top: 16px; border-radius: 999px; font-weight: 900; font-size: 34px; line-height: 1; color: var(--start-ink);
+    background: var(--start); border: 4px solid var(--edge); box-shadow: inset 0 -14px 0 var(--start-base), inset 0 -24px 0 var(--start); min-height: 96px; }
+  .big.stop { background: var(--stop); color: var(--stop-ink); box-shadow: inset 0 -14px 0 var(--stop-base); }
+  /* the signature: sunset arch around the timer */
+  .hero { margin-top: 6px; border-radius: 200px 200px 28px 28px; overflow: hidden; border: 4px solid var(--edge); background: var(--bands); padding: 38px 18px 22px; text-align: center; }
+  .hero .timer { display: inline-block; background: var(--pill); color: var(--pill-ink); border: 4px solid var(--edge); border-radius: 999px; padding: 6px 30px;
+    font-weight: 900; font-size: 84px; line-height: 1; font-variation-settings: 'SOFT' 100, 'WONK' 0, 'opsz' 144; font-variant-numeric: tabular-nums; }
+  .hero .sub { color: var(--band-ink); font-weight: 700; font-size: 18px; margin-top: 12px; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+  .stat { padding: 10px 0; border-bottom: 2px dotted var(--line); }
+  .stat .n { font-weight: 900; font-size: 54px; line-height: 1; color: var(--num); }
+  .stat.warn .n { color: var(--warn); }
+  .warnline { color: var(--warn); font-weight: 700; } .warnline::before { content: '✦ '; }
+  .tag { white-space: nowrap; font-weight: 700; font-size: 15px; padding: 5px 14px; border-radius: 999px; border: 2px solid var(--edge); }
+  .t-Charged { background: var(--charged); color: var(--charged-ink); border-color: var(--charged); }
+  .t-Used { background: var(--used); color: var(--used-ink); } .t-Storage { background: var(--storage); color: var(--storage-ink); }
+  .t-Retired { border-style: dashed; color: var(--soft); border-color: var(--soft); }
+  .card { background: var(--surface); border: 3px solid var(--edge); border-radius: 22px; padding: 14px 16px; width: 100%; display: block; }
+
+  .tabbar { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; display: flex; align-items: flex-end; z-index: 5; padding-bottom: 60px;
+    background: var(--bg); box-shadow: 0 -10px 0 -4px var(--bg); }
+  .tabbar::before { content: ''; position: absolute; top: -12px; left: 0; right: 0; height: 12px; background: linear-gradient(var(--b1) 0 33%, var(--b2) 0 66%, var(--b3) 0); }
+  .tabbar button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 0 8px; font-size: 13px; color: var(--soft); font-weight: 700; }
+  .tabbar button.on { color: var(--title); }
+  .tabbar .ic { padding: 3px 12px; }
+  .tabbar button.on .ic { background: var(--tab-on); color: var(--tab-on-ink); border-radius: 999px; }
+  .tabbar .fly .ic, .tabbar .fly.on .ic { width: 74px; height: 74px; margin-top: -44px; border-radius: 50%; padding: 0; display: grid; place-items: center; background: var(--fly); color: var(--fly-ink);
+    border: 4px solid var(--edge); box-shadow: 0 0 0 5px var(--bg), 0 0 0 9px var(--fly-ring); }
+  .tabbar .fly .ic svg { width: 32px; height: 32px; }
+  /* running-flight band on other tabs */
+  .mini { position: fixed; left: 50%; transform: translateX(-50%); width: calc(100% - 20px); max-width: 410px; bottom: 148px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 8px 8px 8px 16px; z-index: 6; background: var(--band); color: var(--band-text); border-radius: 999px; border: 3px solid var(--edge); }
+  .mini b { font-variant-numeric: tabular-nums; }
+  .mini .btn { border-color: var(--band-btn); background: var(--band-btn); color: var(--band-btn-ink); }
+
+  .sheet-wrap { position: fixed; inset: 0; display: flex; align-items: flex-end; justify-content: center; background: var(--scrim); z-index: 20; }
+  .sheet { width: 100%; max-width: 430px; padding: 24px 18px 120px; max-height: 90dvh; overflow: auto; background: var(--bg); color: var(--ink); border-radius: 32px 32px 0 0; border-top: 6px solid var(--b1);
+    font: 600 18px/1.4 'Barlow Semi Condensed', sans-serif; }
+  .sheet h3 { font-weight: 900; font-size: 32px; line-height: 1.1; color: var(--title); margin-bottom: 12px; }
+  .opts { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 18px; }
+  .opts button { min-height: 54px; padding: 0 18px; border: 3px solid var(--edge); border-radius: 999px; font-weight: 700; }
+  .opts button.on { background: var(--charged); color: var(--charged-ink); border-color: var(--charged); }
+  .sheet textarea { width: 100%; min-height: 84px; font: inherit; padding: 12px; margin: 4px 0 18px; background: var(--surface); color: var(--ink); border: 3px solid var(--edge); border-radius: 18px; }
+
+  #switcher { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 50; display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; background: #444; color: #fff; font: 600 13px/1 system-ui, sans-serif; box-shadow: 0 4px 16px rgba(0,0,0,.4); }
+  #switcher button { width: 36px; height: 36px; border-radius: 50%; color: #fff; font-size: 18px; text-align: center; }
+  #switcher span { padding: 0 8px; white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="sheet"></div>
+<div id="switcher"><button id="prev" aria-label="Previous variant">←</button><span id="vlabel"></span><button id="next" aria-label="Next variant">→</button></div>
+<script>
+const S = {
+  packs: [
+    { id:'F1', name:'6S 1300 #1', kind:'FPV', state:'Charged', cycles:41 },
+    { id:'F2', name:'6S 1300 #2', kind:'FPV', state:'Charged', cycles:38 },
+    { id:'F3', name:'6S 1300 #3', kind:'FPV', state:'Used', cycles:40 },
+    { id:'F4', name:'6S 1300 #4', kind:'FPV', state:'Running', cycles:12 },
+    { id:'F5', name:'6S 1300 #5', kind:'FPV', state:'Storage', cycles:77 },
+    { id:'C1', name:'Mini 4 #1', kind:'Camera', state:'Charged', cycles:22 },
+    { id:'C2', name:'Mini 4 #2', kind:'Camera', state:'Charged', cycles:19 },
+    { id:'F6', name:'6S 1300 #6', kind:'FPV', state:'Retired', cycles:150 },
+  ],
+  aircraft: [ { id:'A1', name:'5" freestyle', kind:'FPV', attn:null }, { id:'A2', name:'Mini 4 Pro', kind:'Camera', attn:null }, { id:'A3', name:'Whoop', kind:'FPV', attn:'Crash check' } ],
+  gear: [ { name:'Radio' }, { name:'Goggles' }, { name:'Charger', attn:null } ],
+  spots: ['North Field', 'Quarry', 'Beach lot'],
+  session: { spot:'North Field', mode:'Recreational', flights:[ { pack:'6S 1300 #3', ac:'5" freestyle', mins:'4:12', crash:false, note:'' }, { pack:'6S 1300 #2', ac:'5" freestyle', mins:'3:55', crash:false, note:'Last light over the trees' } ] },
+  running: { pack:'F4', ac:'A1', t0: Date.now() - 83000 }, lastAc:'A1', ui:{ tab:'fly' },
+};
+S.packs.find(p => p.id==='F4').state = 'Charged';
+const pack = id => S.packs.find(p => p.id === id);
+const ac = id => S.aircraft.find(a => a.id === id);
+const charged = () => S.packs.filter(p => p.state === 'Charged');
+const attn = () => [...S.aircraft, ...S.gear].filter(x => x.attn);
+const nextPack = () => { const a = ac(S.lastAc); return charged().find(p => p.kind === a.kind) || charged()[0]; };
+const elapsed = () => { if (!S.running) return '0:00'; const s = Math.floor((Date.now() - S.running.t0) / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+let tmp = {};
+
+function startFlight() { const p = nextPack(); if (!p) return; S.running = { pack:p.id, ac:S.lastAc, t0:Date.now() - 83000 }; render(); }
+function stopFlight(crash, note) { const r = S.running, p = pack(r.pack); p.state = 'Used';
+  S.session.flights.unshift({ pack:p.name, ac:ac(r.ac).name, mins:elapsed(), crash, note }); S.running = null; closeSheet(); render(); }
+function cycleState(id) { const o = ['Charged','Used','Storage','Retired'], p = pack(id); p.state = o[(o.indexOf(p.state) + 1) % 4]; render(); }
+function go(fn) { fn(); render(); }
+
+const I = {
+  today:'<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>',
+  flights:'<path d="M4 6h16M4 12h16M4 18h10"/>', play:'<path d="M8 5l11 7-11 7z" fill="currentColor"/>', stop:'<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>',
+  packs:'<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M22 10v4M7 10v4M11 10v4"/>',
+  more:'<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>',
+};
+const icon = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
+
+function openSheet(h) { document.getElementById('sheet').innerHTML = `<div class="sheet-wrap t${v}" onclick="if(event.target===this)closeSheet()"><div class="sheet">${h}</div></div>`; }
+function closeSheet() { document.getElementById('sheet').innerHTML = ''; }
+function stopSheet() { tmp = { crash:false, note:'' };
+  const draw = () => openSheet(`<h3>Landed at ${elapsed()}</h3>
+    <div class="opts"><button class="${!tmp.crash?'on':''}" onclick="tmp.crash=false;redraw()">Clean landing</button><button class="${tmp.crash?'on':''}" onclick="tmp.crash=true;redraw()">Crashed</button></div>
+    <textarea placeholder="Note, if any" oninput="tmp.note=this.value">${tmp.note}</textarea>
+    <button class="big stop" onclick="stopFlight(tmp.crash,tmp.note)">Save flight</button>`);
+  window.redraw = draw; draw(); }
+
+const head = (t, k) => `<header class="top"><h1>${t}</h1>${k ? `<div class="kick">${k}</div>` : ''}</header>`;
+const flightRows = list => `<div class="list">${list.map(f => `<div class="row"><span>${f.pack}<div class="sub">${f.ac}${f.note?', '+f.note:''}</div></span><span>${f.crash?'<span class="warnline">Crash</span> ':''}<b>${f.mins}</b></span></div>`).join('')}</div>`;
+function Today() { const used = S.packs.filter(p => p.state === 'Used'), a = attn();
+  return head('Today', 'Sunday 30 November, sunset 4:52') + `<div class="pad">
+    <button class="card" onclick="go(()=>S.ui.tab='fly')"><b>Flying at ${S.session.spot}</b><div class="sub">${S.session.flights.length} flights so far. Open Fly</div></button>
+    <h2>Ready to fly</h2><div class="stats">
+      <div class="stat"><div class="n">${charged().filter(p=>p.kind==='FPV').length}</div><div class="sub">FPV packs charged</div></div>
+      <div class="stat"><div class="n">${charged().filter(p=>p.kind==='Camera').length}</div><div class="sub">camera packs charged</div></div>
+      <div class="stat ${used.length?'warn':''}"><div class="n">${used.length}</div><div class="sub">left Used</div></div>
+      <div class="stat ${a.length?'warn':''}"><div class="n">${a.length}</div><div class="sub">need attention</div></div></div>
+    ${a.length ? `<h2>Needs attention</h2>${a.map(x => `<div class="row"><b>${x.name}</b><span class="warnline">${x.attn}</span></div>`).join('')}` : ''}</div>`; }
+function Fly() {
+  const sess = `<div class="sess"><span><b>${S.session.spot}</b><span class="sub">${S.session.mode}, ${S.session.flights.length} flights</span></span><button class="btn" ${S.running?'disabled style="opacity:.35"':''}>End</button></div>`;
+  const main = S.running
+    ? `<div class="hero"><div class="timer" data-timer>${elapsed()}</div><div class="sub">${pack(S.running.pack).name} in the ${ac(S.running.ac).name}</div></div><button class="big stop" onclick="stopSheet()">Stop</button>`
+    : `<div class="pick"><button><span class="sub">Aircraft</span><b>${ac(S.lastAc).name}</b></button><button><span class="sub">Pack</span><b>${(nextPack()||{name:'None charged'}).name}</b></button></div><button class="big" onclick="startFlight()">Start flight</button>`;
+  return head('Fly') + `<div class="pad">${sess}${main}<h2>This session</h2>${flightRows(S.session.flights)}</div>`; }
+function Flights() { return head('Flights', '14 logged') + `<div class="pad"><h2>Today, North Field</h2>${flightRows(S.session.flights)}</div>`; }
+function Packs() { return head('Packs', `${charged().length} charged, tap a pack to change it`) + `<div class="pad">${S.packs.map(p => `<button class="row" onclick="cycleState('${p.id}')"><span style="flex:1"><b>${p.name}</b><div class="sub">${p.kind}, ${p.cycles} cycles</div></span><span class="tag t-${p.state}">${p.state}</span></button>`).join('')}</div>`; }
+function More() { return head('More') + `<div class="pad">${[['Aircraft & gear','1 needs attention'],['Checklists','2 lists'],['Appearance', VARIANTS[v]],['Backup','Last one 2 days ago']].map(([t,s]) => `<button class="row"><b>${t}</b><span class="sub">${s}</span></button>`).join('')}</div>`; }
+
+const SCREENS = { today:Today, flights:Flights, fly:Fly, packs:Packs, more:More };
+const TABS = [['today','Today','today'],['flights','Flights','flights'],['fly','Fly','play'],['packs','Packs','packs'],['more','More','more']];
+const VARIANTS = { A:'Day', B:'Dusk', C:'Ember', D:'Red light' };
+const keys = Object.keys(VARIANTS);
+let v = new URLSearchParams(location.search).get('variant'); if (!VARIANTS[v]) v = 'B';
+let tab0 = new URLSearchParams(location.search).get('tab'); if (SCREENS[tab0]) S.ui.tab = tab0;
+function render() {
+  const t = S.ui.tab, app = document.getElementById('app');
+  document.body.className = 't' + v;
+  const mini = S.running && t !== 'fly' ? `<div class="mini"><span>Flying <b data-timer>${elapsed()}</b>, ${pack(S.running.pack).name}</span><button class="btn" onclick="stopSheet()">Stop</button></div>` : '';
+  app.innerHTML = SCREENS[t]() + mini + `<nav class="tabbar">${TABS.map(([k,l,ic]) => `<button class="${k==='fly'?'fly':''} ${t===k?'on':''}" ${t===k?'aria-current="page"':''} onclick="go(()=>S.ui.tab='${k}')"><span class="ic">${icon(k==='fly'&&S.running?'stop':ic)}</span>${l}</button>`).join('')}</nav>`;
+  document.getElementById('vlabel').textContent = `${v} (${VARIANTS[v]})`;
+}
+function setV(nv) { v = nv; const u = new URL(location); u.searchParams.set('variant', v); history.replaceState(null, '', u); render(); if (document.querySelector('.sheet-wrap')) document.querySelector('.sheet-wrap').className = 'sheet-wrap t' + v; }
+function step(d) { setV(keys[(keys.indexOf(v) + d + keys.length) % keys.length]); }
+document.getElementById('prev').onclick = () => step(-1);
+document.getElementById('next').onclick = () => step(1);
+addEventListener('keydown', e => { if (e.target.closest('input,textarea,[contenteditable]')) return; if (e.key==='ArrowLeft') step(-1); if (e.key==='ArrowRight') step(1); });
+setInterval(() => document.querySelectorAll('[data-timer]').forEach(el => el.textContent = elapsed()), 1000);
+render();
+</script>
+</body>
+</html>

@@ -48,6 +48,18 @@
         "prototypes/desktop-layout"
       ],
       "port": 5176
+    },
+    {
+      "name": "prototype-night-theme",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5177",
+        "-d",
+        "prototypes/night-theme"
+      ],
+      "port": 5177
     }
   ]
 }

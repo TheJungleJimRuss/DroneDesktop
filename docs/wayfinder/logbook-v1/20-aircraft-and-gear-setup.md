@@ -15,7 +15,7 @@ What does adding an aircraft or a piece of gear ask for (name, kind such as FPV 
 Resolved 2026-11-28 with the user. New terms (aircraft kind, gear category, fits) are in [GLOSSARY.md](../../../GLOSSARY.md).
 
 - **Adding an aircraft** asks for a **name**, a **kind** (FPV or Camera, one tap) and an optional free **note** (make/model, build specs, anything else). No photo, no structured make, model, serial or weight. Registration and Remote ID fields come from Remote ID method and registration shown per mode.
-- **Adding gear** asks for a **name**, a **category** from a fixed list (Radio, Goggles, Charger, Camera, Other) and an optional **note**. No photo, no link to aircraft.
+- **Adding gear** asks for a **name**, a **category** from a fixed list (Radio, Goggles, Charger, Camera, Other) and an optional **note**. No photo, no link to aircraft. *(Amended by ticket 17: adds the category RID module, for broadcast Remote ID modules.)*
 - **Aircraft & gear page** (under More): aircraft first, grouped FPV then Camera, then gear grouped by category; each group A–Z. Retired items are hidden behind a "Show retired" row at the bottom. "Add aircraft" and "Add gear" sit on this page.
 - **Editing:** name, kind, category and note can be changed anytime; past flights show the current name. A Retired aircraft or gear item can be un-retired, which puts it back in the Start pickers and on Today (unlike a pack, whose Retired is final).
 - **Delete** (with a confirm) is offered only while an item has no flights and no maintenance entries, e.g. a typo. Otherwise only Retire is offered, so a flight never loses its aircraft.

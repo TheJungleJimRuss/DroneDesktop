@@ -29,6 +29,7 @@ Resolved 2026-11-28 with the user. New terms (**Crash check**, **Needs attention
   2. Aircraft Crash check
   3. Pack Crash check
   4. Aircraft Inspection due (from Maintenance log depth)
+  5. Expiry lines: registrations and Part 107 recurrent training, 30 days out *(added by ticket 17)*
   Retired aircraft and packs never show.
 - **For Pack health and charge-state reminders:** a pack's Crash check is the crash-related health signal; that ticket decides any other health notes and reminders, and where they sit relative to this list.
 - **For The after-flying routine at home:** open Crash checks and an unreported accident are candidates for its steps.
