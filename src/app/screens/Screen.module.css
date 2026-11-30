@@ -1,0 +1,39 @@
+.screen {
+  /* the phone column; wide layouts come with ticket 17 */
+  max-width: var(--page-max);
+  margin: 0 auto;
+  /* room for the tab bar, its stripe and the raised Fly button */
+  padding-bottom: calc(var(--tabbar-clearance) + 8px);
+}
+
+.top {
+  position: relative;
+  padding: calc(24px + env(safe-area-inset-top)) 64px 6px 20px;
+}
+
+.top h1 {
+  font-size: 44px;
+  line-height: 1;
+  font-weight: 900;
+  font-variation-settings: var(--display-axes), 'opsz' 144;
+}
+
+.top::after {
+  content: '✦' / '';
+  position: absolute;
+  right: 22px;
+  top: calc(22px + env(safe-area-inset-top));
+  font-size: 34px;
+  line-height: 1;
+  color: var(--color-sparkle);
+}
+
+.kicker {
+  margin-top: 4px;
+  font-size: 17px;
+  color: var(--color-secondary);
+}
+
+.body {
+  padding: 8px 20px;
+}

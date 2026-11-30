@@ -1,0 +1,75 @@
+/*
+ * Design tokens: Sunset bands, Day (spec "Visual tokens"; prototypes/visual-direction-r2, variant A).
+ * Components read only these custom properties. The Ember night theme (ticket 18) is a second
+ * block keyed off `:root[data-theme='night']` that overrides the same names; nothing else changes.
+ * Text/background pairings are contrast-checked in tokens.test.ts.
+ */
+:root {
+  /* palette */
+  --wheatfield: #f5ecd2;
+  --cream: #fff8e6;
+  --oxblood: #4a0714;
+  --wine: #a1081f;
+  --rust: #7a3a2e;
+  --dune: #d7bfa0;
+  --blaze-orange: #f06b04;
+  --orange-yellow: #fbb728;
+  --curious-blue: #2c9fc7;
+  --nice-blue: #1570ac;
+
+  /* surfaces and text */
+  --color-bg: var(--wheatfield);
+  --color-raised: var(--cream);
+  --color-ink: var(--oxblood);
+  --color-secondary: var(--rust);
+  --color-title: var(--wine);
+  --color-warn: var(--wine);
+  --color-sparkle: var(--blaze-orange); /* decorative glyphs only, never text */
+  --color-dotted: var(--dune);
+  --color-outline: var(--oxblood);
+  --color-focus: var(--nice-blue);
+
+  /* arch and stripe bands, top to bottom */
+  --band-1: var(--blaze-orange);
+  --band-2: var(--orange-yellow);
+  --band-3: var(--curious-blue);
+  --band-4: var(--nice-blue);
+  --bands: linear-gradient(var(--band-1) 0 25%, var(--band-2) 0 50%, var(--band-3) 0 75%, var(--band-4) 0);
+  --stripe: linear-gradient(var(--band-1) 0 33%, var(--band-2) 0 66%, var(--band-3) 0);
+
+  /* charge states: always shown with the word too */
+  --state-charged-bg: var(--nice-blue);
+  --state-charged-fg: var(--wheatfield);
+  --state-used-bg: var(--blaze-orange);
+  --state-used-fg: var(--oxblood);
+  --state-storage-bg: var(--orange-yellow);
+  --state-storage-fg: var(--oxblood);
+  --state-retired-fg: var(--rust);
+
+  /* tab bar */
+  --tab-fg: var(--rust);
+  --tab-active-fg: var(--wine);
+  --tab-active-bg: var(--orange-yellow);
+  --fly-bg: var(--blaze-orange);
+  --fly-fg: var(--oxblood);
+  --fly-ring: var(--orange-yellow);
+  /* height the tab bar, its stripe and the raised Fly button take from the bottom of the page */
+  --tabbar-clearance: calc(132px + env(safe-area-inset-bottom));
+
+  /* buttons */
+  --button-primary-bg: var(--nice-blue);
+  --button-primary-fg: var(--wheatfield);
+
+  /* type */
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-body: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif;
+  --display-axes: 'SOFT' 100, 'WONK' 1;
+
+  /* shape */
+  --radius-pill: 999px;
+  --radius-card: 22px;
+  --border: 3px;
+  --border-heavy: 4px;
+  --tap: 48px;
+  --page-max: 430px;
+}

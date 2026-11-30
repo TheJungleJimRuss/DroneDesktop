@@ -1,0 +1,51 @@
+import { render } from 'preact';
+import { registerSW } from 'virtual:pwa-register'; // vite-plugin-pwa wraps workbox-window
+import './styles/fonts.css';
+import './styles/tokens.css';
+import './styles/base.css';
+import { App } from './app/App';
+import { Screen } from './app/screens/Screen';
+import { LogbookContext } from './app/logbook-context';
+import { startRouter } from './app/router';
+import { updates } from './app/updates';
+import { openLogbook, systemClock } from './logbook';
+
+const root = document.querySelector('#app')!;
+
+// Prompt-style update: the new worker waits until the user taps Reload on the banner.
+// Registered first, so a fixed version can still arrive if the logbook fails to open.
+const updateSW = registerSW({ onNeedRefresh: () => updates.newVersionWaiting() });
+
+try {
+  const logbook = await openLogbook({ clock: systemClock });
+
+  // The installed app asks the browser not to evict its data (iOS Safari can evict unpersisted storage).
+  if (isInstalled()) void logbook.requestPersistence();
+
+  // Opens on Today; ticket 04 switches this to Fly while a session runs.
+  startRouter(() => 'today');
+
+  render(
+    <LogbookContext.Provider value={logbook}>
+      <App onReload={() => void updateSW(true)} />
+    </LogbookContext.Provider>,
+    root,
+  );
+} catch (error) {
+  // Private browsing, a full disk or a blocked upgrade: say so instead of showing a blank page.
+  console.error('Could not open the logbook', error);
+  render(<StorageUnavailable />, root);
+}
+
+function StorageUnavailable() {
+  return (
+    <Screen title="Can't open the logbook" kicker="This browser isn't letting the app store data.">
+      <p>Close other DroneDesktop tabs, leave private browsing, or free up some space, then reload.</p>
+    </Screen>
+  );
+}
+
+function isInstalled(): boolean {
+  const iosStandalone = (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  return iosStandalone || matchMedia('(display-mode: standalone)').matches;
+}

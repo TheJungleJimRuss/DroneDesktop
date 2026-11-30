@@ -1,0 +1,39 @@
+.banner {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: var(--tabbar-clearance);
+  width: calc(100% - 20px);
+  max-width: calc(var(--page-max) - 20px);
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 8px 8px 16px;
+  background: var(--color-raised);
+  color: var(--color-ink);
+  border: var(--border) solid var(--color-outline);
+  border-radius: var(--radius-card);
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+.later,
+.reload {
+  min-height: var(--tap);
+  padding: 0 18px;
+  border-radius: var(--radius-pill);
+  border: var(--border) solid var(--color-outline);
+  font-weight: 700;
+}
+
+.reload {
+  background: var(--button-primary-bg);
+  color: var(--button-primary-fg);
+  border-color: var(--button-primary-bg);
+}

@@ -1,0 +1,98 @@
+import { LogbookDb, onDatabaseChange } from './db';
+
+/**
+ * The logbook data module: the only way screens read or change logbook data (ADR 0001).
+ * Screens call domain commands and queries here and never touch Dexie or its tables.
+ */
+
+/** Where time comes from. Tests inject a fixed clock; the app passes the real one. */
+export interface Clock {
+  now(): Date;
+}
+
+export const systemClock: Clock = { now: () => new Date() };
+
+export type Theme = 'day' | 'night';
+
+export interface Settings {
+  theme: Theme;
+}
+
+const DEFAULT_SETTINGS: Settings = { theme: 'day' };
+
+/** Whether the browser has promised not to evict this device's data. */
+export type StorageStatus = 'protected' | 'not-protected' | 'unsupported';
+
+/** The part of `navigator.storage` the logbook uses; `null` when the browser has none. */
+export type PersistentStorage = Pick<StorageManager, 'persist' | 'persisted'> | null;
+
+export interface LogbookOptions {
+  clock: Clock;
+  /** IndexedDB database name. Defaults to the app's database; tests pass a fresh one. */
+  name?: string;
+  /** Defaults to `navigator.storage` when the browser has it. */
+  storage?: PersistentStorage;
+}
+
+export interface Logbook {
+  readonly schemaVersion: number;
+  readonly clock: Clock;
+  readSettings(): Promise<Settings>;
+  updateSettings(patch: Partial<Settings>): Promise<void>;
+  /** Calls `listener` after any change to the logbook (also from another tab). Returns an unsubscribe function. */
+  subscribe(listener: () => void): () => void;
+  storageStatus(): Promise<StorageStatus>;
+  /** Asks the browser to persist storage unless it already does, and returns the resulting status. */
+  requestPersistence(): Promise<StorageStatus>;
+  close(): void;
+  /** Deletes the whole database. For tests and a future "erase everything". */
+  delete(): Promise<void>;
+}
+
+export const LOGBOOK_DB_NAME = 'drone-logbook';
+
+export async function openLogbook(options: LogbookOptions): Promise<Logbook> {
+  const name = options.name ?? LOGBOOK_DB_NAME;
+  const storage = options.storage !== undefined ? options.storage : defaultStorage();
+  const db = new LogbookDb(name);
+  await db.open();
+
+  const status = async (): Promise<StorageStatus> => {
+    if (!storage) return 'unsupported';
+    return (await storage.persisted()) ? 'protected' : 'not-protected';
+  };
+
+  return {
+    schemaVersion: db.verno,
+    clock: options.clock,
+
+    async readSettings() {
+      const rows = await db.settings.toArray();
+      const stored = Object.fromEntries(rows.map((row) => [row.key, row.value]));
+      return { ...DEFAULT_SETTINGS, ...stored } as Settings;
+    },
+
+    async updateSettings(patch) {
+      const rows = Object.entries(patch).map(([key, value]) => ({ key, value }));
+      await db.settings.bulkPut(rows);
+    },
+
+    subscribe: (listener) => onDatabaseChange(name, listener),
+
+    storageStatus: status,
+
+    async requestPersistence() {
+      if (!storage) return 'unsupported';
+      if (await storage.persisted()) return 'protected';
+      return (await storage.persist()) ? 'protected' : 'not-protected';
+    },
+
+    close: () => db.close(),
+    delete: () => db.delete(),
+  };
+}
+
+function defaultStorage(): PersistentStorage {
+  const manager = typeof navigator !== 'undefined' ? navigator.storage : undefined;
+  return manager && typeof manager.persist === 'function' ? manager : null;
+}

@@ -1,0 +1,84 @@
+.bar {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: var(--page-max);
+  display: flex;
+  align-items: flex-end;
+  z-index: 5;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--color-bg);
+  box-shadow: 0 -10px 0 -4px var(--color-bg);
+}
+
+/* the banded stripe along the top of the bar */
+.bar::before {
+  content: '';
+  position: absolute;
+  top: -12px;
+  left: 0;
+  right: 0;
+  height: 12px;
+  background: var(--stripe);
+}
+
+.tab {
+  flex: 1;
+  min-height: var(--tap);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 10px 0 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--tab-fg);
+  text-decoration: none;
+}
+
+.tab[aria-current='page'] {
+  color: var(--tab-active-fg);
+}
+
+.icon {
+  padding: 3px 12px;
+  border-radius: var(--radius-pill);
+}
+
+.tab[aria-current='page'] .icon {
+  background: var(--tab-active-bg);
+}
+
+.icon svg {
+  width: 26px;
+  height: 26px;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* the raised Fly button */
+.fly .icon,
+.fly[aria-current='page'] .icon {
+  width: 74px;
+  height: 74px;
+  margin-top: -44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--fly-bg);
+  color: var(--fly-fg);
+  border: var(--border-heavy) solid var(--color-outline);
+  box-shadow: 0 0 0 5px var(--color-bg), 0 0 0 9px var(--fly-ring);
+}
+
+.fly .icon svg {
+  width: 32px;
+  height: 32px;
+}
