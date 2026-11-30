@@ -1,3 +1,4 @@
+import { effect } from '@preact/signals';
 import { render } from 'preact';
 import { registerSW } from 'virtual:pwa-register'; // vite-plugin-pwa wraps workbox-window
 import './styles/fonts.css';
@@ -7,6 +8,7 @@ import { App } from './app/App';
 import { Screen } from './app/screens/Screen';
 import { LogbookContext } from './app/logbook-context';
 import { startRouter } from './app/router';
+import { followTheme, ThemeContext } from './app/theme';
 import { updates } from './app/updates';
 import { openLogbook, systemClock } from './logbook';
 
@@ -18,6 +20,15 @@ const updateSW = registerSW({ onNeedRefresh: () => updates.newVersionWaiting() }
 
 try {
   const logbook = await openLogbook({ clock: systemClock });
+  // Applied before the first render, so a Night launch never flashes Day.
+  const theme = await followTheme(logbook, document.documentElement);
+  // The browser chrome follows the page background token of the applied theme.
+  const chrome = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  effect(() => {
+    void theme.theme.value; // re-run on every theme change
+    const background = getComputedStyle(document.documentElement).getPropertyValue('--color-bg').trim();
+    if (chrome && background) chrome.content = background;
+  });
 
   // The installed app asks the browser not to evict its data (iOS Safari can evict unpersisted storage).
   if (isInstalled()) void logbook.requestPersistence();
@@ -27,7 +38,9 @@ try {
 
   render(
     <LogbookContext.Provider value={logbook}>
-      <App onReload={() => void updateSW(true)} />
+      <ThemeContext.Provider value={theme}>
+        <App onReload={() => void updateSW(true)} />
+      </ThemeContext.Provider>
     </LogbookContext.Provider>,
     root,
   );

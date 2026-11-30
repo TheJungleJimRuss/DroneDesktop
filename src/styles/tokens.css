@@ -1,8 +1,8 @@
 /*
  * Design tokens: Sunset bands, Day (spec "Visual tokens"; prototypes/visual-direction-r2, variant A).
- * Components read only these custom properties. The Ember night theme (ticket 18) is a second
- * block keyed off `:root[data-theme='night']` that overrides the same names; nothing else changes.
- * Text/background pairings are contrast-checked in tokens.test.ts.
+ * Components read only the semantic names (--color-*, --band-*, --state-*, ...), never the palette.
+ * The Ember night theme is the second block below, keyed off `:root[data-theme='night']`, which
+ * overrides the same names. Text/background pairings are contrast-checked in both themes in tokens.test.ts.
  */
 :root {
   /* palette */
@@ -16,6 +16,9 @@
   --orange-yellow: #fbb728;
   --curious-blue: #2c9fc7;
   --nice-blue: #1570ac;
+  --deep-wine: #6e0414;
+
+  color-scheme: light;
 
   /* surfaces and text */
   --color-bg: var(--wheatfield);
@@ -60,6 +63,20 @@
   --button-primary-bg: var(--nice-blue);
   --button-primary-fg: var(--wheatfield);
 
+  /* the running flight: timer pill inside the arch, Start / Stop, and the band shown on other tabs */
+  --timer-bg: var(--wheatfield);
+  --timer-fg: var(--oxblood);
+  --start-bg: var(--orange-yellow);
+  --start-base: var(--blaze-orange); /* the lower rim of the Start button */
+  --start-fg: var(--oxblood);
+  --stop-bg: var(--wine);
+  --stop-base: var(--deep-wine);
+  --stop-fg: var(--wheatfield);
+  --running-bg: var(--wine);
+  --running-fg: var(--wheatfield);
+  --running-button-bg: var(--wheatfield);
+  --running-button-fg: var(--wine);
+
   /* type */
   --font-display: 'Fraunces', Georgia, serif;
   --font-body: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif;
@@ -72,4 +89,80 @@
   --border-heavy: 4px;
   --tap: 48px;
   --page-max: 430px;
+}
+
+/*
+ * Ember, the night theme (spec "Visual tokens"; prototypes/night-theme, variant C): warm and dim,
+ * a wine-brown base and amber ink, and the arch loses its blues. Set by `data-theme` from the
+ * Appearance setting (src/app/theme.ts); the system light/dark setting is ignored on purpose.
+ * Colours only: type, shapes and layout stay with the Day block above.
+ */
+:root[data-theme='night'] {
+  --ember-night: #1a0b0a;
+  --ember-soot: #0c0505;
+  --ember-raised: #27130f;
+  --ember-ink: #e8d3ae;
+  --ember-soft: #a98f74;
+  --ember-amber: #f0a030;
+  --ember-digits: #f2b640;
+  --ember-flame: #c85604;
+  --ember-gold: #d6992a;
+  --ember-brick: #8e2a1e;
+  --ember-wine: #5e0a16;
+  --ember-coal: #3e2219;
+  --ember-clay: #7a4a35;
+  --ember-coral: #ee6e50;
+  --ember-stop: #8e0a1c;
+  --ember-stop-base: #5e0614;
+  --ember-teal: #2a6e8a;
+
+  color-scheme: dark;
+
+  --color-bg: var(--ember-night);
+  --color-raised: var(--ember-raised);
+  --color-ink: var(--ember-ink);
+  --color-secondary: var(--ember-soft);
+  --color-title: var(--ember-amber);
+  --color-warn: var(--ember-coral);
+  --color-sparkle: var(--ember-flame);
+  --color-dotted: var(--ember-coal);
+  --color-outline: var(--ember-clay);
+  --color-focus: var(--ember-amber);
+
+  --band-1: var(--ember-flame);
+  --band-2: var(--ember-gold);
+  --band-3: var(--ember-brick);
+  --band-4: var(--ember-wine);
+
+  --state-charged-bg: var(--ember-teal);
+  /* chip text is a step brighter / darker than the prototype's ink and night: those gave 3.9 and 4.4:1 */
+  --state-charged-fg: var(--wheatfield);
+  --state-used-bg: var(--ember-flame);
+  --state-used-fg: var(--ember-soot);
+  --state-storage-bg: var(--ember-gold);
+  --state-storage-fg: var(--ember-night);
+  --state-retired-fg: var(--ember-soft);
+
+  --tab-fg: var(--ember-soft);
+  --tab-active-fg: var(--ember-amber);
+  --tab-active-bg: var(--ember-coal);
+  --fly-bg: var(--ember-flame);
+  --fly-fg: var(--ember-night);
+  --fly-ring: var(--ember-gold);
+
+  --button-primary-bg: var(--ember-gold);
+  --button-primary-fg: var(--ember-night);
+
+  --timer-bg: var(--ember-night);
+  --timer-fg: var(--ember-digits);
+  --start-bg: var(--ember-gold);
+  --start-base: var(--ember-flame);
+  --start-fg: var(--ember-night);
+  --stop-bg: var(--ember-stop);
+  --stop-base: var(--ember-stop-base);
+  --stop-fg: var(--ember-ink);
+  --running-bg: var(--ember-stop-base);
+  --running-fg: var(--ember-ink);
+  --running-button-bg: var(--ember-ink);
+  --running-button-fg: var(--ember-stop-base);
 }
