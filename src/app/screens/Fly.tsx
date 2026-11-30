@@ -1,5 +1,6 @@
 import { AddAircraft } from '../aircraft-gear/forms';
 import { FlySession } from '../field/FlySession';
+import { SessionSummary, StaleLine } from '../field/SessionSummary';
 import { SessionSetup } from '../field/SessionSetup';
 import { useField } from '../field/use-field';
 import { hrefFor, route } from '../router';
@@ -17,6 +18,8 @@ export function Fly() {
 function FlyHome() {
   const aircraftCount = useQuery((logbook) => logbook.aircraftCount());
   const field = useField();
+  const summary = useQuery((logbook) => logbook.pendingSummary());
+  const stale = useQuery((logbook) => logbook.staleNotice());
   if (field === undefined || aircraftCount === undefined) return <Screen title="Fly" kicker="Pick a spot and start flying." />;
 
   if (field.session) {
@@ -26,8 +29,16 @@ function FlyHome() {
       </Screen>
     );
   }
+  if (summary) {
+    return (
+      <Screen title="Fly" kicker="Session ended.">
+        <SessionSummary summary={summary} />
+      </Screen>
+    );
+  }
   return (
     <Screen title="Fly" kicker="Pick a spot and start flying.">
+      {stale && <StaleLine notice={stale} />}
       {aircraftCount === 0 ? (
         <div class={styles.firstRun}>
           <a class={styles.firstAircraft} href={hrefFor('fly', 'new-aircraft')}>

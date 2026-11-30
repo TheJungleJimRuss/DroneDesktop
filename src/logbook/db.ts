@@ -52,11 +52,13 @@ export interface FlightRow {
   note: string;
   /** The pack's charge state at Start; Used or Storage earns a light warning. */
   startedOn: ChargeState;
+  /** Ticket 05: a flight left running at a stale close. It keeps no `endedAt`; it is fixed by hand in Flights. */
+  stopMissed?: boolean;
 }
 
 export const FLIGHT_MODES = ['recreational'] as const;
 export type FlightMode = (typeof FLIGHT_MODES)[number];
-export type SessionEndReason = 'end' | 'another-spot';
+export type SessionEndReason = 'end' | 'another-spot' | 'stale';
 
 /** A named place the pilot flies from. */
 export interface SpotRow {
@@ -75,6 +77,10 @@ export interface SessionRow {
   startedAt: string;
   endedAt?: string;
   endReason?: SessionEndReason;
+  /** Ticket 05: ISO time the session was last reopened with Resume; counts as activity for the stale check. */
+  resumedAt?: string;
+  /** Ticket 05: ISO time the pilot dismissed the stale-close line or tapped Done on the summary. */
+  acknowledgedAt?: string;
 }
 
 export const CHARGE_STATES = ['charged', 'used', 'storage', 'retired'] as const;
