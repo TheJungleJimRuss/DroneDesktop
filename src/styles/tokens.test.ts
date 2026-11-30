@@ -49,6 +49,7 @@ const PAIRINGS: [string, string, number][] = [
   ['--state-used-fg', '--state-used-bg', 4.5],
   ['--state-storage-fg', '--state-storage-bg', 4.5],
   ['--state-retired-fg', '--color-bg', 4.5],
+  ['--state-retired-fg', '--color-raised', 4.5], // a Retired pack's card
   ['--tab-fg', '--color-bg', 4.5],
   ['--tab-active-fg', '--tab-active-bg', 4.5],
   ['--tab-active-fg', '--color-bg', 4.5],

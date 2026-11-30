@@ -22,13 +22,13 @@ test('opens on Today and every tab is a hash route', async ({ page }) => {
 });
 
 test('deep links and the back button work on the sub-path', async ({ page }) => {
-  await page.goto('./#/packs/3');
-  await expect(page.getByRole('heading', { level: 1, name: 'Packs' })).toBeVisible();
+  await page.goto('./#/packs/new');
+  await expect(page.getByRole('heading', { level: 1, name: 'Add packs' })).toBeVisible();
   await nav(page).getByRole('link', { name: 'More' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'More' })).toBeVisible();
   await page.goBack();
-  await expect(page).toHaveURL(/\/DroneDesktop\/#\/packs\/3$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Packs' })).toBeVisible();
+  await expect(page).toHaveURL(/\/DroneDesktop\/#\/packs\/new$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Add packs' })).toBeVisible();
 });
 
 test('the five tabs load offline after the first visit, fonts included', async ({ page, context }) => {

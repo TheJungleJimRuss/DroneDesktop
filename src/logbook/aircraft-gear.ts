@@ -60,9 +60,13 @@ export function aircraftGearCommands(db: LogbookDb, clock: Clock) {
 
     /** Deletes an aircraft with no history; one with flights or maintenance entries can only be retired. */
     async deleteAircraft(id: number): Promise<void> {
-      await db.transaction('rw', db.aircraft, db.flights, db.maintenance, async () => {
+      await db.transaction('rw', db.aircraft, db.flights, db.maintenance, db.packs, async () => {
         if (!(await aircraftUnused(db, id))) throw new InUseError('aircraft');
         await db.aircraft.delete(id);
+        // packs no longer fit an aircraft that is gone
+        await db.packs.where('fits').equals(id).modify((pack) => {
+          pack.fits = pack.fits.filter((fit) => fit !== id);
+        });
       });
     },
 

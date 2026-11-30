@@ -1,7 +1,9 @@
 import { LogbookDb, onDatabaseChange } from './db';
 import { aircraftGearCommands } from './aircraft-gear';
+import { packCommands } from './packs';
 
 export * from './aircraft-gear';
+export * from './packs';
 
 /**
  * The logbook data module: the only way screens read or change logbook data (ADR 0001).
@@ -39,7 +41,9 @@ export interface LogbookOptions {
 
 export type AircraftGearCommands = ReturnType<typeof aircraftGearCommands>;
 
-export interface Logbook extends AircraftGearCommands {
+export type PackCommands = ReturnType<typeof packCommands>;
+
+export interface Logbook extends AircraftGearCommands, PackCommands {
   readonly schemaVersion: number;
   readonly clock: Clock;
   readSettings(): Promise<Settings>;
@@ -69,6 +73,7 @@ export async function openLogbook(options: LogbookOptions): Promise<Logbook> {
 
   return {
     ...aircraftGearCommands(db, options.clock),
+    ...packCommands(db, options.clock),
     schemaVersion: db.verno,
     clock: options.clock,
 
