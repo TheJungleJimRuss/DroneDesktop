@@ -1,4 +1,7 @@
 import { AddAircraft } from '../aircraft-gear/forms';
+import { FlySession } from '../field/FlySession';
+import { SessionSetup } from '../field/SessionSetup';
+import { useField } from '../field/use-field';
 import { hrefFor, route } from '../router';
 import { useQuery } from '../use-query';
 import { Screen } from './Screen';
@@ -13,15 +16,26 @@ export function Fly() {
 
 function FlyHome() {
   const aircraftCount = useQuery((logbook) => logbook.aircraftCount());
+  const field = useField();
+  if (field === undefined || aircraftCount === undefined) return <Screen title="Fly" kicker="Pick a spot and start flying." />;
+
+  if (field.session) {
+    return (
+      <Screen title="Fly" kicker={`${field.session.spot.name} · Recreational`}>
+        <FlySession session={field.session} flight={field.flight} flights={field.flights} />
+      </Screen>
+    );
+  }
   return (
     <Screen title="Fly" kicker="Pick a spot and start flying.">
-      {/* the Start area; ticket 04 fills it once there is an aircraft */}
-      {aircraftCount === 0 && (
+      {aircraftCount === 0 ? (
         <div class={styles.firstRun}>
           <a class={styles.firstAircraft} href={hrefFor('fly', 'new-aircraft')}>
             Add your first aircraft
           </a>
         </div>
+      ) : (
+        <SessionSetup />
       )}
     </Screen>
   );

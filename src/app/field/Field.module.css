@@ -1,0 +1,464 @@
+.heading {
+  font-size: 26px;
+  margin-bottom: 6px;
+}
+
+.subheading {
+  font-size: 22px;
+}
+
+.hint,
+.sheetLine {
+  color: var(--color-secondary);
+}
+
+.problem {
+  margin-top: 12px;
+  color: var(--color-warn);
+}
+
+.problem:empty {
+  display: none;
+}
+
+/* ---- shared controls ---- */
+
+.primary,
+.secondary,
+.stopButton {
+  min-height: var(--tap);
+  padding: 0 22px;
+  border-radius: var(--radius-pill);
+  border: var(--border) solid var(--color-outline);
+  font-weight: 700;
+}
+
+.primary {
+  background: var(--button-primary-bg);
+  color: var(--button-primary-fg);
+}
+
+.secondary {
+  background: var(--color-raised);
+  color: var(--color-ink);
+}
+
+.stopButton {
+  background: var(--stop-bg);
+  color: var(--stop-fg);
+}
+
+.primary:disabled,
+.secondary:disabled {
+  opacity: 0.55;
+}
+
+.form {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  border: 0;
+  min-width: 0;
+}
+
+.label {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-secondary);
+}
+
+.optional {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600;
+}
+
+.input {
+  width: 100%;
+  min-height: var(--tap);
+  padding: 10px 14px;
+  font: inherit;
+  color: var(--color-ink);
+  background: var(--color-raised);
+  border: var(--border) solid var(--color-outline);
+  border-radius: 14px;
+}
+
+.crashTick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--tap);
+}
+
+.crashTick input {
+  width: 28px;
+  height: 28px;
+  accent-color: var(--color-title);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+/* ---- session setup ---- */
+
+.setup {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+
+.setup > * {
+  max-width: 100%;
+}
+
+.spotList {
+  list-style: none;
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+
+.spot,
+.pick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 18px;
+  text-align: left;
+  font-size: 20px;
+  font-weight: 700;
+  background: var(--color-raised);
+  color: var(--color-ink);
+  border: var(--border) solid var(--color-outline);
+  border-radius: var(--radius-card);
+}
+
+.nearest {
+  padding: 2px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 15px;
+  background: var(--choice-selected-bg);
+  color: var(--choice-selected-fg);
+}
+
+.setup .form {
+  width: 100%;
+  margin-top: 10px;
+  padding-top: 16px;
+  border-top: var(--border) dotted var(--color-dotted);
+}
+
+/* ---- the Start area and the arch ---- */
+
+.start {
+  display: grid;
+  gap: 14px;
+}
+
+.archWrap {
+  /* the rings are box shadows around the inner arch; this clips them at its flat base */
+  overflow: hidden;
+  padding: 52px 52px 0;
+}
+
+.arch {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 26px 8px 18px;
+  border-radius: 999px 999px 0 0;
+  background: var(--timer-bg);
+  color: var(--timer-fg);
+  box-shadow:
+    0 0 0 12px var(--band-4),
+    0 0 0 24px var(--band-3),
+    0 0 0 36px var(--band-2),
+    0 0 0 48px var(--band-1);
+}
+
+.archLabel {
+  max-width: 100%;
+  font-size: 16px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.timer {
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-axes), 'opsz' 144;
+  font-variant-numeric: tabular-nums;
+  font-size: 56px;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.what {
+  text-align: center;
+  color: var(--color-secondary);
+}
+
+.chips {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.chip {
+  display: grid;
+  gap: 2px;
+  min-height: 64px;
+  padding: 8px 14px;
+  text-align: left;
+  background: var(--color-raised);
+  color: var(--color-ink);
+  border: var(--border) solid var(--color-outline);
+  border-radius: var(--radius-card);
+  min-width: 0;
+}
+
+.chipLabel {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-secondary);
+}
+
+.chipValue {
+  font-size: 22px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  padding: 10px 14px;
+  background: var(--color-raised);
+  color: var(--color-warn);
+  border: var(--border) solid var(--color-warn);
+  border-radius: 14px;
+}
+
+.note a {
+  color: inherit;
+  font-weight: 800;
+}
+
+.linkButton {
+  min-height: var(--tap);
+  padding: 0 4px;
+  color: var(--color-ink);
+  font-weight: 800;
+  text-decoration: underline;
+}
+
+.start_,
+.stop {
+  min-height: 72px;
+  border-radius: var(--radius-pill);
+  border: var(--border-heavy) solid var(--color-outline);
+  font-size: 30px;
+  font-weight: 900;
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-axes);
+}
+
+.start_ {
+  background: var(--start-bg);
+  color: var(--start-fg);
+  box-shadow: 0 6px 0 var(--start-base);
+}
+
+.stop {
+  background: var(--stop-bg);
+  color: var(--stop-fg);
+  box-shadow: 0 6px 0 var(--stop-base);
+}
+
+.start_:disabled {
+  opacity: 0.55;
+}
+
+/* ---- this session's flights ---- */
+
+.flights {
+  margin-top: 26px;
+}
+
+.flightList {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.flightItem {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  padding: 10px 14px;
+  background: var(--color-raised);
+  border: var(--border) solid var(--color-outline);
+  border-radius: var(--radius-card);
+}
+
+.flightMain {
+  font-weight: 800;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.flightTime {
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+
+.flightSub {
+  grid-column: 1 / -1;
+  font-size: 16px;
+  color: var(--color-secondary);
+  overflow-wrap: anywhere;
+}
+
+.crashTag {
+  color: var(--color-warn);
+}
+
+.endButton {
+  display: block;
+  margin-top: 22px;
+  min-height: var(--tap);
+  padding: 0 22px;
+  border-radius: var(--radius-pill);
+  border: var(--border) solid var(--color-outline);
+  background: var(--color-raised);
+  color: var(--color-ink);
+  font-weight: 700;
+}
+
+/* ---- pickers and sheets ---- */
+
+.sheet {
+  position: fixed;
+  inset: auto 0 0 0;
+  width: 100%;
+  max-width: var(--page-max);
+  max-height: 85dvh;
+  margin: 0 auto;
+  padding: 0;
+  overflow: auto;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  border: var(--border-heavy) solid var(--color-outline);
+  border-bottom: 0;
+  border-radius: 26px 26px 0 0;
+}
+
+.sheet::backdrop {
+  background: color-mix(in srgb, var(--color-outline) 55%, transparent);
+}
+
+.sheetBody {
+  padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
+}
+
+.sheetTitle {
+  font-size: 26px;
+  margin-bottom: 8px;
+}
+
+.pickList {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.pick[aria-pressed='true'] {
+  background: var(--choice-selected-bg);
+  color: var(--choice-selected-fg);
+}
+
+.pickHint {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-secondary);
+}
+
+.pick[aria-pressed='true'] .pickHint {
+  color: var(--choice-selected-fg);
+}
+
+.pickState {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ---- the running-flight bar on the other tabs ---- */
+
+.bar {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: var(--tabbar-clearance);
+  width: calc(100% - 20px);
+  max-width: calc(var(--page-max) - 20px);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px 6px 18px;
+  background: var(--running-bg);
+  color: var(--running-fg);
+  border-radius: var(--radius-pill);
+}
+
+.barLink {
+  display: grid;
+  min-width: 0;
+  min-height: var(--tap);
+  align-content: center;
+  text-decoration: none;
+}
+
+.barTimer {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  font-size: 26px;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.barWhat {
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.barStop {
+  flex: none;
+  min-height: var(--tap);
+  min-width: 88px;
+  padding: 0 22px;
+  border-radius: var(--radius-pill);
+  background: var(--running-button-bg);
+  color: var(--running-button-fg);
+  font-weight: 900;
+  font-size: 20px;
+}

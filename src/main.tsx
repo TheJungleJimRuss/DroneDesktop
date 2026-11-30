@@ -33,8 +33,9 @@ try {
   // The installed app asks the browser not to evict its data (iOS Safari can evict unpersisted storage).
   if (isInstalled()) void logbook.requestPersistence();
 
-  // Opens on Today; ticket 04 switches this to Fly while a session runs.
-  startRouter(() => 'today');
+  // Opens on Fly while a session runs, else on Today.
+  const sessionRunning = (await logbook.fieldState()).session !== undefined;
+  startRouter(() => (sessionRunning ? 'fly' : 'today'));
 
   render(
     <LogbookContext.Provider value={logbook}>
