@@ -2,7 +2,7 @@
 > History: `.agents/NOTES_ARCHIVE.md`. Keep this file under ~100 lines; move finished work to the top of the archive.
 
 ## Status
-2026-11-28 — Pack health, crash effect and aircraft setup decided (tickets 12, 13, 20 closed); 6 tickets open (15–19, 21). Map at `docs/wayfinder/logbook-v1/map.md`; no app code yet.
+2026-11-30 — After-flying routine, Part 107 weather and Flights tab decided (tickets 15, 16, 19 closed); 3 tickets open (17, 18, 21). Map at `docs/wayfinder/logbook-v1/map.md`; no app code yet.
 ## Current goal
 Reach an approved v1 spec (the map's destination) for a personal, phone-first, offline PWA drone logbook: flights, batteries, aircraft & gear, preflight checklists, with a new layout and look.
 ## Active decisions
@@ -20,9 +20,12 @@ Reach an approved v1 spec (the map's destination) for a personal, phone-first, o
 - Packs: no measurements; cycles, age, dated pack notes; Puffed/Damaged flags; Retire? hint at 150 cycles; quiet Today lines for Charged 3 days / Used 7 days, no notifications (ticket 12).
 - Crash: a quiet Crash check on aircraft and pack, nothing blocked; Part 107 crash asks the reportable-accident question with a 10-day line on Today (ticket 13).
 - Aircraft & gear setup: name, kind/category, note; packs list the aircraft they fit; first run asks for a first aircraft (ticket 20).
+- Weather check: one-tap picks (wind + Gusty, visibility, clouds, temp, precip); Part 107 at setup, skippable; Recreational optional and collapsed; nothing fetched, optional METAR link per spot (tickets 16, 19).
+- After flying: a skippable Put away checklist on Fly and one quiet Today line; Used → Charged/Storage adds a cycle (ticket 15).
+- Flights: sessions list, flat flights when the shared flight filter is on; Stats page under More; flights and sessions editable (merge/split), records only, no ripple to charge states (ticket 19).
 - Tracker: local markdown (`docs/agents/issue-tracker.md`).
 ## Gotchas
 - iOS Safari can evict IndexedDB if unpersisted; request `navigator.storage.persist()`.
 ## Next steps
-- Work the map's frontier with `/wayfinder docs/wayfinder/logbook-v1/map.md`, one ticket per session. Frontier: 15 (after-flying routine), 16, 17, 18 (night theme prototype), 19, 21 (pack setup); batches of three in side sessions. Remaining fog: assembling the v1 spec.
+- Work the map's frontier with `/wayfinder docs/wayfinder/logbook-v1/map.md`, one ticket per session. Frontier: 17 (Remote ID and registration), 18 (night theme prototype), 21 (pack setup); one last batch of three in side sessions, then `to-spec`. Remaining fog: assembling the v1 spec.
 - Prototypes: `prototypes/navigation-layout/` (A Tabs won), `prototypes/visual-direction/` (round 1, none won), `prototypes/visual-direction-r2/` (A Sunset bands won), `prototypes/desktop-layout/` (C Top bar + board won). Capture them on a throwaway branch, out of main, when committing.

@@ -24,6 +24,10 @@ _Avoid_: Timeout, auto-end
 What a session amounted to: its flights, airtime, packs and aircraft flown, crashes and notes.
 _Avoid_: Report, recap, debrief
 
+**Put-away**:
+The skippable list of what to do after flying for sessions that have ended: fix Stop missed flights, clear crashes, charge or store Used packs, back up.
+_Avoid_: Debrief, wrap-up, post-flight, routine
+
 **Spot**:
 A named place the pilot flies from.
 _Avoid_: Location, field, site
@@ -47,6 +51,10 @@ _Avoid_: Template, checklist template, preflight (as the list)
 **Preflight check**:
 One session's ticked copy of its flight mode's checklist: done, partial or skipped, with when each item was ticked.
 _Avoid_: Checklist run, inspection, preflight (as a record)
+
+**Weather check**:
+One timed set of weather picks for a session (wind, gusts, visibility, clouds, temperature, precipitation), offered at Part 107 setup and optional on Recreational; a session can have several.
+_Avoid_: Weather report, conditions, METAR
 
 ## Equipment
 
@@ -87,7 +95,7 @@ The charge state of a pack that will never fly again, including damaged ones; ai
 _Avoid_: Dead, archived, damaged (as a state), deleted
 
 **Cycle**:
-One recharge of a pack after use. Extra flights on a Used pack add no cycle.
+One recharge of a pack after use: setting a Used pack to Charged or to Storage. Extra flights on a Used pack, and Storage to Charged, add no cycle.
 _Avoid_: Charge count, flight count
 
 **Pack note**:
@@ -147,6 +155,14 @@ _Avoid_: Import, merge, load
 **Flight export**:
 A spreadsheet file of chosen flights for reading elsewhere; it is never restored.
 _Avoid_: Backup, report, CSV backup
+
+**Flight filter**:
+One set of conditions picking flights (dates, mode, aircraft, pack, spot, crashes, weather, time, text), shared by Flights and Stats.
+_Avoid_: Query, search (as the whole set), view
+
+**Stats**:
+The page under More that totals and breaks down the flights a flight filter picks.
+_Avoid_: Totals, reports, analytics, dashboard
 
 **Pilot registration**:
 The pilot's recreational FAA registration number, shared by all their recreational aircraft.
