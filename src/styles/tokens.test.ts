@@ -41,6 +41,8 @@ const PAIRINGS: [string, string, number][] = [
   ['--tab-active-fg', '--tab-active-bg', 4.5],
   ['--tab-active-fg', '--color-bg', 4.5],
   ['--button-primary-fg', '--button-primary-bg', 4.5],
+  ['--choice-selected-fg', '--choice-selected-bg', 4.5],
+  ['--color-warn', '--color-raised', 4.5],
   ['--fly-fg', '--fly-bg', 3],
   ['--color-focus', '--color-bg', 3],
 ];

@@ -79,7 +79,7 @@ What an aircraft is flown for: FPV or Camera.
 _Avoid_: Type, class, category (for aircraft)
 
 **Gear category**:
-What a piece of gear is: Radio, Goggles, Charger, Camera or Other.
+What a piece of gear is: Radio, Goggles, Charger, Camera, RID module or Other.
 _Avoid_: Kind, type (for gear)
 
 **RID module**:

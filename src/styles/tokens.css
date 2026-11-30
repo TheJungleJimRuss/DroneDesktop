@@ -60,6 +60,10 @@
   --button-primary-bg: var(--nice-blue);
   --button-primary-fg: var(--wheatfield);
 
+  /* one-tap choices (aircraft kind, gear category) */
+  --choice-selected-bg: var(--orange-yellow);
+  --choice-selected-fg: var(--oxblood);
+
   /* type */
   --font-display: 'Fraunces', Georgia, serif;
   --font-body: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif;

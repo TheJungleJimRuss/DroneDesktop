@@ -11,13 +11,61 @@ export interface SettingRow {
   value: unknown;
 }
 
+export type AircraftKind = 'fpv' | 'camera';
+export const GEAR_CATEGORIES = ['radio', 'goggles', 'charger', 'camera', 'rid-module', 'other'] as const;
+export type GearCategory = (typeof GEAR_CATEGORIES)[number];
+
+export interface AircraftRow {
+  id: number;
+  name: string;
+  kind: AircraftKind;
+  note: string;
+  retired: boolean;
+  /** ISO time from the logbook clock. */
+  addedAt: string;
+}
+
+export interface GearRow {
+  id: number;
+  name: string;
+  category: GearCategory;
+  note: string;
+  retired: boolean;
+  addedAt: string;
+}
+
+/**
+ * Flights and maintenance entries get their fields in tickets 04 and 10. Version 2 declares the
+ * tables with only the indexes the aircraft and gear delete guard reads.
+ */
+export interface FlightRow {
+  id: number;
+  aircraftId: number;
+}
+
+export interface MaintenanceRow {
+  id: number;
+  aircraftId?: number;
+  gearId?: number;
+}
+
 export class LogbookDb extends Dexie {
   settings!: EntityTable<SettingRow, 'key'>;
+  aircraft!: EntityTable<AircraftRow, 'id'>;
+  gear!: EntityTable<GearRow, 'id'>;
+  flights!: EntityTable<FlightRow, 'id'>;
+  maintenance!: EntityTable<MaintenanceRow, 'id'>;
 
   constructor(name: string) {
     super(name);
     this.version(1).stores({
       settings: 'key',
+    });
+    this.version(2).stores({
+      aircraft: '++id',
+      gear: '++id',
+      flights: '++id, aircraftId',
+      maintenance: '++id, aircraftId, gearId',
     });
   }
 }
