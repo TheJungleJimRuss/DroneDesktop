@@ -2,7 +2,7 @@
 > History: `.agents/NOTES_ARCHIVE.md`. Keep this file under ~100 lines; move finished work to the top of the archive.
 
 ## Status
-2026-11-30 — All wayfinder tickets closed (batch 4: 17, 18, 21); only assembling the v1 spec remains. Map at `docs/wayfinder/logbook-v1/map.md`; no app code yet.
+2026-11-30 — All wayfinder tickets closed; v1 spec drafted at `docs/specs/logbook-v1.md`, awaiting approval. Map at `docs/wayfinder/logbook-v1/map.md`; no app code yet.
 ## Current goal
 Reach an approved v1 spec (the map's destination) for a personal, phone-first, offline PWA drone logbook: flights, batteries, aircraft & gear, preflight checklists, with a new layout and look.
 ## Active decisions
@@ -30,5 +30,5 @@ Reach an approved v1 spec (the map's destination) for a personal, phone-first, o
 ## Gotchas
 - iOS Safari can evict IndexedDB if unpersisted; request `navigator.storage.persist()`.
 ## Next steps
-- Frontier is empty. Assemble the v1 spec with `to-spec` from the map and every ticket's Resolution; it waits for the user's "Approved", then `to-tickets`.
+- Get "Approved" on `docs/specs/logbook-v1.md` (check its three assumptions in Further Notes), then set its label to `ready-for-agent` and run `to-tickets`. Test seams: data module (most), Testing Library for key sheets, Playwright e2e.
 - Prototypes: `prototypes/navigation-layout/` (A Tabs won), `prototypes/visual-direction/` (round 1, none won), `prototypes/visual-direction-r2/` (A Sunset bands won), `prototypes/desktop-layout/` (C Top bar + board won), `prototypes/night-theme/` (Ember won). Capture them on a throwaway branch, out of main, when committing.
