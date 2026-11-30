@@ -3,6 +3,7 @@ import { useLogbook } from '../logbook-context';
 import { returnTo, type Tab } from '../router';
 import { Screen } from '../screens/Screen';
 import { useQuery } from '../use-query';
+import { PacksThatFit } from '../packs/PacksThatFit';
 import { ItemForm } from './ItemForm';
 import { CATEGORY_LABELS, KIND_LABELS } from './labels';
 
@@ -81,7 +82,9 @@ export function EditAircraft({ id, back }: { id: number; back: Back }) {
           leave(back);
         },
       }}
-    />
+    >
+      {!item.retired && <PacksThatFit aircraftId={id} />}
+    </ItemForm>
   );
 }
 

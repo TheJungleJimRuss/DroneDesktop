@@ -9,7 +9,11 @@ let dbCount = 0;
 
 /** A fresh, empty logbook in its own database for every test. */
 async function fresh(storage?: Parameters<typeof openLogbook>[0]['storage']): Promise<Logbook> {
-  const logbook = await openLogbook({ name: `test-logbook-${++dbCount}`, clock: fixedClock, storage });
+  const logbook = await openLogbook({
+    name: `test-logbook-${++dbCount}`,
+    clock: fixedClock,
+    storage,
+  });
   opened.push(logbook);
   return logbook;
 }
@@ -20,9 +24,9 @@ afterEach(async () => {
 });
 
 describe('logbook data module', () => {
-  it('opens at schema version 2', async () => {
+  it('opens at schema version 3', async () => {
     const logbook = await fresh();
-    expect(logbook.schemaVersion).toBe(2);
+    expect(logbook.schemaVersion).toBe(3);
   });
 
   it('upgrades a version 1 database, keeping its settings and adding empty aircraft and gear', async () => {
@@ -33,9 +37,36 @@ describe('logbook data module', () => {
     v1.close();
     const logbook = await openLogbook({ name, clock: fixedClock });
     opened.push(logbook);
-    expect(logbook.schemaVersion).toBe(2);
+    expect(logbook.schemaVersion).toBe(3);
     expect(await logbook.readSettings()).toEqual({ theme: 'night' });
     expect(await logbook.aircraftCount()).toBe(0);
+  });
+
+  it('upgrades a version 2 database, keeping aircraft and flights and adding empty packs', async () => {
+    const name = 'test-logbook-v2-upgrade';
+    const v2 = new Dexie(name);
+    v2.version(1).stores({ settings: 'key' });
+    v2.version(2).stores({
+      aircraft: '++id',
+      gear: '++id',
+      flights: '++id, aircraftId',
+      maintenance: '++id, aircraftId, gearId',
+    });
+    await v2.table('aircraft').put({
+      name: 'Nazgul',
+      kind: 'fpv',
+      note: '',
+      retired: false,
+      addedAt: 'x',
+    });
+    await v2.table('flights').put({ aircraftId: 1 });
+    v2.close();
+    const logbook = await openLogbook({ name, clock: fixedClock });
+    opened.push(logbook);
+    expect(logbook.schemaVersion).toBe(3);
+    expect((await logbook.aircraft(1))?.name).toBe('Nazgul');
+    expect((await logbook.packList()).charged).toEqual([]);
+    expect(await logbook.addPacks({ count: 1 })).toEqual([1]);
   });
 
   it('starts with Day settings on a new device', async () => {
@@ -44,10 +75,16 @@ describe('logbook data module', () => {
   });
 
   it('keeps a settings change across reopening the same database', async () => {
-    const first = await openLogbook({ name: 'test-logbook-reopen', clock: fixedClock });
+    const first = await openLogbook({
+      name: 'test-logbook-reopen',
+      clock: fixedClock,
+    });
     await first.updateSettings({ theme: 'night' });
     first.close();
-    const reopened = await openLogbook({ name: 'test-logbook-reopen', clock: fixedClock });
+    const reopened = await openLogbook({
+      name: 'test-logbook-reopen',
+      clock: fixedClock,
+    });
     opened.push(reopened);
     expect(await reopened.readSettings()).toEqual({ theme: 'night' });
   });

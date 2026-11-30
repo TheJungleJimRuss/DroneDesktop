@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { Screen } from '../screens/Screen';
 import styles from './ItemForm.module.css';
@@ -27,6 +28,8 @@ interface ItemFormProps<C extends string> {
   onSave(values: ItemValues<C>): Promise<void>;
   onCancel(): void;
   manage?: ItemManage;
+  /** Extra sections shown below the form, e.g. an aircraft's packs that fit. */
+  children?: ComponentChildren;
 }
 
 /** The add and edit form shared by aircraft and gear: a name, one tap for kind or category, a note. */
@@ -93,6 +96,7 @@ export function ItemForm<C extends string>(props: ItemFormProps<C>) {
           </button>
         </div>
       </form>
+      {props.children}
       {manage && <ManageItem name={initial?.name ?? ''} manage={manage} attempt={attempt} />}
       <p class={styles.problem} role="alert">
         {problem}

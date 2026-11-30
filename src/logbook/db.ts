@@ -41,6 +41,32 @@ export interface GearRow {
 export interface FlightRow {
   id: number;
   aircraftId: number;
+  /** The pack number the flight used; version 3 indexes it for the pack delete guard. */
+  packId?: number;
+}
+
+export const CHARGE_STATES = ['charged', 'used', 'storage', 'retired'] as const;
+export type ChargeState = (typeof CHARGE_STATES)[number];
+
+/** A pack. Its primary key is the pack number from the counter (the number on its sticker). */
+export interface PackRow {
+  number: number;
+  chargeState: ChargeState;
+  /** Cells 1–6 (1S–6S), if known. */
+  cells?: number;
+  /** Capacity in mAh, if known. */
+  capacity?: number;
+  cycles: number;
+  /** Aircraft ids the pack fits. */
+  fits: number[];
+  /** ISO time from the logbook clock; age counts from here. */
+  addedAt: string;
+}
+
+/** Named counters that only rise, e.g. `packNumber` holds the last pack number handed out. */
+export interface CounterRow {
+  name: string;
+  value: number;
 }
 
 export interface MaintenanceRow {
@@ -55,6 +81,8 @@ export class LogbookDb extends Dexie {
   gear!: EntityTable<GearRow, 'id'>;
   flights!: EntityTable<FlightRow, 'id'>;
   maintenance!: EntityTable<MaintenanceRow, 'id'>;
+  packs!: EntityTable<PackRow, 'number'>;
+  counters!: EntityTable<CounterRow, 'name'>;
 
   constructor(name: string) {
     super(name);
@@ -66,6 +94,11 @@ export class LogbookDb extends Dexie {
       gear: '++id',
       flights: '++id, aircraftId',
       maintenance: '++id, aircraftId, gearId',
+    });
+    this.version(3).stores({
+      packs: 'number, chargeState, *fits',
+      counters: 'name',
+      flights: '++id, aircraftId, packId',
     });
   }
 }

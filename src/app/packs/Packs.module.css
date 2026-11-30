@@ -1,0 +1,298 @@
+.add,
+.toggle {
+  display: inline-grid;
+  place-items: center;
+  min-height: var(--tap);
+  padding: 0 22px;
+  border-radius: var(--radius-pill);
+  border: var(--border) solid var(--color-outline);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.add {
+  background: var(--button-primary-bg);
+  color: var(--button-primary-fg);
+}
+
+.toggle {
+  margin-top: 22px;
+  background: var(--color-raised);
+  color: var(--color-ink);
+}
+
+.empty,
+.hint {
+  margin-top: 14px;
+  color: var(--color-secondary);
+}
+
+.group {
+  margin-top: 22px;
+}
+
+.heading {
+  font-size: 24px;
+  margin-bottom: 6px;
+}
+
+.cards {
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+
+.card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--color-raised);
+  border: var(--border) solid var(--color-outline);
+  border-radius: var(--radius-card);
+}
+
+.cardLink {
+  display: grid;
+  min-height: var(--tap);
+  align-content: center;
+  text-decoration: none;
+  min-width: 0;
+}
+
+.number {
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.spec {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.facts {
+  font-size: 16px;
+  color: var(--color-secondary);
+}
+
+.chip {
+  display: inline-grid;
+  place-items: center;
+  min-height: var(--tap);
+  min-width: 88px;
+  padding: 0 16px;
+  border: var(--border) solid var(--color-outline);
+  border-radius: var(--radius-pill);
+  font-weight: 800;
+  font-size: 17px;
+}
+
+.charged {
+  background: var(--state-charged-bg);
+  color: var(--state-charged-fg);
+}
+
+.used {
+  background: var(--state-used-bg);
+  color: var(--state-used-fg);
+}
+
+.storage {
+  background: var(--state-storage-bg);
+  color: var(--state-storage-fg);
+}
+
+.retired {
+  background: var(--color-raised);
+  color: var(--state-retired-fg);
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.form {
+  display: grid;
+  gap: 18px;
+}
+
+.field,
+.fieldset {
+  display: grid;
+  gap: 6px;
+  border: 0;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.fieldset + .fieldset {
+  margin-top: 8px;
+}
+
+.label {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-secondary);
+  padding: 0;
+  margin-bottom: 6px;
+}
+
+.optional {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600;
+}
+
+.input {
+  width: 100%;
+  min-height: var(--tap);
+  padding: 10px 14px;
+  font: inherit;
+  color: var(--color-ink);
+  background: var(--color-raised);
+  border: var(--border) solid var(--color-outline);
+  border-radius: 14px;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.step {
+  min-width: var(--tap);
+  min-height: var(--tap);
+  border-radius: var(--radius-pill);
+  border: var(--border) solid var(--color-outline);
+  background: var(--color-raised);
+  color: var(--color-ink);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.step:disabled {
+  opacity: 0.45;
+}
+
+.count {
+  min-width: 48px;
+  text-align: center;
+  font-size: 32px;
+  font-weight: 800;
+}
+
+.ticks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tick {
+  position: relative;
+}
+
+/* the input stays in the accessibility tree and keyboard order; the pill is its label */
+.tick input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.tick span {
+  display: grid;
+  place-items: center;
+  min-height: var(--tap);
+  min-width: 64px;
+  padding: 0 18px;
+  border: var(--border) solid var(--color-outline);
+  border-radius: var(--radius-pill);
+  background: var(--color-raised);
+  color: var(--color-ink);
+}
+
+.tick input:checked + span {
+  background: var(--choice-selected-bg);
+  color: var(--choice-selected-fg);
+  box-shadow: inset 0 0 0 2px var(--color-outline);
+}
+
+.tick input:focus-visible + span {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.primary,
+.secondary,
+.warn {
+  min-height: var(--tap);
+  padding: 0 22px;
+  border-radius: var(--radius-pill);
+  border: var(--border) solid var(--color-outline);
+  font-weight: 700;
+}
+
+.primary {
+  background: var(--button-primary-bg);
+  color: var(--button-primary-fg);
+}
+
+.secondary {
+  background: var(--color-raised);
+  color: var(--color-ink);
+}
+
+.warn {
+  background: var(--color-raised);
+  color: var(--color-warn);
+  border-color: var(--color-warn);
+}
+
+.manage {
+  display: grid;
+  gap: 10px;
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: var(--border) dotted var(--color-dotted);
+}
+
+.manage .add {
+  justify-self: start;
+}
+
+.confirm {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--color-raised);
+  color: var(--color-ink);
+  border: var(--border) solid var(--color-warn);
+}
+
+.problem {
+  margin-top: 14px;
+  color: var(--color-warn);
+}
+
+.problem:empty {
+  display: none;
+}
