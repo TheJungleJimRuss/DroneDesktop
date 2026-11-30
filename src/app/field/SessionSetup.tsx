@@ -11,6 +11,7 @@ import styles from './Field.module.css';
 export function SessionSetup() {
   const logbook = useLogbook();
   const spots = useQuery((l) => l.spots());
+  const resume = useQuery((l) => l.resumeOffer());
   const [nearest, setNearest] = useState<number | undefined>();
   const [looked, setLooked] = useState<'idle' | 'looking' | 'none'>('idle');
   const [problem, setProblem] = useState('');
@@ -44,6 +45,11 @@ export function SessionSetup() {
     <section class={styles.setup} aria-label="Session setup">
       <h2 class={styles.heading}>Where are you flying?</h2>
       <p class={styles.hint}>Recreational session</p>
+      {resume && (
+        <button type="button" class={`${styles.spot} ${styles.resume}`} onClick={() => attempt(() => logbook.resumeSession())}>
+          Resume {resume.spot.name} session
+        </button>
+      )}
       {spots.length > 0 && (
         <ul class={styles.spotList}>
           {[...spots].sort((a, b) => Number(b.id === nearest) - Number(a.id === nearest)).map((spot) => (

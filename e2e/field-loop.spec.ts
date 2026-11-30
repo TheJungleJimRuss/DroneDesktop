@@ -105,8 +105,47 @@ test('first aircraft, add packs, session, Start, Stop, End', async ({ page }) =>
   const endSheet = page.getByRole('dialog');
   await expect(endSheet.getByLabel('Ended at')).toBeVisible();
   await endSheet.getByRole('button', { name: 'Stop and end' }).click();
-  await expect(page.getByRole('region', { name: 'Session setup' })).toBeVisible();
+
+  // the summary shows on Fly until Done
+  const summary = page.getByRole('region', { name: 'Session summary' });
+  await expect(summary.getByRole('heading', { name: 'Session at Back field' })).toBeVisible();
+  await expect(summary.getByText('Flights', { exact: true })).toBeVisible();
+  await expect(summary).toContainText('clipped a branch');
+  await expect(summary).toContainText('Pack 1');
+  await expect(summary).toContainText('Nazgul');
   await noOverflow(page);
+  await page.reload(); // still there after a reload
+  await expect(summary).toBeVisible();
+  const done = summary.getByRole('button', { name: 'Done' });
+  expect((await done.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await done.click();
+
+  // back to start-session, with a same-day Resume offer
+  await expect(page.getByRole('region', { name: 'Session setup' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Resume Back field session' })).toBeVisible();
+  await noOverflow(page);
+  await page.getByRole('button', { name: 'Resume Back field session' }).click();
+  await expect(page.getByRole('region', { name: 'Start a flight' })).toBeVisible();
+});
+
+test('the app launches on Today with no session and on Fly while one runs', async ({ page }) => {
+  await page.goto('./');
+  await expect(h1(page, 'Today')).toBeVisible();
+  await firstAircraftAndPacks(page, 1);
+  await page.goto('./#/fly');
+  const setup = page.getByRole('region', { name: 'Session setup' });
+  await setup.getByLabel('Spot name').fill('Back field');
+  await setup.getByRole('button', { name: 'Save spot and start session' }).click();
+  await expect(page.getByRole('region', { name: 'Start a flight' })).toBeVisible();
+  await page.goto('about:blank'); // a cold launch has no hash
+  await page.goto('./');
+  await expect(h1(page, 'Fly')).toBeVisible();
+  await page.getByRole('button', { name: 'End session' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'End session' }).click();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await page.goto('about:blank');
+  await page.goto('./');
+  await expect(h1(page, 'Today')).toBeVisible();
 });
 
 test('a pack that does not fit offers "Fits from now on"; the nearest spot is marked when location is allowed', async ({
@@ -128,10 +167,11 @@ test('a pack that does not fit offers "Fits from now on"; the nearest spot is ma
   await setup.getByRole('button', { name: 'Save spot and start session' }).click();
   await page.getByRole('button', { name: 'End session' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'End session' }).click();
+  await page.getByRole('button', { name: 'Done' }).click();
 
   // back at setup: the saved spot is the nearest, with the location we allowed
   await expect(page.getByRole('button', { name: /Pier\s*Nearest/ })).toBeVisible();
-  await page.getByRole('button', { name: /Pier/ }).click();
+  await page.getByRole('button', { name: /Pier\s*Nearest/ }).click();
 
   await page.getByRole('button', { name: /Pack\s*Pack 1/ }).click();
   await page.getByRole('dialog').getByRole('button', { name: /Pack 2/ }).click();

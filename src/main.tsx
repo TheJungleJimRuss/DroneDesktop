@@ -33,6 +33,12 @@ try {
   // The installed app asks the browser not to evict its data (iOS Safari can evict unpersisted storage).
   if (isInstalled()) void logbook.requestPersistence();
 
+  // A forgotten session closes itself before the first screen, so a stale one never sends the app to Fly.
+  await logbook.closeStale();
+  const staleCheck = () => void logbook.closeStale();
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && staleCheck());
+  setInterval(staleCheck, 60_000);
+
   // Opens on Fly while a session runs, else on Today.
   const sessionRunning = (await logbook.fieldState()).session !== undefined;
   startRouter(() => (sessionRunning ? 'fly' : 'today'));

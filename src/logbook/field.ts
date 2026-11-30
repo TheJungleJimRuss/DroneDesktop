@@ -46,6 +46,8 @@ export interface FlightView {
   startedOn: ChargeState;
   /** Whether the pack is currently marked as fitting the aircraft. */
   fits: boolean;
+  /** Left running at a stale close: no end time, its pack went to Used. */
+  stopMissed: boolean;
 }
 
 export interface SessionView {
@@ -75,7 +77,7 @@ export function fieldCommands(db: LogbookDb, clock: Clock) {
     return last && last.endedAt === undefined ? last : undefined;
   };
   const runningFlightRow = async (sessionId: number): Promise<FlightRow | undefined> =>
-    (await db.flights.where('sessionId').equals(sessionId).filter((f) => f.endedAt === undefined).first());
+    (await db.flights.where('sessionId').equals(sessionId).filter((f) => f.endedAt === undefined && !f.stopMissed).first());
 
   /** Writes the stop into the running flight and sets its pack to Used, inside the caller's transaction. */
   async function stopRunning(flight: FlightRow, input: StopInput): Promise<void> {
@@ -109,6 +111,7 @@ export function fieldCommands(db: LogbookDb, clock: Clock) {
       note: row.note,
       startedOn: row.startedOn,
       fits: pack?.fits.includes(row.aircraftId) ?? false,
+      stopMissed: row.stopMissed === true,
     };
   }
 
@@ -287,8 +290,8 @@ export function fieldCommands(db: LogbookDb, clock: Clock) {
             startedAt: session.startedAt,
             spot: spot ?? { id: session.spotId, name: 'Unknown spot', addedAt: session.startedAt },
           },
-          flight: all.find((f) => f.endedAt === undefined),
-          flights: all.filter((f) => f.endedAt !== undefined),
+          flight: all.find((f) => f.endedAt === undefined && !f.stopMissed),
+          flights: all.filter((f) => f.endedAt !== undefined || f.stopMissed),
         };
       });
     },
