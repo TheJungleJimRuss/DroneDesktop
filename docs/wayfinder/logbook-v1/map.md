@@ -40,7 +40,7 @@ An approved v1 spec for DroneDesktop: a personal, phone-first, offline installab
 
 ## Not yet specified
 
-- The v1 spec is drafted at [docs/specs/logbook-v1.md](../../specs/logbook-v1.md) (2026-11-30) and was approved 2026-11-30; next `to-tickets`.
+- The v1 spec is drafted at [docs/specs/logbook-v1.md](../../specs/logbook-v1.md) (2026-11-30) was approved 2026-11-30 and is split into build tickets in [docs/specs/logbook-v1/](../../specs/logbook-v1/). Destination reached.
 
 ## Out of scope
 

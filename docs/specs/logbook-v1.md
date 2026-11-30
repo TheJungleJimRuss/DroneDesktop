@@ -8,7 +8,7 @@ source: docs/wayfinder/logbook-v1/map.md
 
 # DroneDesktop logbook v1
 
-Assembled 2026-11-30 from the wayfinder map `docs/wayfinder/logbook-v1/map.md` and the Resolution of every ticket on it (01–21). Each decision links back to the ticket that holds the full reasoning. Terms follow `GLOSSARY.md`; architecture follows `docs/adr/0001` and `0002`. Approved by the user on 2026-11-30, including the three assumptions in Further Notes.
+Assembled 2026-11-30 from the wayfinder map `docs/wayfinder/logbook-v1/map.md` and the Resolution of every ticket on it (01–21). Each decision links back to the ticket that holds the full reasoning. Terms follow `GLOSSARY.md`; architecture follows `docs/adr/0001` and `0002`. Approved by the user on 2026-11-30, including the three assumptions in Further Notes. Build tickets: [logbook-v1/](logbook-v1/) (01–18).
 
 ## Problem Statement
 
