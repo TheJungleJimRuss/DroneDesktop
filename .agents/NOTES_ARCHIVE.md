@@ -1,6 +1,15 @@
 # DroneDesktop — notes archive
 History moved out of PROJECT_NOTES.md. Newest first. Read only when past context is needed.
 
+## 2026-11-30 — MVP built: tickets 01–08, 14, 18 merged on main
+Built ticket by ticket in worktree sessions/subagents (Sonnet), each merged with `--no-ff` into main. Final state: schema v6 (05 none, 06 → v5 checklists, 07 → v6 weatherChecks, 08 none: optional flight fields); `npm run check` 243 tests, `npm run test:e2e` 27, both green. Definition of done: installability, offline, 375 px and backup→restore are covered by Playwright; a browser pass at 375/768/1440 found no overflow, tap targets at least 44 px (checkbox tap targets are their 48 px labels) and no console errors. Merge notes:
+- 14 ↔ 05: Stop missed flights don't count as running for restore.
+- 07: weather `<summary>` class renamed `.weatherSummary` (clashed with 05's session summary); its e2e taps Done on the session summary and clicks spots with `exact: true` (Resume button shares the name).
+- 06: More order is Aircraft & gear, Checklists, Spots, Backup; preflight list follows the session's mode.
+- Backup covers checklists, weatherChecks, sessions.preflight/authorization/purpose, spots.metar/fria and 08's flight fields (accident, reportedOn, reportRef, aircraftCheckedAt, packCheckedAt).
+- 08 a11y items left open: focus after clearing / on the Mark reported sheet, unique "Change to Yes/No" labels per flight, shared live region instead of persistent `role="alert"`, busy states, year on dates across a new year, Retire link labelled as navigation, whether the accident question should require an answer instead of defaulting to No.
+- Ticket 08 decisions: accident answer editable from Fly's flight list and the session summary (no flight page until 12); pack "Retire" on a crash check links to the pack page; changing the answer drops the reported date and reference.
+
 ## 2026-11-30 — Wayfinder map done; v1 spec approved and ticketed
 All 21 wayfinder tickets on `docs/wayfinder/logbook-v1/map.md` closed in four batches of side sessions; the v1 spec `docs/specs/logbook-v1.md` was approved and split into 18 build tickets under `docs/specs/logbook-v1/`. Active decisions as they stood (verbatim):
 - Single user (FPV/camera pilot), flying recreationally (default, minimal fields) and under Part 107 (per-day compliance details); phone first, desktop adapts.
