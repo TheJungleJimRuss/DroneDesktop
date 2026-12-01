@@ -70,9 +70,11 @@
   z-index: 1;
   width: 74px;
   height: 74px;
-  margin-top: -44px;
-  /* clear the 9px ring below, so it doesn't paint over the "Fly" label */
-  margin-bottom: 10px;
+  /* Tabs sit on the bar's bottom edge, so margin-bottom sets the height: 11px centres the button
+     on the 12px stripe and keeps its 9px ring off the "Fly" label. The negative margin-top keeps
+     this tab no taller than the others, so the bar (and its stripe) doesn't grow. */
+  margin-top: -54px;
+  margin-bottom: 11px;
   padding: 0;
   display: grid;
   place-items: center;
