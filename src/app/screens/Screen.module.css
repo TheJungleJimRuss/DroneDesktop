@@ -44,6 +44,21 @@
   stroke-linejoin: round;
 }
 
+/* centred under the Day / Night button, inside the header's right gutter */
+.zulu {
+  position: absolute;
+  right: 10px;
+  top: calc(14px + var(--tap) + env(safe-area-inset-top));
+  width: var(--tap);
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: var(--color-secondary);
+}
+
 .kicker {
   margin-top: 4px;
   font-size: 17px;

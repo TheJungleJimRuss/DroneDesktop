@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useContext } from 'preact/hooks';
 import { ThemeContext } from '../theme';
+import { formatZulu, useMinuteClock } from '../zulu';
 import styles from './Screen.module.css';
 
 /** The shared top of every tab: a Fraunces title, a short line under it, and the Day / Night button. */
@@ -11,9 +12,21 @@ export function Screen({ title, kicker, children }: { title: string; kicker: str
         <h1>{title}</h1>
         <p class={styles.kicker}>{kicker}</p>
         <ThemeToggle />
+        <ZuluClock />
       </header>
       <div class={styles.body}>{children}</div>
     </main>
+  );
+}
+
+/** UTC time under the Day / Night button, flipping on the minute. */
+function ZuluClock() {
+  const time = useMinuteClock();
+  const zulu = formatZulu(time);
+  return (
+    <time class={styles.zulu} dateTime={time.toISOString()} aria-label={`Zulu time ${zulu.slice(0, -1)}`}>
+      {zulu}
+    </time>
   );
 }
 
