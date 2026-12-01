@@ -97,10 +97,18 @@ function Running({ flight, onStop, attempt }: { flight: FlightView; onStop(): vo
   const seconds = useElapsed(flight.startedAt);
   return (
     <section aria-label="Running flight" class={styles.start}>
-      <Arch label="Flying">{formatTimer(seconds)}</Arch>
-      <p class={styles.what}>
-        Pack {flight.pack.number} · {flight.aircraft.name} · started {clockTime(flight.startedAt)}
-      </p>
+      <Arch label={`Flying · started ${clockTime(flight.startedAt)}`}>{formatTimer(seconds)}</Arch>
+      {/* the same chip row as Ready, so Stop lands exactly where Start was */}
+      <div class={styles.chips}>
+        <div class={styles.chip}>
+          <span class={styles.chipLabel}>Aircraft</span>
+          <span class={styles.chipValue}>{flight.aircraft.name}</span>
+        </div>
+        <div class={styles.chip}>
+          <span class={styles.chipLabel}>Pack</span>
+          <span class={styles.chipValue}>Pack {flight.pack.number}</span>
+        </div>
+      </div>
       <Notes startedOn={flight.startedOn} fits={flight.fits} aircraftName={flight.aircraft.name} onFit={() => attempt(() => logbook.addPackFit(flight.pack.number, flight.aircraft.id))} />
       <button type="button" class={styles.stop} onClick={onStop}>
         Stop

@@ -48,12 +48,16 @@ test('first aircraft, add packs, session, Start, Stop, End', async ({ page }) =>
   await expect(start.getByRole('button', { name: /Aircraft\s*Nazgul/ })).toBeVisible();
   await expect(start.getByRole('button', { name: /Pack\s*Pack 1/ })).toBeVisible();
   await noOverflow(page);
+  const startBox = (await start.getByRole('button', { name: 'Start', exact: true }).boundingBox())!;
   await start.getByRole('button', { name: 'Start', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Start anyway' }).click();
 
   const running = page.getByRole('region', { name: 'Running flight' });
   await expect(running.getByRole('timer')).toBeVisible();
-  await expect(running).toContainText('Pack 1 · Nazgul');
+  await expect(running).toContainText(/Aircraft\s*Nazgul\s*Pack\s*Pack 1/);
+  // Stop takes Start's place exactly
+  const runningStop = (await running.getByRole('button', { name: 'Stop', exact: true }).boundingBox())!;
+  expect([runningStop.x, runningStop.y, runningStop.width, runningStop.height]).toEqual([startBox.x, startBox.y, startBox.width, startBox.height]);
   await noOverflow(page);
 
   // other tabs show the Wine bar with the timer and Stop
@@ -71,7 +75,7 @@ test('first aircraft, add packs, session, Start, Stop, End', async ({ page }) =>
   await page.reload();
   await expect(h1(page, 'Fly')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Running flight' }).getByRole('timer')).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Running flight' })).toContainText('Pack 1 · Nazgul');
+  await expect(page.getByRole('region', { name: 'Running flight' })).toContainText(/Aircraft\s*Nazgul\s*Pack\s*Pack 1/);
 
   // Stop: crash flag and a note; the pack goes to Used
   await page.getByRole('button', { name: 'Stop', exact: true }).click();

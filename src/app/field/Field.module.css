@@ -220,11 +220,6 @@
   overflow-wrap: anywhere;
 }
 
-.what {
-  text-align: center;
-  color: var(--color-secondary);
-}
-
 .chips {
   display: grid;
   grid-template-columns: 1fr 1fr;
