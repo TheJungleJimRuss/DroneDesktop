@@ -18,14 +18,30 @@
   font-variation-settings: var(--display-axes), 'opsz' 144;
 }
 
-.top::after {
-  content: '✦' / '';
+.themeToggle {
   position: absolute;
-  right: 22px;
-  top: calc(22px + env(safe-area-inset-top));
-  font-size: 34px;
-  line-height: 1;
-  color: var(--color-sparkle);
+  right: 10px;
+  top: calc(14px + env(safe-area-inset-top));
+  width: var(--tap);
+  height: var(--tap);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-title);
+  cursor: pointer;
+}
+
+.themeToggle svg {
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .kicker {

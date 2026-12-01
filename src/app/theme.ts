@@ -11,7 +11,7 @@ export interface ThemeRoot {
 export interface FollowedTheme {
   /** The theme now applied. */
   readonly theme: ReadonlySignal<Theme>;
-  /** Saves the Appearance choice in settings (so it is in the backup) and applies it at once. */
+  /** Saves the Day / Night choice in settings (so it is in the backup) and applies it at once. */
   choose(theme: Theme): Promise<void>;
   stop(): void;
 }
@@ -19,7 +19,7 @@ export interface FollowedTheme {
 /**
  * Applies the saved Day / Night setting to `root` and keeps it in step with the logbook, including
  * changes from another tab or a restore. The system light/dark setting is ignored on purpose:
- * Night is only ever the pilot's choice under More › Appearance (spec story 108).
+ * Night is only ever the pilot's choice, made with the sun/moon button on every screen (spec story 108).
  * Await it before the first render so a Night launch never flashes Day.
  */
 export async function followTheme(logbook: Logbook, root: ThemeRoot): Promise<FollowedTheme> {

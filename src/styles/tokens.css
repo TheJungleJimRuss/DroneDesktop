@@ -98,7 +98,7 @@
 /*
  * Ember, the night theme (spec "Visual tokens"; prototypes/night-theme, variant C): warm and dim,
  * a wine-brown base and amber ink, and the arch loses its blues. Set by `data-theme` from the
- * Appearance setting (src/app/theme.ts); the system light/dark setting is ignored on purpose.
+ * Day / Night setting (src/app/theme.ts); the system light/dark setting is ignored on purpose.
  * Colours only: type, shapes and layout stay with the Day block above.
  */
 :root[data-theme='night'] {

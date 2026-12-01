@@ -3,7 +3,6 @@ import { Checklists } from '../checklists/Checklists';
 import { AddAircraft, AddGear, EditAircraft, EditGear, type Back } from '../aircraft-gear/forms';
 import { BackupPage } from '../backup/BackupPage';
 import { hrefFor, route } from '../router';
-import { Appearance } from './Appearance';
 import { SpotPages } from './Spots';
 import { Screen } from './Screen';
 import styles from './More.module.css';
@@ -40,7 +39,6 @@ export function More() {
           </a>
         </li>
       </ul>
-      <Appearance />
     </Screen>
   );
 }

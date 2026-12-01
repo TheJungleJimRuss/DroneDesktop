@@ -27,7 +27,7 @@
 5. Zero console errors.
 
 ## Advisor agents (`.claude/agents/`, Sonnet)
-- **UX Architect**: before a new screen or flow. Ignore its forced light/dark/system toggle (the app has Day / Night under More › Appearance) and its references to `ai/memory-bank/*` and `ai/agents/*`.
+- **UX Architect**: before a new screen or flow. Ignore its forced light/dark/system toggle (the app has a Day / Night sun/moon button at the top right of every screen) and its references to `ai/memory-bank/*` and `ai/agents/*`.
 - **Frontend Developer**: a second opinion on component structure, performance and browser APIs.
 - **Accessibility Auditor**: before calling a screen done (labels, focus order, contrast, touch targets).
 
