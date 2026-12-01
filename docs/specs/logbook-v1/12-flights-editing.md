@@ -1,7 +1,7 @@
 ---
 title: Flights tab, session pages and editing
 labels: [ready-for-agent]
-status: open
+status: closed
 assignee:
 blocked_by: [05, 07, 08]
 spec: ../logbook-v1.md

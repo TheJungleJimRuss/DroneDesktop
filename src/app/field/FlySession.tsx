@@ -6,6 +6,7 @@ import { useQuery } from '../use-query';
 import { StateChip } from '../packs/StateChip';
 import { specLabel } from '../packs/labels';
 import { crashCheckLabel } from '../today/labels';
+import { FlightForm } from '../flights/FlightForm';
 import { AccidentAnswer } from './AccidentAnswer';
 import { PreflightSheet } from './PreflightSheet';
 import { Sheet } from './Sheet';
@@ -15,7 +16,7 @@ import { PapersButton, RegistrationMarks } from '../papers/StartMarks';
 import { clockTime, formatTimer, useElapsed } from './use-field';
 import styles from './Field.module.css';
 
-type Open = 'stop' | 'end' | 'checklist' | undefined;
+type Open = 'stop' | 'end' | 'checklist' | 'add' | undefined;
 
 /** Fly while a session runs: the arch, Start or Stop, this session's flights, and End. */
 export function FlySession({ session, flight, flights }: { session: SessionView } & Pick<FieldState, 'flight' | 'flights'>) {
@@ -53,11 +54,17 @@ export function FlySession({ session, flight, flights }: { session: SessionView 
         {problem}
       </p>
       <FlightList flights={flights} />
+      <button type="button" class={`${styles.secondary} ${styles.addFlight}`} onClick={() => setOpen('add')}>
+        Add a flight
+      </button>
       <SessionWeather session={session} />
       <button type="button" class={styles.endButton} onClick={() => setOpen('end')}>
         End session
       </button>
       {open === 'checklist' && <PreflightSheet sessionId={session.id} onStart={gatedStart} onClose={closeChecklist} />}
+      {open === 'add' && (
+        <FlightForm form={{ kind: 'add', sessionId: session.id, mode: session.mode, day: session.startedAt }} onClose={() => setOpen(undefined)} />
+      )}
       {open === 'stop' && flight && <StopSheet flight={flight} onClose={() => setOpen(undefined)} />}
       {open === 'end' && flight && <StopSheet flight={flight} ending onClose={() => setOpen(undefined)} />}
       {open === 'end' && !flight && (

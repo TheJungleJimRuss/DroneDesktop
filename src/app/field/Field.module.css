@@ -737,3 +737,7 @@
   display: grid;
   gap: 8px;
 }
+
+.addFlight {
+  margin-top: 12px;
+}
