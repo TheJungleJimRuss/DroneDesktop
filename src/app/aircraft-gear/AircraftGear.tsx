@@ -4,6 +4,7 @@ import type { Aircraft, Gear } from '../../logbook';
 import { hrefFor } from '../router';
 import { Screen } from '../screens/Screen';
 import { useQuery } from '../use-query';
+import { crashCheckLabel } from '../today/labels';
 import { CATEGORY_GROUP_LABELS, CATEGORY_LABELS, KIND_GROUP_LABELS, KIND_LABELS } from './labels';
 import styles from './AircraftGear.module.css';
 
@@ -90,6 +91,7 @@ function Row({ href, item, tag }: { href: string; item: Aircraft | Gear; tag?: s
       <a class={styles.row} href={href}>
         <span class={styles.name}>{item.name}</span>
         {tag && <span class={styles.tag}>{tag}</span>}
+        {'crashChecks' in item && item.crashChecks > 0 && !item.retired && <span class={styles.crash}>{crashCheckLabel(item.crashChecks)}</span>}
         {item.note && <span class={styles.note}>{item.note}</span>}
       </a>
     </li>

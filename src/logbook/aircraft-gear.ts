@@ -1,4 +1,5 @@
 import type { AircraftKind, AircraftRow, GearCategory, GearRow, LogbookDb } from './db';
+import { crashCheckCounts } from './crashes';
 import type { Clock } from './index';
 
 export type { AircraftKind, GearCategory } from './db';
@@ -8,6 +9,8 @@ export { GEAR_CATEGORIES };
 /** An aircraft as screens see it; `deletable` is false once it has flights or maintenance entries. */
 export interface Aircraft extends AircraftRow {
   deletable: boolean;
+  /** Crashes since the aircraft was last checked; above 0 is a crash check. */
+  crashChecks: number;
 }
 
 export interface Gear extends GearRow {
@@ -36,7 +39,11 @@ export interface NewGear {
 }
 
 export function aircraftGearCommands(db: LogbookDb, clock: Clock) {
-  const withUsage = async (row: AircraftRow): Promise<Aircraft> => ({ ...row, deletable: await aircraftUnused(db, row.id) });
+  const withUsage = async (row: AircraftRow): Promise<Aircraft> => ({
+    ...row,
+    deletable: await aircraftUnused(db, row.id),
+    crashChecks: (await crashCheckCounts(db)).aircraft.get(row.id) ?? 0,
+  });
   const gearWithUsage = async (row: GearRow): Promise<Gear> => ({ ...row, deletable: await gearUnused(db, row.id) });
 
   return {
@@ -106,6 +113,7 @@ export function aircraftGearCommands(db: LogbookDb, clock: Clock) {
 
     async aircraftGearList(): Promise<AircraftGearList> {
       return db.transaction('r', [db.aircraft, db.gear, db.flights, db.maintenance], async () => {
+        const crashes = (await crashCheckCounts(db)).aircraft;
         const [aircraftRows, gearRows, flown, maintainedAircraft, maintainedGear] = await Promise.all([
           db.aircraft.toArray(),
           db.gear.toArray(),
@@ -115,7 +123,7 @@ export function aircraftGearCommands(db: LogbookDb, clock: Clock) {
         ]);
         const usedAircraft = new Set([...flown, ...maintainedAircraft]);
         const usedGear = new Set(maintainedGear);
-        const aircraft = byName(aircraftRows).map((row) => ({ ...row, deletable: !usedAircraft.has(row.id) }));
+        const aircraft = byName(aircraftRows).map((row) => ({ ...row, deletable: !usedAircraft.has(row.id), crashChecks: crashes.get(row.id) ?? 0 }));
         const gear = byName(gearRows).map((row) => ({ ...row, deletable: !usedGear.has(row.id) }));
         const active = <T extends { retired: boolean }>(items: T[]) => items.filter((item) => !item.retired);
         return {

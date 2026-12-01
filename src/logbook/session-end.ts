@@ -42,6 +42,10 @@ export interface SessionSummary {
   packs: (SummaryLine & { number: number })[];
   aircraft: (SummaryLine & { id: number })[];
   crashes: number;
+  /** The session's flight mode; Part 107 crashes show the reporting answer. */
+  mode: SessionRow['mode'];
+  /** Each crashed flight with its reporting answer (Part 107 only), so the answer can be fixed. */
+  crashFlights: { flightId: number; aircraft: string; pack: number; accident?: boolean; reportedOn?: string }[];
   notes: SummaryNote[];
   stopMissed: { flightId: number; aircraft: string; pack: number; startedAt: string }[];
 }
@@ -87,6 +91,17 @@ export function sessionEndCommands(db: LogbookDb, clock: Clock) {
       packs: [...packs.values()].sort((a, b) => a.number - b.number),
       aircraft: [...craft.values()].sort((a, b) => b.seconds - a.seconds || a.name.localeCompare(b.name)),
       crashes: flights.filter((f) => f.crash).length,
+      mode: session.mode,
+      crashFlights: flights
+        .filter((f) => f.crash)
+        .sort(order)
+        .map((f) => ({
+          flightId: f.id,
+          aircraft: name(f),
+          pack: f.packId,
+          ...(f.accident !== undefined && { accident: f.accident }),
+          ...(f.reportedOn !== undefined && { reportedOn: f.reportedOn }),
+        })),
       notes: flights
         .filter((f) => f.note !== '')
         .sort(order)

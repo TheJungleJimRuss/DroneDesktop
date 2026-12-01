@@ -4,6 +4,7 @@ import { useLogbook } from '../logbook-context';
 import { returnTo } from '../router';
 import { Screen } from '../screens/Screen';
 import { useQuery } from '../use-query';
+import { crashCheckLabel } from '../today/labels';
 import { FitsPicker } from './FitsPicker';
 import { ageLabel, cyclesLabel, specLabel, STATE_LABELS } from './labels';
 import { StateChip } from './StateChip';
@@ -36,6 +37,21 @@ function Loaded({ pack, aircraft }: { pack: Pack; aircraft: Parameters<typeof Fi
           {cyclesLabel(pack.cycles)} · {ageLabel(pack.ageDays)}
         </span>
       </div>
+
+      {!retired && pack.crashChecks > 0 && (
+        <section class={styles.group} aria-labelledby="crash-check">
+          <h2 id="crash-check" class={styles.heading}>
+            Crash check
+          </h2>
+          <p class={styles.crash}>{crashCheckLabel(pack.crashChecks)}</p>
+          <p class={styles.hint}>This pack was in a crash. Look it over, then clear the check, or retire it below.</p>
+          <div class={styles.actions}>
+            <button type="button" class={styles.secondary} onClick={() => attempt(() => logbook.clearPackCrashCheck(pack.number))}>
+              Looks fine
+            </button>
+          </div>
+        </section>
+      )}
 
       {!retired && (
         <section class={styles.group} aria-label="Charge state">

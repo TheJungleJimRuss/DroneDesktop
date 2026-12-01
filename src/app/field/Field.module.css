@@ -679,3 +679,43 @@
   color: var(--color-ink);
   font-weight: 700;
 }
+
+/* ---- Part 107 crash question (ticket 08) ---- */
+
+.answerRow {
+  display: flex;
+  gap: 12px;
+}
+
+.answer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--tap);
+  padding: 0 18px;
+  font-weight: 700;
+  background: var(--color-raised);
+  border: var(--border) solid var(--color-outline);
+  border-radius: var(--radius-pill);
+}
+
+.answer input {
+  width: 24px;
+  height: 24px;
+  accent-color: var(--color-title);
+}
+
+.accidentLine {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  font-size: 16px;
+  color: var(--color-secondary);
+}
+
+.crashMarks {
+  display: grid;
+  gap: 8px;
+}

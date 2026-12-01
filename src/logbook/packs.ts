@@ -1,4 +1,5 @@
 import { CHARGE_STATES, type ChargeState, type LogbookDb, type PackRow } from './db';
+import { crashCheckCounts } from './crashes';
 import type { Clock } from './index';
 
 export { CHARGE_STATES };
@@ -12,6 +13,8 @@ export interface Pack extends PackRow {
   nextState?: ChargeState;
   /** False once the pack has flights. */
   deletable: boolean;
+  /** Crashes since the pack was last looked at; above 0 is a crash check. */
+  crashChecks: number;
 }
 
 /** The Packs tab: active packs by state, each ordered by number; Retired apart. */
@@ -62,11 +65,12 @@ export class PackInUseError extends Error {
 }
 
 export function packCommands(db: LogbookDb, clock: Clock) {
-  const view = (row: PackRow, flown: ReadonlySet<number>): Pack => ({
+  const view = (row: PackRow, flown: ReadonlySet<number>, crashes: ReadonlyMap<number, number>): Pack => ({
     ...row,
     ageDays: Math.max(0, Math.floor((clock.now().getTime() - new Date(row.addedAt).getTime()) / DAY_MS)),
     nextState: NEXT[row.chargeState],
     deletable: !flown.has(row.number),
+    crashChecks: crashes.get(row.number) ?? 0,
   });
   const flownPacks = async (): Promise<Set<number>> =>
     new Set((await db.flights.orderBy('packId').uniqueKeys()).filter((key): key is number => typeof key === 'number'));
@@ -94,8 +98,8 @@ export function packCommands(db: LogbookDb, clock: Clock) {
 
   async function packList(): Promise<PackList> {
     return db.transaction('r', db.packs, db.flights, async () => {
-      const [rows, flown] = await Promise.all([db.packs.toArray(), flownPacks()]);
-      const packs = rows.map((row) => view(row, flown)).sort(byNumber);
+      const [rows, flown, crashes] = await Promise.all([db.packs.toArray(), flownPacks(), crashCheckCounts(db)]);
+      const packs = rows.map((row) => view(row, flown, crashes.packs)).sort(byNumber);
       const inState = (state: ChargeState) => packs.filter((p) => p.chargeState === state);
       return {
         charged: inState('charged'),
@@ -195,7 +199,7 @@ export function packCommands(db: LogbookDb, clock: Clock) {
     async pack(number: number): Promise<Pack | undefined> {
       return db.transaction('r', db.packs, db.flights, async () => {
         const row = await db.packs.get(number);
-        return row && view(row, await flownPacks());
+        return row && view(row, await flownPacks(), (await crashCheckCounts(db)).packs);
       });
     },
 

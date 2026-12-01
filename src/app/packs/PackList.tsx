@@ -4,6 +4,7 @@ import { useLogbook } from '../logbook-context';
 import { hrefFor } from '../router';
 import { Screen } from '../screens/Screen';
 import { useQuery } from '../use-query';
+import { crashCheckLabel } from '../today/labels';
 import { ageLabel, cyclesLabel, specLabel, STATE_LABELS } from './labels';
 import { StateChip } from './StateChip';
 import styles from './Packs.module.css';
@@ -65,6 +66,7 @@ function PackCard({ pack }: { pack: Pack }) {
         <span class={styles.facts}>
           {cyclesLabel(pack.cycles)} · {ageLabel(pack.ageDays)}
         </span>
+        {pack.crashChecks > 0 && pack.chargeState !== 'retired' && <span class={styles.crash}>{crashCheckLabel(pack.crashChecks)}</span>}
       </a>
       {next ? (
         <StateChip
