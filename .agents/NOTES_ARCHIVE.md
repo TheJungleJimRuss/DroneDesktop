@@ -1,6 +1,16 @@
 # DroneDesktop — notes archive
 History moved out of PROJECT_NOTES.md. Newest first. Read only when past context is needed.
 
+## 2026-12-01 — v1 complete: tickets 09–13, 15–17 on main, deployed
+Batch run one Sonnet subagent per ticket, committed on main, deployed once at the end. 09 → schema v7 (`packNotes`, packs `stateSince`/`cycleHintAt`); 10–17 no schema change. `npm run check` 401 tests, `npm run test:e2e` 47 (6 new wide tests). Merge/integration notes:
+- 12 delete-flight left 10's repair entries dangling: `unlinkRepairs` in `flights.ts`.
+- 15 export: Registration column added after Checklist (user choice); formula guard kept.
+- 12: split sessions get fractional ids (e.g. 1.5) to stay in order.
+- 09: packs from before v7 count 3/7-day reminders from `addedAt`, so may show reminders at once.
+- 16 decisions (not specced): done rows disappear rather than show a tick; Fly, Today and session page show the same combined list; on Fly the list sits below the summary's Done; tapping a pack chip flips it ("Charge 2, store 1"); no migration, so existing ended sessions with Used packs / unbacked flights show once after deploy (one Done for now clears it); splitting a put-away session reappears in Put away.
+- 17 decisions (not specced): "Drone Log" brand text in the top bar; More panels are link cards; Today's Fly panel embeds the full console (band and panel both show the timer); Ready to fly = needs attention + Charged/Used chips; Packs board always shows Retired; Flights table row opens the session below and scrolls to it, Mode column from 1100 px; tablet Fly and non-board pages are a centred 760 px column; update banner bottom right on wide screens. Flights table date link is 37 px wide but the whole row is the tap target.
+- Screenshots of 17 at 768/1440: `.agents/screenshots/ticket-17/` (not committed).
+
 ## 2026-11-30 — MVP built: tickets 01–08, 14, 18 merged on main
 Built ticket by ticket in worktree sessions/subagents (Sonnet), each merged with `--no-ff` into main. Final state: schema v6 (05 none, 06 → v5 checklists, 07 → v6 weatherChecks, 08 none: optional flight fields); `npm run check` 243 tests, `npm run test:e2e` 27, both green. Definition of done: installability, offline, 375 px and backup→restore are covered by Playwright; a browser pass at 375/768/1440 found no overflow, tap targets at least 44 px (checkbox tap targets are their 48 px labels) and no console errors. Merge notes:
 - 14 ↔ 05: Stop missed flights don't count as running for restore.
