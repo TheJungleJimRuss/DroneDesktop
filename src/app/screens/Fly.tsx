@@ -21,7 +21,7 @@ function FlyHome() {
 
   if (field.session) {
     return (
-      <Screen title="Fly" kicker={`${field.session.spot.name} · Recreational`}>
+      <Screen title="Fly" kicker={`${field.session.spot.name} · ${field.session.mode === 'part107' ? 'Part 107' : 'Recreational'}`}>
         <FlySession session={field.session} flight={field.flight} flights={field.flights} />
       </Screen>
     );

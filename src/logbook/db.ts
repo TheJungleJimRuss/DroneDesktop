@@ -54,7 +54,7 @@ export interface FlightRow {
   startedOn: ChargeState;
 }
 
-export const FLIGHT_MODES = ['recreational'] as const;
+export const FLIGHT_MODES = ['recreational', 'part107'] as const;
 export type FlightMode = (typeof FLIGHT_MODES)[number];
 export type SessionEndReason = 'end' | 'another-spot';
 
@@ -64,6 +64,10 @@ export interface SpotRow {
   name: string;
   lat?: number;
   lon?: number;
+  /** Version 6: an optional METAR station code, e.g. KAUS; with one, setup links to aviationweather.gov. */
+  metar?: string;
+  /** Version 6: the spot lies in an FAA-recognized identification area. */
+  fria?: boolean;
   addedAt: string;
 }
 
@@ -75,6 +79,30 @@ export interface SessionRow {
   startedAt: string;
   endedAt?: string;
   endReason?: SessionEndReason;
+  /** Version 6, Part 107 only: airspace / LAANC authorization, as the pilot words it. */
+  authorization?: string;
+  /** Version 6, Part 107 only: the purpose or client. */
+  purpose?: string;
+}
+
+export const WIND_BANDS = ['calm', 'light', 'moderate', 'strong'] as const;
+export const VISIBILITIES = ['3sm-or-more', 'under-3sm'] as const;
+export const CLOUDS = ['clear', 'scattered', 'overcast', 'low-ceiling'] as const;
+export const TEMPERATURES = ['cold', 'mild', 'hot'] as const;
+export const PRECIPITATIONS = ['none', 'drizzle', 'rain', 'snow'] as const;
+
+/** Version 6: one timed set of weather picks for a session. Every pick is optional; at least one is set. */
+export interface WeatherCheckRow {
+  id: number;
+  sessionId: number;
+  /** ISO time the check was taken. */
+  at: string;
+  wind?: (typeof WIND_BANDS)[number];
+  gusty?: boolean;
+  visibility?: (typeof VISIBILITIES)[number];
+  clouds?: (typeof CLOUDS)[number];
+  temperature?: (typeof TEMPERATURES)[number];
+  precipitation?: (typeof PRECIPITATIONS)[number];
 }
 
 export const CHARGE_STATES = ['charged', 'used', 'storage', 'retired'] as const;
@@ -115,6 +143,7 @@ export class LogbookDb extends Dexie {
   maintenance!: EntityTable<MaintenanceRow, 'id'>;
   spots!: EntityTable<SpotRow, 'id'>;
   sessions!: EntityTable<SessionRow, 'id'>;
+  weatherChecks!: EntityTable<WeatherCheckRow, 'id'>;
   packs!: EntityTable<PackRow, 'number'>;
   counters!: EntityTable<CounterRow, 'name'>;
 
@@ -139,6 +168,11 @@ export class LogbookDb extends Dexie {
       spots: '++id',
       sessions: '++id, spotId',
       flights: '++id, aircraftId, packId, sessionId',
+    });
+    // Ticket 07 (5 and 7 belong to other tickets). New optional fields on spots and sessions need no index
+    // or migration; weather checks are a new table, indexed by session.
+    this.version(6).stores({
+      weatherChecks: '++id, sessionId',
     });
   }
 }

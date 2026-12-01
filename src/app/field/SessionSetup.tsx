@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'preact/hooks';
 import { useLogbook } from '../logbook-context';
 import { useQuery } from '../use-query';
+import type { FlightMode, WeatherPicks } from '../../logbook';
 import { getPosition, locationAllowed } from './use-field';
+import { WeatherPicker, hasPicks, localHHMM, atLocalTime } from './weather';
 import styles from './Field.module.css';
 
 /**
  * Pick a saved spot (the nearest is marked when location is allowed) or save a new one: that starts a
- * Recreational session. No other fields.
+ * session. Recreational (the default) has no other fields and an optional, collapsed weather check; Part 107
+ * adds airspace authorization, purpose or client, and a skippable weather check.
  */
 export function SessionSetup() {
   const logbook = useLogbook();
@@ -14,6 +17,11 @@ export function SessionSetup() {
   const [nearest, setNearest] = useState<number | undefined>();
   const [looked, setLooked] = useState<'idle' | 'looking' | 'none'>('idle');
   const [problem, setProblem] = useState('');
+  const [mode, setMode] = useState<FlightMode>('recreational');
+  const [authorization, setAuthorization] = useState('');
+  const [purpose, setPurpose] = useState('');
+  const [picks, setPicks] = useState<WeatherPicks>({});
+  const [time, setTime] = useState(() => localHHMM(logbook.clock.now()));
   const attempt = (action: () => Promise<unknown>) => {
     setProblem('');
     action().catch((error: unknown) => setProblem(error instanceof Error ? error.message : String(error)));
@@ -38,12 +46,63 @@ export function SessionSetup() {
 
   if (spots === undefined) return null;
   const canLocate = spots.some((s) => s.lat !== undefined);
-  const start = (spotId: number) => attempt(() => logbook.startSession({ spotId }));
+  const start = (spotId: number) =>
+    attempt(() =>
+      logbook.startSession({
+        spotId,
+        mode,
+        authorization,
+        purpose,
+        ...(hasPicks(picks) && { weather: picks }),
+        ...(hasPicks(picks) && { weatherAt: atLocalTime(logbook.clock.now(), time) }),
+      }),
+    );
 
   return (
     <section class={styles.setup} aria-label="Session setup">
       <h2 class={styles.heading}>Where are you flying?</h2>
-      <p class={styles.hint}>Recreational session</p>
+      <fieldset class={styles.modeChoice}>
+        <legend class={styles.label}>Flying as</legend>
+        <div class={styles.modePills}>
+          <label class={styles.modePill}>
+            <input type="radio" name="mode" checked={mode === 'recreational'} onChange={() => setMode('recreational')} />
+            <span>Recreational</span>
+          </label>
+          <label class={styles.modePill}>
+            <input type="radio" name="mode" checked={mode === 'part107'} onChange={() => setMode('part107')} />
+            <span>Part 107</span>
+          </label>
+        </div>
+      </fieldset>
+      {mode === 'recreational' && <p class={styles.hint}>Recreational session</p>}
+      {mode === 'part107' && (
+        <div class={styles.details}>
+          <label class={styles.field}>
+            <span class={styles.label}>
+              Airspace / LAANC authorization <span class={styles.optional}>(optional)</span>
+            </span>
+            <input class={styles.input} value={authorization} autocomplete="off" onInput={(e) => setAuthorization(e.currentTarget.value)} />
+          </label>
+          <label class={styles.field}>
+            <span class={styles.label}>
+              Purpose or client <span class={styles.optional}>(optional)</span>
+            </span>
+            <input class={styles.input} value={purpose} autocomplete="off" onInput={(e) => setPurpose(e.currentTarget.value)} />
+          </label>
+        </div>
+      )}
+      {mode === 'part107' ? (
+        <fieldset class={styles.weatherBox}>
+          <legend class={styles.label}>Weather check</legend>
+          <p class={styles.hint}>Skip it if you like; you can add it from Fly.</p>
+          <WeatherPicker picks={picks} onChange={setPicks} time={time} onTime={setTime} />
+        </fieldset>
+      ) : (
+        <details class={styles.weatherBox}>
+          <summary class={styles.summary}>Weather (optional)</summary>
+          <WeatherPicker picks={picks} onChange={setPicks} time={time} onTime={setTime} />
+        </details>
+      )}
       {spots.length > 0 && (
         <ul class={styles.spotList}>
           {[...spots].sort((a, b) => Number(b.id === nearest) - Number(a.id === nearest)).map((spot) => (
@@ -52,6 +111,11 @@ export function SessionSetup() {
                 <span>{spot.name}</span>
                 {spot.id === nearest && <span class={styles.nearest}>Nearest</span>}
               </button>
+              {spot.metar && (
+                <a class={styles.metarLink} href={`https://aviationweather.gov/data/metar/?ids=${encodeURIComponent(spot.metar)}`} target="_blank" rel="noopener">
+                  METAR for {spot.metar} on aviationweather.gov
+                </a>
+              )}
             </li>
           ))}
         </ul>
