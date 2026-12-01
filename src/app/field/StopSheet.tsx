@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import type { FlightView } from '../../logbook';
 import { useLogbook } from '../logbook-context';
-import { Sheet } from './Sheet';
+import { Sheet, SheetCloseButton } from './Sheet';
 import styles from './Field.module.css';
 
 /** "09:07" for a time input, in the pilot's local time. */
@@ -84,9 +84,7 @@ export function StopSheet({ flight, ending, onClose }: { flight: FlightView; end
           <button type="submit" class={styles.stopButton}>
             {ending ? 'Stop and end' : 'Stop'}
           </button>
-          <button type="button" class={styles.secondary} onClick={onClose}>
-            Cancel
-          </button>
+          <SheetCloseButton class={styles.secondary}>Cancel</SheetCloseButton>
         </div>
         <p class={styles.problem} role="alert">
           {problem}

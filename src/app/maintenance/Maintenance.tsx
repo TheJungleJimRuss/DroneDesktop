@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { localDate, MAINTENANCE_KINDS, type MaintenanceEntry, type MaintenanceKind, type MaintenanceTarget, type TimelineItem } from '../../logbook';
-import { Sheet } from '../field/Sheet';
+import { Sheet, SheetCloseButton } from '../field/Sheet';
 import { useLogbook } from '../logbook-context';
 import { shortDate } from '../today/labels';
 import { useQuery } from '../use-query';
@@ -192,9 +192,7 @@ function EntrySheet({ target, editing, onClose }: { target: MaintenanceTarget; e
           <button type="submit" class={styles.primary}>
             Save
           </button>
-          <button type="button" class={styles.secondary} onClick={onClose}>
-            Cancel
-          </button>
+          <SheetCloseButton class={styles.secondary}>Cancel</SheetCloseButton>
           {entry && !confirming && (
             <button type="button" class={styles.warn} onClick={() => setConfirming(true)}>
               Delete entry

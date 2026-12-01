@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import type { SessionView, WeatherPicks } from '../../logbook';
 import { useLogbook } from '../logbook-context';
-import { Sheet } from './Sheet';
+import { Sheet, SheetCloseButton } from './Sheet';
 import { WeatherList, WeatherPicker, atLocalTime, hasPicks, localHHMM } from './weather';
 import styles from './Field.module.css';
 
@@ -56,9 +56,7 @@ export function SessionWeather({ session }: { session: SessionView }) {
             <button type="button" class={styles.primary} disabled={!hasPicks(picks) || !time} onClick={save}>
               Save weather
             </button>
-            <button type="button" class={styles.secondary} onClick={() => setOpen(false)}>
-              Cancel
-            </button>
+            <SheetCloseButton class={styles.secondary}>Cancel</SheetCloseButton>
           </div>
         </Sheet>
       )}

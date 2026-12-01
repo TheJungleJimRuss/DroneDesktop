@@ -91,6 +91,13 @@
   color: var(--button-primary-fg);
 }
 
+/* hover tint, pointer devices only (motion-polish §3) */
+@media (hover: hover) {
+  .addButton:not(:disabled):hover {
+    background-color: var(--button-primary-hover-bg);
+  }
+}
+
 .reset {
   margin-top: 12px;
   background: var(--color-raised);

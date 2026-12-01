@@ -4,6 +4,8 @@ import { registerSW } from 'virtual:pwa-register'; // vite-plugin-pwa wraps work
 import './styles/fonts.css';
 import './styles/tokens.css';
 import './styles/base.css';
+import './styles/dialogs.css';
+import './styles/transitions.css';
 import { App } from './app/App';
 import { Screen } from './app/screens/Screen';
 import { LogbookContext } from './app/logbook-context';
@@ -14,6 +16,9 @@ import { version } from '../package.json';
 import { openLogbook, systemClock } from './logbook';
 
 const root = document.querySelector('#app')!;
+
+// iOS Safari applies :active (the press feedback in base.css) only once the page listens for touches.
+document.addEventListener('touchstart', () => {}, { passive: true });
 
 // Prompt-style update: the new worker waits until the user taps Reload on the banner.
 // Registered first, so a fixed version can still arrive if the logbook fails to open.

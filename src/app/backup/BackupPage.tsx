@@ -1,6 +1,6 @@
 import { useRef, useState } from 'preact/hooks';
 import { BackupError, type BackupFile, type RestorePreview, type StorageStatus } from '../../logbook';
-import { Sheet } from '../field/Sheet';
+import { Sheet, SheetCloseButton } from '../field/Sheet';
 import { useLogbook } from '../logbook-context';
 import { BackToMore } from '../screens/BackLink';
 import { Screen } from '../screens/Screen';
@@ -169,9 +169,9 @@ function RestoreSheet({
         <button type="button" class={styles.primary} disabled={busy} onClick={() => void run(onReplace)}>
           Replace everything
         </button>
-        <button type="button" class={styles.secondary} disabled={busy} onClick={onClose}>
+        <SheetCloseButton class={styles.secondary} disabled={busy}>
           Cancel
-        </button>
+        </SheetCloseButton>
       </div>
       {problem && (
         <p class={styles.warn} role="alert">

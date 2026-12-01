@@ -17,3 +17,10 @@
   font-weight: 700;
   text-decoration: none;
 }
+
+/* hover tint, pointer devices only (motion-polish §3) */
+@media (hover: hover) {
+  .firstAircraft:hover {
+    background-color: var(--button-primary-hover-bg);
+  }
+}

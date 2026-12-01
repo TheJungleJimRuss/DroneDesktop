@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import type { ChargeState, FlightEdit, FlightMode, FlightView } from '../../logbook';
-import { Sheet } from '../field/Sheet';
+import { Sheet, SheetCloseButton } from '../field/Sheet';
 import { atLocalTime, localHHMM } from '../field/weather';
 import { useLogbook } from '../logbook-context';
 import { STATE_LABELS } from '../packs/labels';
@@ -194,9 +194,7 @@ export function FlightForm({ form, onClose }: { form: FlightFormKind; onClose():
           <button type="submit" class={field.primary}>
             Save
           </button>
-          <button type="button" class={field.secondary} onClick={onClose}>
-            Cancel
-          </button>
+          <SheetCloseButton class={field.secondary}>Cancel</SheetCloseButton>
         </div>
       </form>
     </Sheet>

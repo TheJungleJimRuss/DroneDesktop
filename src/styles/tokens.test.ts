@@ -17,9 +17,20 @@ function theme(name: 'day' | 'night'): Map<string, string> {
   if (name === 'night') for (const [key, value] of declarations(":root[data-theme='night']")) raw.set(key, value);
   const resolve = (value: string): string => {
     const ref = /^var\((--[\w-]+)\)$/.exec(value);
-    return ref ? resolve(raw.get(ref[1]) ?? '') : value;
+    if (ref) return resolve(raw.get(ref[1]) ?? '');
+    // the hover tints: color-mix(in srgb, A p%, B), which mixes the gamma-encoded channels
+    const mix = /^color-mix\(in srgb,\s*(.+?)\s+(\d+(?:\.\d+)?)%,\s*(.+)\)$/.exec(value);
+    return mix ? mixSrgb(resolve(mix[1]), resolve(mix[3]), Number(mix[2]) / 100) : value;
   };
   return new Map([...raw].map(([key, value]) => [key, resolve(value)]));
+}
+
+function mixSrgb(a: string, b: string, weightOfA: number): string {
+  const channel = (hex: string, i: number) => parseInt(hex.slice(i, i + 2), 16);
+  return `#${[1, 3, 5]
+    .map((i) => Math.round(channel(a, i) * weightOfA + channel(b, i) * (1 - weightOfA)))
+    .map((c) => c.toString(16).padStart(2, '0'))
+    .join('')}`;
 }
 
 function luminance(hex: string): number {
@@ -69,6 +80,13 @@ const PAIRINGS: [string, string, number][] = [
   ['--running-button-bg', '--running-bg', 3],
   // Stats and the flight filter
   ['--color-title', '--color-raised', 3], // chart bars on their raised panel
+  // hover tints (motion-polish §3): a primary button and a raised row under the pointer
+  ['--button-primary-fg', '--button-primary-hover-bg', 4.5],
+  ['--color-ink', '--row-hover-bg', 4.5],
+  ['--color-secondary', '--row-hover-bg', 4.5],
+  ['--color-title', '--row-hover-bg', 4.5],
+  ['--color-warn', '--row-hover-bg', 4.5],
+  ['--state-retired-fg', '--row-hover-bg', 4.5], // a Retired pack's card
 ];
 
 describe('Day tokens', () => {
@@ -86,6 +104,34 @@ describe('Day tokens', () => {
 
   it.each(PAIRINGS)('%s on %s reaches %d:1', (fg, bg, minimum) => {
     expect(contrast(day.get(fg)!, day.get(bg)!)).toBeGreaterThanOrEqual(minimum);
+  });
+
+  it('mixes the hover tints from the theme colours', () => {
+    expect(day.get('--button-primary-hover-bg')).toMatch(/^#[0-9a-f]{6}$/);
+    expect(day.get('--button-primary-hover-bg')).not.toBe(day.get('--button-primary-bg'));
+    expect(day.get('--row-hover-bg')).not.toBe(day.get('--color-raised'));
+  });
+});
+
+describe('Motion tokens', () => {
+  const root = declarations(':root');
+
+  it('holds the spec durations and easings', () => {
+    expect(root.get('--dur-press')).toBe('100ms');
+    expect(root.get('--dur-quick')).toBe('160ms');
+    expect(root.get('--dur-move')).toBe('240ms');
+    expect(root.get('--ease-out')).toBe('cubic-bezier(0.2, 0.8, 0.2, 1)');
+    expect(root.get('--ease-in')).toBe('cubic-bezier(0.4, 0, 1, 1)');
+  });
+
+  it('keeps every duration at or under 260ms (nothing waits on motion)', () => {
+    const durations = [...root].filter(([name]) => name.startsWith('--dur-'));
+    expect(durations.length).toBeGreaterThan(0);
+    for (const [name, value] of durations) {
+      const ms = /^(\d+(?:\.\d+)?)(ms|s)$/.exec(value);
+      expect(ms, `${name}: ${value}`).not.toBeNull();
+      expect(Number(ms![1]) * (ms![2] === 's' ? 1000 : 1), name).toBeLessThanOrEqual(260);
+    }
   });
 });
 

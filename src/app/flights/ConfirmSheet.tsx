@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { Sheet } from '../field/Sheet';
+import { Sheet, SheetCloseButton } from '../field/Sheet';
 import field from '../field/Field.module.css';
 import { errorText } from './format';
 
@@ -38,9 +38,7 @@ export function ConfirmSheet({
         <button type="button" class={field.stopButton} onClick={run}>
           {confirm}
         </button>
-        <button type="button" class={field.secondary} onClick={onClose}>
-          {keep}
-        </button>
+        <SheetCloseButton class={field.secondary}>{keep}</SheetCloseButton>
       </div>
     </Sheet>
   );

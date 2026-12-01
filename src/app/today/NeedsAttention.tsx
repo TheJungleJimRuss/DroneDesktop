@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { localDate, type AccidentItem, type AttentionItem, type ExpiryItem } from '../../logbook';
-import { Sheet } from '../field/Sheet';
+import { Sheet, SheetCloseButton } from '../field/Sheet';
 import { useLogbook } from '../logbook-context';
 import { hrefFor } from '../router';
 import { useQuery } from '../use-query';
@@ -119,9 +119,7 @@ function ReportedSheet({ item, onClose }: { item: AccidentItem; onClose(): void 
           <button type="submit" class={`${styles.button} ${styles.primary}`}>
             Save
           </button>
-          <button type="button" class={styles.button} onClick={onClose}>
-            Cancel
-          </button>
+          <SheetCloseButton class={styles.button}>Cancel</SheetCloseButton>
         </div>
         <p class={styles.problem} role="alert">
           {problem}

@@ -11,6 +11,8 @@
   padding-bottom: env(safe-area-inset-bottom);
   background: var(--color-bg);
   box-shadow: 0 -10px 0 -4px var(--color-bg);
+  /* stays still while the screen changes (transitions.css) */
+  view-transition-name: tabbar;
 }
 
 /* the banded stripe along the top of the bar */
@@ -42,13 +44,29 @@
   color: var(--tab-active-fg);
 }
 
+/* hover tint, pointer devices only (motion-polish §3): another tab takes the current tab's colour */
+@media (hover: hover) {
+  .tab:not(.fly, [aria-current='page']):hover {
+    color: var(--tab-active-fg);
+  }
+}
+
 .icon {
+  /* the pill sits behind the icon, inside it */
+  position: relative;
+  isolation: isolate;
   padding: 3px 12px;
   border-radius: var(--radius-pill);
 }
 
-.tab[aria-current='page'] .icon {
+/* the active tab's highlight (TabBar renders it only on the current tab); slides between tabs (transitions.css) */
+.pill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--radius-pill);
   background: var(--tab-active-bg);
+  view-transition-name: tab-pill;
 }
 
 .icon svg {
@@ -137,11 +155,17 @@
     font-size: 19px;
   }
 
-  .tab[aria-current='page'] {
-    background: var(--tab-active-bg);
+  /* the pill fills the whole text tab: the icon box steps aside so the pill sizes to the tab */
+  .tab {
+    position: relative;
+    isolation: isolate;
   }
 
   .icon {
+    display: contents;
+  }
+
+  .icon svg {
     display: none;
   }
 
@@ -193,6 +217,7 @@
   }
 
   .fly .icon svg {
+    display: block;
     width: 20px;
     height: 20px;
   }

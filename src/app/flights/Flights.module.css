@@ -139,6 +139,14 @@
   border-radius: var(--radius-card);
 }
 
+/* hover tints, pointer devices only (motion-polish §3) */
+@media (hover: hover) {
+  .card:hover,
+  .row:has(.rowLink:hover) {
+    background-color: var(--row-hover-bg);
+  }
+}
+
 .cardTop {
   display: flex;
   justify-content: space-between;

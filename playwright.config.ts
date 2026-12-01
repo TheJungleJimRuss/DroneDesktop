@@ -14,6 +14,8 @@ export default defineConfig({
     ...devices['iPhone 13'],
     browserName: 'chromium',
     viewport: { width: 375, height: 812 },
+    // sheets and screens animate (spec motion-polish); suites run without movement. e2e/motion.spec.ts turns it on.
+    reducedMotion: 'reduce',
   },
   webServer: {
     command: `npm run build && npx vite preview --port ${PORT} --strictPort`,

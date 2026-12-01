@@ -3,6 +3,7 @@
  * Components read only the semantic names (--color-*, --band-*, --state-*, ...), never the palette.
  * The Ember night theme is the second block below, keyed off `:root[data-theme='night']`, which
  * overrides the same names. Text/background pairings are contrast-checked in both themes in tokens.test.ts.
+ * Motion tokens (--dur-press/quick/move, --ease-out/in) are theme-independent, so they live in :root only.
  */
 :root {
   /* palette */
@@ -101,6 +102,20 @@
   --column-max: 760px; /* single-column pages (forms, pack and flight pages) on a wide screen */
   --topbar-height: 76px; /* the top bar, its banded stripe included */
   --wide-gutter: max(20px, calc((100% - var(--wide-max)) / 2 + 20px)); /* lines bar and band up with the board */
+
+  /* hover tints (pointer devices only, spec motion-polish §3): mixes of the theme's own tokens, so they follow
+     Night too (the night block redefines the parts). The primary tint moves toward ink, which raises the label's
+     contrast in both themes; the row tint is the raised card warmed toward the selected-choice colour. */
+  --button-primary-hover-bg: color-mix(in srgb, var(--button-primary-bg) 85%, var(--color-ink));
+  --row-hover-bg: color-mix(in srgb, var(--color-raised) 85%, var(--choice-selected-bg));
+
+  /* motion (spec motion-polish "Rules"): components use only these, never raw durations; none over 260ms.
+     Under reduced motion base.css caps the durations at 100ms. */
+  --dur-press: 100ms; /* press feedback */
+  --dur-quick: 160ms; /* state changes, crossfades */
+  --dur-move: 240ms; /* sheets, slides */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1); /* entering */
+  --ease-in: cubic-bezier(0.4, 0, 1, 1); /* leaving */
 }
 
 /*

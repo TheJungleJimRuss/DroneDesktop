@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { localDate, PACK_NOTE_KINDS, type PackNote, type PackNoteKind } from '../../logbook';
-import { Sheet } from '../field/Sheet';
+import { Sheet, SheetCloseButton } from '../field/Sheet';
 import { useLogbook } from '../logbook-context';
 import { useQuery } from '../use-query';
 import { shortDate } from '../today/labels';
@@ -78,9 +78,7 @@ function NoteSheet({ number, note, onClose }: { number: number; note?: PackNote;
           <button type="submit" class={styles.primary}>
             Save
           </button>
-          <button type="button" class={styles.secondary} onClick={onClose}>
-            Cancel
-          </button>
+          <SheetCloseButton class={styles.secondary}>Cancel</SheetCloseButton>
           {note && (
             <button type="button" class={styles.warn} onClick={() => void run(logbook.deletePackNote(note.id))}>
               Delete note

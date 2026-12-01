@@ -16,6 +16,25 @@
   color: var(--color-ink);
   border: var(--border) solid var(--color-outline);
   border-radius: var(--radius-card);
+  /* appears with a fade (motion-polish §3); with motion welcome it also slides up. `translate` composes with the
+     centring transform above. */
+  transition:
+    opacity var(--dur-move) var(--ease-out),
+    translate var(--dur-move) var(--ease-out);
+}
+
+@starting-style {
+  .banner {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @starting-style {
+    .banner {
+      translate: 0 100%;
+    }
+  }
 }
 
 /* from tablet width the tabs are at the top: the banner sits at the bottom right */
@@ -47,4 +66,11 @@
   background: var(--button-primary-bg);
   color: var(--button-primary-fg);
   border-color: var(--button-primary-bg);
+}
+
+/* hover tint, pointer devices only (motion-polish §3) */
+@media (hover: hover) {
+  .reload:hover {
+    background-color: var(--button-primary-hover-bg);
+  }
 }

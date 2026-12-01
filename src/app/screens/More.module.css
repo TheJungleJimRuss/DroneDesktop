@@ -23,6 +23,19 @@
   color: var(--color-secondary);
 }
 
+/* hover tints, pointer devices only (motion-polish §3): the title colour on the phone list, a warm panel when wide */
+@media (hover: hover) {
+  .row:hover {
+    color: var(--color-title);
+  }
+}
+
+@media (hover: hover) and (min-width: 640px) {
+  .row:hover {
+    background-color: var(--row-hover-bg);
+  }
+}
+
 /* a section's one-line note shows only on the wide panels */
 .note {
   display: none;

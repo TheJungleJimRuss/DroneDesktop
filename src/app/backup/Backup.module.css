@@ -31,6 +31,13 @@
   opacity: 0.55;
 }
 
+/* hover tint, pointer devices only (motion-polish §3) */
+@media (hover: hover) {
+  .primary:not(:disabled):hover {
+    background-color: var(--button-primary-hover-bg);
+  }
+}
+
 .facts {
   display: grid;
   gap: 4px;

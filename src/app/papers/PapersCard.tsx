@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'preact/hooks';
 import type { FlightMode } from '../../logbook';
+import { closeSheet } from '../field/close-sheet';
 import { useQuery } from '../use-query';
 import styles from './Papers.module.css';
 
@@ -13,8 +14,11 @@ export function PapersCard({ mode, aircraftId, onClose }: { mode: FlightMode; ai
     const dialog = ref.current;
     if (dialog && !dialog.open) dialog.showModal();
   }, []);
+  const close = () => {
+    if (ref.current) void closeSheet(ref.current);
+  };
   return (
-    <dialog ref={ref} class={styles.card} aria-label="Papers card" onClose={onClose}>
+    <dialog ref={ref} class={styles.card} aria-label="Papers card" onClose={onClose} onCancel={(event) => (event.preventDefault(), close())}>
       <div class={styles.cardBody}>
         <h2 class={styles.cardTitle}>Papers</h2>
         <p class={styles.cardSub}>
@@ -38,7 +42,7 @@ export function PapersCard({ mode, aircraftId, onClose }: { mode: FlightMode; ai
             </div>
           ))}
         </dl>
-        <button type="button" class={styles.cardClose} onClick={() => ref.current?.close()}>
+        <button type="button" class={styles.cardClose} onClick={close}>
           Close
         </button>
       </div>

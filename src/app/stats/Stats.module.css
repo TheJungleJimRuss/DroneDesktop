@@ -85,6 +85,7 @@
 .big {
   font-size: 32px;
   font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
 
 .unit {
@@ -179,6 +180,17 @@
   background: var(--color-raised);
   border: var(--border) solid var(--color-outline);
   border-radius: var(--radius-card);
+}
+
+/* hover tints, pointer devices only (motion-polish §3) */
+@media (hover: hover) {
+  .show:hover {
+    background-color: var(--button-primary-hover-bg);
+  }
+
+  .rankRow:hover {
+    background-color: var(--row-hover-bg);
+  }
 }
 
 .rankName {

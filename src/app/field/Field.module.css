@@ -38,6 +38,14 @@
   color: var(--button-primary-fg);
 }
 
+/* hover tint, pointer devices only (motion-polish §3) */
+@media (hover: hover) {
+  .primary:not(:disabled):hover,
+  .resume:hover {
+    background-color: var(--button-primary-hover-bg);
+  }
+}
+
 .secondary {
   background: var(--color-raised);
   color: var(--color-ink);
@@ -218,6 +226,55 @@
   font-size: min(60px, 17cqi);
 }
 
+/*
+ * The recording dot (spec motion-polish §4): decorative, aria-hidden. It pulses its opacity on a slow 2 s cycle
+ * (a spec value, not a token: it is a rhythm, not a state change) and stays steady under reduced motion. The timer
+ * digits never animate.
+ */
+.recDot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--color-sparkle);
+  vertical-align: 0.2em;
+}
+
+/* in the arch's timer pill: in the pill's left padding, so the digits don't move over */
+.timer {
+  position: relative;
+}
+
+.timer .recDot {
+  position: absolute;
+  top: 50%;
+  left: 11px;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0;
+  background: var(--color-warn);
+}
+
+.timerLong .recDot {
+  left: 5px;
+  width: 10px;
+  height: 10px;
+  margin-top: -5px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .recDot {
+    animation: rec-pulse 2s ease-in-out infinite;
+  }
+}
+
+@keyframes rec-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
 .archLabel {
   max-width: 100%;
   margin-top: 12px;
@@ -301,10 +358,42 @@
     inset 0 -24px 0 var(--start-bg);
 }
 
+/*
+ * Start and Stop are different buttons (Ready / Running). Right after Start, Stop first takes Start's colours
+ * (data-from-start, FlySession.tsx) and crossfades to its own (spec motion-polish §4). Same two shadow layers as
+ * Start, so only colours change. Its own transition replaces base.css's control list, so that list is restated.
+ */
 .stop {
   background: var(--stop-bg);
   color: var(--stop-fg);
-  box-shadow: inset 0 -14px 0 var(--stop-base);
+  box-shadow:
+    inset 0 -14px 0 var(--stop-base),
+    inset 0 -24px 0 var(--stop-bg);
+  transition:
+    color var(--dur-quick) var(--ease-out),
+    background-color var(--dur-quick) var(--ease-out),
+    box-shadow var(--dur-quick) var(--ease-out);
+}
+
+@starting-style {
+  .stop[data-from-start] {
+    background-color: var(--start-bg);
+    color: var(--start-fg);
+    box-shadow:
+      inset 0 -14px 0 var(--start-base),
+      inset 0 -24px 0 var(--start-bg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .stop {
+    transition:
+      color var(--dur-quick) var(--ease-out),
+      background-color var(--dur-quick) var(--ease-out),
+      box-shadow var(--dur-quick) var(--ease-out),
+      outline-offset var(--dur-press) var(--ease-out),
+      scale var(--dur-press) var(--ease-out);
+  }
 }
 
 .start_:disabled {
@@ -473,6 +562,44 @@
   background: var(--running-bg);
   color: var(--running-fg);
   border-radius: var(--radius-pill);
+  /* stays still while the screen changes (transitions.css) */
+  view-transition-name: running-band;
+  transition: opacity var(--dur-move) var(--ease-out);
+}
+
+/*
+ * Spec motion-polish §4: the band slides down into place (fades, under reduced motion) when it appears outside a
+ * screen change, e.g. a flight started from Today's Fly panel, and slides up away when the flight stops
+ * (data-leaving, RunningBar.tsx). During a screen change the view transition fades it instead (transitions.css),
+ * so the entry is skipped then: the band holds still in the new snapshot.
+ */
+.bar[data-leaving] {
+  opacity: 0;
+  transition-timing-function: var(--ease-in);
+}
+
+@starting-style {
+  :root:not(:active-view-transition) .bar {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bar {
+    transition:
+      opacity var(--dur-move) var(--ease-out),
+      translate var(--dur-move) var(--ease-out);
+  }
+
+  .bar[data-leaving] {
+    translate: 0 -16px;
+  }
+
+  @starting-style {
+    :root:not(:active-view-transition) .bar {
+      translate: 0 -16px;
+    }
+  }
 }
 
 .barLink {
@@ -565,6 +692,32 @@
 
 .summary > * {
   max-width: 100%;
+  animation: summary-fade var(--dur-move) var(--ease-out) both;
+}
+
+/*
+ * Spec motion-polish §4: the summary's lines fade up in turn. Each line carries its place as --i
+ * (SessionSummary.tsx); the stagger is 40 ms a line (a spec value), capped at the 6th line. Under reduced motion
+ * they fade together.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .summary > * {
+    animation-name: summary-rise;
+    animation-delay: calc(min(var(--i, 0), 6) * 40ms);
+  }
+}
+
+@keyframes summary-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes summary-rise {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
 }
 
 .stats {
@@ -739,11 +892,62 @@
   font-weight: 600;
 }
 
-.checkItem input {
+/* a drawn checkbox: the input is the box (its focus ring and tap stay native), the svg tick sits on top */
+.checkBox {
   flex: none;
+  position: relative;
+  display: grid;
   width: 28px;
   height: 28px;
-  accent-color: var(--color-title);
+}
+
+.checkBox input {
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  border: var(--border) solid var(--color-outline);
+  border-radius: 7px;
+  background: var(--color-raised);
+  cursor: pointer;
+}
+
+.checkBox input:checked {
+  border-color: var(--color-title);
+  background-color: var(--color-title);
+}
+
+/* the tick fades in when ticked; with motion welcome it also scales up from 0.6 */
+.checkMark {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  fill: none;
+  stroke: var(--color-raised);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+  transition: opacity var(--dur-quick) var(--ease-out);
+}
+
+.checkBox input:checked + .checkMark {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .checkMark {
+    scale: 0.6;
+    transition:
+      opacity var(--dur-quick) var(--ease-out),
+      scale var(--dur-quick) var(--ease-out);
+  }
+
+  .checkBox input:checked + .checkMark {
+    scale: 1;
+  }
 }
 
 .checklistChip {

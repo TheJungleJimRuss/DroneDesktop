@@ -104,6 +104,13 @@
   border-radius: var(--radius-card);
 }
 
+/* hover tint, pointer devices only (motion-polish §3) */
+@media (hover: hover) {
+  .flight:hover {
+    background-color: var(--row-hover-bg);
+  }
+}
+
 .main {
   font-weight: 800;
   overflow-wrap: anywhere;

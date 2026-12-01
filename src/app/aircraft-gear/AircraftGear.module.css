@@ -22,6 +22,21 @@
   color: var(--button-primary-fg);
 }
 
+/* hover tints, pointer devices only (motion-polish §3) */
+@media (hover: hover) {
+  .add:hover {
+    background-color: var(--button-primary-hover-bg);
+  }
+
+  .toggle:hover {
+    background-color: var(--row-hover-bg);
+  }
+
+  .row:hover .name {
+    color: var(--color-title);
+  }
+}
+
 .toggle {
   margin-top: 22px;
   background: var(--color-raised);

@@ -83,6 +83,18 @@
   color: var(--button-primary-fg);
 }
 
+/* hover tints, pointer devices only (motion-polish §3) */
+@media (hover: hover) {
+  .primary:hover {
+    background-color: var(--button-primary-hover-bg);
+  }
+
+  .link:not(.primary):hover,
+  .pack:hover {
+    background-color: var(--row-hover-bg);
+  }
+}
+
 .plain {
   min-height: var(--tap);
   padding: 0 4px;
@@ -144,6 +156,7 @@
   align-items: center;
   gap: 12px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .panelLink {

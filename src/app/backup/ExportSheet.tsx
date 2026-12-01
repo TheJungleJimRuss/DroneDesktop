@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import type { FlightMode } from '../../logbook';
-import { Sheet } from '../field/Sheet';
+import { Sheet, SheetCloseButton } from '../field/Sheet';
 import field from '../field/Field.module.css';
 import { useLogbook } from '../logbook-context';
 import { CSV_KIND, saveTextFile } from './save-file';
@@ -76,9 +76,9 @@ export function ExportSheet({ onClose, onDone }: { onClose(): void; onDone(messa
         <button type="button" class={styles.primary} disabled={busy || badRange} onClick={() => void exportNow()}>
           Export CSV
         </button>
-        <button type="button" class={styles.secondary} disabled={busy} onClick={onClose}>
+        <SheetCloseButton class={styles.secondary} disabled={busy}>
           Cancel
-        </button>
+        </SheetCloseButton>
       </div>
       {problem && (
         <p class={styles.warn} role="alert">

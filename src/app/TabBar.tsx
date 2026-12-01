@@ -35,6 +35,14 @@ const ICONS: Record<Tab, JSX.Element> = {
 };
 
 /**
+ * Each tab's icon and label get their own view-transition name: the tab bar's picture stays still underneath,
+ * the sliding `tab-pill` above it, and these above the pill, so it passes behind them (transitions.css).
+ */
+function part(kind: 'icon' | 'label', tab: Tab): Record<string, string> {
+  return { viewTransitionName: `tab-${kind}-${tab}`, viewTransitionClass: 'tab-part' };
+}
+
+/**
  * The phone's five bottom tabs, with Fly raised in the centre over the banded stripe. From 640px the
  * same nav is a top bar (TabBar.module.css): text tabs, and Fly as a pill at the right end.
  */
@@ -57,12 +65,16 @@ export function TabBar() {
           class={`${styles.tab} ${tab === 'fly' ? styles.fly : ''}`}
           aria-current={tab === current ? 'page' : undefined}
         >
-          <span class={styles.icon}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
+          {/* Fly's whole raised button is one part, so the sliding pill passes under it */}
+          <span class={styles.icon} style={tab === 'fly' ? part('icon', tab) : undefined}>
+            {/* the active tab's highlight, its own element so it slides between tabs in a view transition
+                without carrying the label or icon along; Fly is styled as its own button, so it has none */}
+            {tab === current && tab !== 'fly' && <span class={styles.pill} aria-hidden="true" />}
+            <svg viewBox="0 0 24 24" aria-hidden="true" style={tab === 'fly' ? undefined : part('icon', tab)}>
               {ICONS[tab]}
             </svg>
           </span>
-          {LABELS[tab]}
+          <span style={part('label', tab)}>{LABELS[tab]}</span>
         </a>,
       ])}
     </nav>

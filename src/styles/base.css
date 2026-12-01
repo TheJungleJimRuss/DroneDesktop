@@ -36,6 +36,31 @@ a {
   outline: 3px solid var(--color-focus);
   outline-offset: 3px;
 }
+/*
+ * Press and state feedback (spec motion-polish §3). Controls fade their colours (hover tints, state changes);
+ * with motion welcome they also press in to 0.97 on :active and the focus ring eases its offset in (the ring's
+ * colour stays instant, so focus never hides). The press uses the `scale` property, which composes with any
+ * `transform` a component already has (the tab bar, the update banner). Zero-specificity :where(), so a module
+ * that sets its own `transition` must list these again (Packs .chip does).
+ */
+:where(button, a, input, select, textarea, summary) {
+  transition:
+    color var(--dur-quick) var(--ease-out),
+    background-color var(--dur-quick) var(--ease-out);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :where(button, a, input, select, textarea, summary) {
+    transition:
+      color var(--dur-quick) var(--ease-out),
+      background-color var(--dur-quick) var(--ease-out),
+      outline-offset var(--dur-press) var(--ease-out),
+      scale var(--dur-press) var(--ease-out);
+  }
+  /* buttons, and links styled as tabs, rows or buttons (a plain inline text link has no class) */
+  :where(button:not(:disabled, [aria-disabled='true']), a[class]):active {
+    scale: 0.97;
+  }
+}
 .sr-only {
   position: absolute;
   width: 1px;
@@ -44,9 +69,29 @@ a {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+/*
+ * Reduced motion (spec motion-polish "Rules"): write all movement (translate, scale) only inside
+ * `@media (prefers-reduced-motion: no-preference)`. Under `reduce` only short fades remain, so state changes
+ * stay visible: the --dur-* tokens drop to 100ms (transitions must use them), animations are capped at 100ms and
+ * play once (stops infinite pulses), and view-transition animations are off. Don't force transition-duration on
+ * `*`: transition-property defaults to `all`, so every style change on every element would start animating.
+ */
 @media (prefers-reduced-motion: reduce) {
-  * {
-    transition: none !important;
+  :root {
+    --dur-press: 100ms;
+    --dur-quick: 100ms;
+    --dur-move: 100ms;
+  }
+  *,
+  *::before,
+  *::after,
+  ::backdrop {
+    animation-duration: 100ms !important;
+    animation-iteration-count: 1 !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
     animation: none !important;
   }
 }

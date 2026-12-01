@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { useLogbook } from '../logbook-context';
 import { useQuery } from '../use-query';
-import { Sheet } from './Sheet';
+import { Sheet, SheetCloseButton } from './Sheet';
 import styles from './Field.module.css';
 
 /**
@@ -46,7 +46,13 @@ export function PreflightSheet({
             {check.items.map((item) => (
               <li key={item.id}>
                 <label class={styles.checkItem}>
-                  <input type="checkbox" checked={item.tickedAt !== undefined} onChange={(e) => tick(item.id, e.currentTarget.checked)} />
+                  <span class={styles.checkBox}>
+                    <input type="checkbox" checked={item.tickedAt !== undefined} onChange={(e) => tick(item.id, e.currentTarget.checked)} />
+                    {/* the drawn tick, so it can scale in (motion-polish §3); the input carries the state */}
+                    <svg class={styles.checkMark} viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M5 12.5l4.5 4.5L19 7.5" />
+                    </svg>
+                  </span>
                   <span>{item.text}</span>
                 </label>
               </li>
@@ -65,14 +71,10 @@ export function PreflightSheet({
             <button type="button" class={all ? styles.secondary : styles.primary} onClick={start}>
               Start anyway
             </button>
-            <button type="button" class={styles.secondary} onClick={onClose}>
-              Back
-            </button>
+            <SheetCloseButton class={styles.secondary}>Back</SheetCloseButton>
           </>
         ) : (
-          <button type="button" class={styles.primary} onClick={onClose}>
-            Close
-          </button>
+          <SheetCloseButton class={styles.primary}>Close</SheetCloseButton>
         )}
       </div>
       <p class={styles.problem} role="alert">

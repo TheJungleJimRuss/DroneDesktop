@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import type { FlightMode, FlightView, SessionPage, WeatherCheckView, WeatherPicks } from '../../logbook';
-import { Sheet } from '../field/Sheet';
+import { Sheet, SheetCloseButton } from '../field/Sheet';
 import { atLocalTime, hasPicks, localHHMM, WeatherPicker } from '../field/weather';
 import { useLogbook } from '../logbook-context';
 import { clockTime } from '../field/use-field';
@@ -95,9 +95,7 @@ export function SessionEditSheet({ page, onClose }: { page: SessionPage; onClose
           <button type="submit" class={field.primary}>
             Save
           </button>
-          <button type="button" class={field.secondary} onClick={onClose}>
-            Cancel
-          </button>
+          <SheetCloseButton class={field.secondary}>Cancel</SheetCloseButton>
         </div>
       </form>
     </Sheet>
@@ -133,9 +131,7 @@ export function WeatherSheet({ page, check, onClose }: { page: SessionPage; chec
             Delete check
           </button>
         )}
-        <button type="button" class={field.secondary} onClick={onClose}>
-          Cancel
-        </button>
+        <SheetCloseButton class={field.secondary}>Cancel</SheetCloseButton>
       </div>
     </Sheet>
   );

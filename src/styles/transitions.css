@@ -1,0 +1,99 @@
+/*
+ * Screen and tab changes (spec motion-polish §2). The router wraps each route change in
+ * document.startViewTransition with a type: `tab` (another tab), `forward` (into a detail page) or `back`.
+ * Browsers without the API change screens at once. Under reduced motion base.css turns these animations off.
+ *
+ * Named parts: `tabbar` and `running-band` stay still; `tab-pill` (the active tab's highlight) slides to the new tab.
+ */
+
+/* tab to tab (and the fallback for every type): a quick crossfade of the page */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--dur-quick);
+}
+
+/* the tab bar and the running band don't fade: the new picture replaces the old at once */
+::view-transition-group(tabbar),
+::view-transition-old(tabbar),
+::view-transition-new(tabbar),
+::view-transition-group(running-band),
+::view-transition-old(running-band),
+::view-transition-new(running-band) {
+  animation: none;
+}
+
+/* the band comes and goes with the Fly tab: a fade when only one side has it */
+::view-transition-old(running-band):only-child {
+  animation: vt-fade-out var(--dur-quick) var(--ease-in) both;
+}
+
+::view-transition-new(running-band):only-child {
+  animation: vt-fade-in var(--dur-quick) var(--ease-out) both;
+}
+
+/* each tab's icon and label (class tab-part, TabBar.tsx) sit above the sliding pill; the active colour crossfades */
+::view-transition-group(*.tab-part) {
+  animation: none;
+}
+
+::view-transition-old(*.tab-part),
+::view-transition-new(*.tab-part) {
+  animation-duration: var(--dur-quick);
+}
+
+/* the pill alone (to or from Fly, which has none) fades where it is */
+::view-transition-old(tab-pill),
+::view-transition-new(tab-pill) {
+  animation-duration: var(--dur-quick);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(tab-pill) {
+    animation-duration: var(--dur-move);
+    animation-timing-function: var(--ease-out);
+  }
+
+  /* into a detail page: the old page fades, the new one slides in from the right */
+  html:active-view-transition-type(forward)::view-transition-old(root) {
+    animation: vt-fade-out var(--dur-move) var(--ease-in) both;
+  }
+
+  html:active-view-transition-type(forward)::view-transition-new(root) {
+    animation: vt-slide-from-right var(--dur-move) var(--ease-out) both;
+  }
+
+  /* back: the mirror */
+  html:active-view-transition-type(back)::view-transition-old(root) {
+    animation: vt-fade-out var(--dur-move) var(--ease-in) both;
+  }
+
+  html:active-view-transition-type(back)::view-transition-new(root) {
+    animation: vt-slide-from-left var(--dur-move) var(--ease-out) both;
+  }
+
+  @keyframes vt-slide-from-right {
+    from {
+      opacity: 0;
+      transform: translateX(24px);
+    }
+  }
+
+  @keyframes vt-slide-from-left {
+    from {
+      opacity: 0;
+      transform: translateX(-24px);
+    }
+  }
+}
+
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+  }
+}

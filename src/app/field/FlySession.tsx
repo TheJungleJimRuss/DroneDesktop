@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { AircraftRow, FieldState, FlightMode, FlightView, PackFlag, PickerPack, SessionView } from '../../logbook';
 import { useLogbook } from '../logbook-context';
 import { hrefFor } from '../router';
@@ -9,7 +9,7 @@ import { crashCheckLabel } from '../today/labels';
 import { FlightForm } from '../flights/FlightForm';
 import { AccidentAnswer } from './AccidentAnswer';
 import { PreflightSheet } from './PreflightSheet';
-import { Sheet } from './Sheet';
+import { Sheet, SheetCloseButton } from './Sheet';
 import { SessionWeather } from './SessionWeather';
 import { StopSheet } from './StopSheet';
 import { PapersButton, RegistrationMarks } from '../papers/StartMarks';
@@ -41,10 +41,17 @@ export function FlySession({
     setProblem('');
     action().catch((error: unknown) => setProblem(error instanceof Error ? error.message : String(error)));
   };
+  // Start and Stop are different buttons: Stop crossfades from Start's colours only when it replaces Start here,
+  // not when Fly opens on a running flight
+  const flying = useRef(flight !== undefined);
+  const justStarted = flight !== undefined && !flying.current;
+  useEffect(() => {
+    flying.current = flight !== undefined;
+  });
   const console_ = (
     <>
       {flight ? (
-        <Running flight={flight} mode={session.mode} onStop={() => setOpen('stop')} attempt={attempt} />
+        <Running flight={flight} mode={session.mode} fromStart={justStarted} onStop={() => setOpen('stop')} attempt={attempt} />
       ) : (
         <Ready
           session={session}
@@ -109,9 +116,7 @@ export function FlySession({
             <button type="button" class={styles.stopButton} onClick={() => attempt(() => logbook.endSession().then(() => setOpen(undefined)))}>
               End session
             </button>
-            <button type="button" class={styles.secondary} onClick={() => setOpen(undefined)}>
-              Keep flying
-            </button>
+            <SheetCloseButton class={styles.secondary}>Keep flying</SheetCloseButton>
           </div>
         </Sheet>
       )}
@@ -120,11 +125,13 @@ export function FlySession({
 }
 
 /** The striped sunset arch with the timer (or a ready word) inside it. */
-function Arch({ children, label }: { children: string; label: string }) {
+function Arch({ children, label, recording = false }: { children: string; label: string; recording?: boolean }) {
   return (
     <div class={styles.archWrap}>
       <div class={styles.arch}>
         <p class={`${styles.timer} ${children.length > 5 ? styles.timerLong : ''}`} role="timer" aria-label={`${label} ${children}`}>
+          {/* a recording dot in the pill's left padding: it pulses, the digits never move */}
+          {recording && <span class={styles.recDot} aria-hidden="true" />}
           {/* Fraunces has no tabular figures, so each digit gets a fixed-width cell and the pill holds still */}
           {[...children].map((ch, i) => (/\d/.test(ch) ? <span key={i} class={styles.digit}>{ch}</span> : ch))}
         </p>
@@ -136,13 +143,28 @@ function Arch({ children, label }: { children: string; label: string }) {
   );
 }
 
-function Running({ flight, mode, onStop, attempt }: { flight: FlightView; mode: FlightMode; onStop(): void; attempt(a: () => Promise<unknown>): void }) {
+function Running({
+  flight,
+  mode,
+  fromStart,
+  onStop,
+  attempt,
+}: {
+  flight: FlightView;
+  mode: FlightMode;
+  /** Start was just tapped: Stop first appears in Start's colours and crossfades (Field.module.css). */
+  fromStart: boolean;
+  onStop(): void;
+  attempt(a: () => Promise<unknown>): void;
+}) {
   const logbook = useLogbook();
   const seconds = useElapsed(flight.startedAt);
   const flag = useQuery((l) => l.pack(flight.pack.number).then((p) => p?.flag), [flight.pack.number]);
   return (
     <section aria-label="Running flight" class={styles.start}>
-      <Arch label={`Flying · started ${clockTime(flight.startedAt)}`}>{formatTimer(seconds)}</Arch>
+      <Arch label={`Flying · started ${clockTime(flight.startedAt)}`} recording>
+        {formatTimer(seconds)}
+      </Arch>
       {/* the same chip row as Ready, so Stop lands exactly where Start was */}
       <div class={styles.chips}>
         <div class={styles.chip}>
@@ -155,7 +177,7 @@ function Running({ flight, mode, onStop, attempt }: { flight: FlightView; mode: 
         </div>
       </div>
       <Notes startedOn={flight.startedOn} flag={flag} fits={flight.fits} aircraftName={flight.aircraft.name} onFit={() => attempt(() => logbook.addPackFit(flight.pack.number, flight.aircraft.id))} />
-      <button type="button" class={styles.stop} onClick={onStop}>
+      <button type="button" class={styles.stop} data-from-start={fromStart || undefined} onClick={onStop}>
         Stop
       </button>
       <PapersButton aircraftId={flight.aircraft.id} mode={mode} />
