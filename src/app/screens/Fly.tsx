@@ -3,6 +3,7 @@ import { FlySession } from '../field/FlySession';
 import { SessionSummary, StaleLine } from '../field/SessionSummary';
 import { SessionSetup } from '../field/SessionSetup';
 import { useField } from '../field/use-field';
+import { PutAway } from '../today/PutAway';
 import { hrefFor, route } from '../router';
 import { useQuery } from '../use-query';
 import { Screen } from './Screen';
@@ -33,6 +34,7 @@ function FlyHome() {
     return (
       <Screen title="Fly" kicker="Session ended.">
         <SessionSummary summary={summary} />
+        <PutAway />
       </Screen>
     );
   }

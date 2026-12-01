@@ -22,7 +22,7 @@ export function NeedsAttention() {
       ) : (
         <ul class={styles.list} role="list">
           {items.map((item) => (
-            <Item key={item.key} item={item} />
+            <AttentionLine key={item.key} item={item} />
           ))}
         </ul>
       )}
@@ -30,7 +30,8 @@ export function NeedsAttention() {
   );
 }
 
-function Item({ item }: { item: AttentionItem }) {
+/** One needs-attention line with its inline actions; Put away reuses it for accidents and crash checks. */
+export function AttentionLine({ item }: { item: AttentionItem }) {
   switch (item.kind) {
     case 'accident':
       return <Accident item={item} />;

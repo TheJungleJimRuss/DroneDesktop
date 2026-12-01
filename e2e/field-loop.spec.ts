@@ -189,3 +189,79 @@ test('a pack that does not fit offers "Fits from now on"; the nearest spot is ma
   await page.getByRole('dialog').getByRole('button', { name: 'Stop', exact: true }).click();
   await expect(page.getByRole('region', { name: "This session's flights" }).getByRole('listitem')).toHaveCount(1);
 });
+
+test('Put away: under the summary, ticking itself, on Today and the session page, then Done for now', async ({ page }) => {
+  // force the backup's download path: no save picker, no Web Share
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'showSaveFilePicker', { value: undefined });
+    Object.defineProperty(navigator, 'share', { value: undefined });
+  });
+  await firstAircraftAndPacks(page, 2);
+  await page.goto('./#/fly');
+  const setup = page.getByRole('region', { name: 'Session setup' });
+  await setup.getByLabel('Spot name').fill('Back field');
+  await setup.getByRole('button', { name: 'Save spot and start session' }).click();
+
+  // a crash on pack 1, a clean flight on pack 2, then End
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Start anyway' }).click();
+  await page.getByRole('button', { name: 'Stop', exact: true }).click();
+  await page.getByRole('dialog').getByRole('checkbox', { name: 'Crashed' }).check();
+  await page.getByRole('dialog').getByRole('button', { name: 'Stop', exact: true }).click();
+  await expect(page.getByRole('button', { name: /Pack\s*Pack 2/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.getByRole('button', { name: 'Stop', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Stop', exact: true }).click();
+  await page.getByRole('button', { name: 'End session' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'End session' }).click();
+
+  // under the summary on Fly: crash checks, Used packs, Back up
+  await expect(page.getByRole('region', { name: 'Session summary' })).toBeVisible();
+  const putAway = page.getByRole('region', { name: 'Put away' });
+  await expect(putAway).toContainText('Back field session · 4 left');
+  await expect(putAway.getByRole('listitem').filter({ hasText: '2 packs used' })).toBeVisible();
+  await noOverflow(page);
+  for (const button of await putAway.getByRole('button').all()) expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+
+  // pack 2 switched to Storage, pack 1 charged; the row ticks itself
+  await putAway.getByRole('button', { name: 'Pack 2' }).click();
+  await putAway.getByRole('button', { name: 'Charge 1, store 1' }).click();
+  await expect(putAway.getByText('2 packs used')).toBeHidden();
+  await expect(putAway).toContainText('3 left');
+
+  // Back up ticks only once the file is saved
+  const downloading = page.waitForEvent('download');
+  await putAway.getByRole('button', { name: 'Back up' }).click();
+  await downloading;
+  await expect(putAway).toContainText('2 left');
+  await expect(putAway.getByRole('button', { name: 'Back up' })).toBeHidden();
+
+  // a crash check cleared on Today drops out here too
+  await page.getByRole('region', { name: 'Session summary' }).getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('link', { name: 'Today', exact: true }).click();
+  await expect(h1(page, 'Today')).toBeVisible();
+  const attention = page.getByRole('region', { name: 'Needs attention' });
+  await attention.getByRole('button', { name: /Checked, it's fine/ }).click();
+  const line = page.getByRole('link', { name: /Put away Back field session · 1 left/ });
+  await expect(line).toBeVisible();
+  expect((await line.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await noOverflow(page);
+
+  // the session page shows the list while it is open
+  await page.goto('./#/flights/1');
+  await expect(page.getByRole('region', { name: 'Put away' })).toContainText('1 left');
+
+  // the Today line opens the same list; Done for now clears it, the crash check keeps its line
+  await page.goto('./#/today');
+  await line.click();
+  await expect(h1(page, 'Put away')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Put away' }).getByRole('button', { name: 'Looks fine: pack 1' })).toBeVisible();
+  await noOverflow(page);
+  await page.getByRole('button', { name: 'Done for now' }).click();
+  await expect(h1(page, 'Today')).toBeVisible();
+  await expect(page.getByRole('link', { name: /Put away/ })).toHaveCount(0);
+  await expect(attention.getByRole('button', { name: 'Looks fine: pack 1' })).toBeVisible();
+  await page.goto('./#/flights/1');
+  await expect(page.getByRole('heading', { name: 'Summary' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Put away' })).toHaveCount(0);
+});

@@ -10,6 +10,7 @@ import { flightCommands } from './flights';
 import { packCommands } from './packs';
 import { packHealthCommands } from './pack-health';
 import { papersCommands } from './papers';
+import { putAwayCommands } from './put-away';
 import { sessionEndCommands } from './session-end';
 import { statsCommands } from './stats';
 import { todayCommands } from './today';
@@ -26,6 +27,7 @@ export * from './today';
 export * from './papers';
 export * from './flights';
 export * from './stats';
+export * from './put-away';
 export { EXPORT_COLUMNS, PART_107_COLUMNS, csvField, type FlightExportFile, type FlightExportOptions } from './export';
 export { BackupError, BACKUP_TABLES, BACKUP_FORMAT } from './backup';
 export type { BackupFile, BackupStatus, RestorePreview, BackupSummary } from './backup';
@@ -83,6 +85,7 @@ export type PapersCommands = ReturnType<typeof papersCommands>;
 export type FlightCommands = ReturnType<typeof flightCommands>;
 export type StatsCommands = ReturnType<typeof statsCommands>;
 export type ExportCommands = ReturnType<typeof exportCommands>;
+export type PutAwayCommands = ReturnType<typeof putAwayCommands>;
 
 export interface Logbook
   extends AircraftGearCommands,
@@ -98,7 +101,8 @@ export interface Logbook
     PapersCommands,
     FlightCommands,
     StatsCommands,
-    ExportCommands {
+    ExportCommands,
+    PutAwayCommands {
   readonly schemaVersion: number;
   readonly clock: Clock;
   readSettings(): Promise<Settings>;
@@ -140,6 +144,7 @@ export async function openLogbook(options: LogbookOptions): Promise<Logbook> {
     ...flightCommands(db, options.clock),
     ...statsCommands(db, options.clock),
     ...exportCommands(db, options.clock),
+    ...putAwayCommands(db, options.clock),
     ...backupCommands(db, options.clock, { appVersion: options.appVersion ?? 'dev', storageStatus: status }),
     schemaVersion: db.verno,
     clock: options.clock,

@@ -7,6 +7,7 @@ import { hrefFor, navigate, returnTo } from '../router';
 import { Screen } from '../screens/Screen';
 import { useQuery } from '../use-query';
 import field from '../field/Field.module.css';
+import { PutAway } from '../today/PutAway';
 import { ConfirmSheet } from './ConfirmSheet';
 import { FlightForm, type FlightFormKind } from './FlightForm';
 import { MergeSheet, SessionEditSheet, SplitSheet, WeatherSheet } from './SessionSheets';
@@ -67,6 +68,8 @@ function Loaded({ page }: { page: Page }) {
           </ul>
         </div>
       </section>
+
+      <PutAway sessionId={page.id} />
 
       <section class={styles.group} aria-labelledby="flights">
         <h2 id="flights" class={styles.heading}>

@@ -148,11 +148,14 @@ function summarise(tables: Record<string, Record<string, unknown>[]>): BackupSum
   };
 }
 
+/** ISO time of the last backup that counted; undefined if never. Reads `settings`. */
+export async function lastBackupAt(db: LogbookDb): Promise<string | undefined> {
+  const row = await db.settings.get(LAST_BACKUP_KEY);
+  return typeof row?.value === 'string' ? row.value : undefined;
+}
+
 export function backupCommands(db: LogbookDb, clock: Clock, options: BackupOptions) {
-  const readLast = async (): Promise<string | undefined> => {
-    const row = await db.settings.get(LAST_BACKUP_KEY);
-    return typeof row?.value === 'string' ? row.value : undefined;
-  };
+  const readLast = () => lastBackupAt(db);
 
   const deviceTables = async () => {
     const out: Record<string, Record<string, unknown>[]> = {};
