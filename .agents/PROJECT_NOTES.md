@@ -2,7 +2,7 @@
 > History: `.agents/NOTES_ARCHIVE.md`. Keep this file under ~100 lines; move finished work to the top of the archive.
 
 ## Status
-2026-11-30 — Tickets 01, 18, 02, 03 (packs, schema v3) and 04 (field loop, schema v4) merged on main; `npm run check` (171 tests) and `npm run test:e2e` (17) green. 05, 06, 07, 14 building in parallel. Nothing pushed or deployed.
+2026-11-30 — Tickets 01, 18, 02, 03, 04, 05 and 14 merged on main; `npm run check` (205 tests) and `npm run test:e2e` (19) green. 06 and 07 being finished in their worktrees (`.claude/worktrees/agent-ac68…` and `agent-a7d2…`). Nothing pushed or deployed.
 ## Current goal
 Build v1 of the personal, phone-first, offline PWA drone logbook ticket by ticket, up to the MVP below.
 ## Active decisions
