@@ -37,8 +37,18 @@ const BACKUP_FIXTURES: Record<string, Record<string, unknown>> = {
   maintenance: { id: 1, aircraftId: 1 },
   packs: { number: 1, chargeState: 'used', cells: 6, capacity: 1300, cycles: 2, fits: [1], addedAt: '2026-11-01T00:00:00.000Z' },
   counters: { name: 'packNumber', value: 1 },
-  spots: { id: 1, name: 'Field', lat: 1.5, lon: 2.5, addedAt: '2026-11-01T00:00:00.000Z' },
-  sessions: { id: 1, spotId: 1, mode: 'recreational', startedAt: '2026-11-20T09:55:00.000Z', endedAt: '2026-11-20T10:10:00.000Z', endReason: 'end' },
+  spots: { id: 1, name: 'Field', lat: 1.5, lon: 2.5, addedAt: '2026-11-01T00:00:00.000Z', metar: 'KDEN', fria: true },
+  sessions: {
+    id: 1,
+    spotId: 1,
+    mode: 'part107',
+    startedAt: '2026-11-20T09:55:00.000Z',
+    endedAt: '2026-11-20T10:10:00.000Z',
+    endReason: 'end',
+    authorization: 'LAANC 1234',
+    purpose: 'Roof survey',
+  },
+  weatherChecks: { id: 1, sessionId: 1, at: '2026-11-20T09:50:00.000Z', wind: 'light', gusty: true, visibility: '3sm-or-more' },
 };
 
 const RUNNING = { ...BACKUP_FIXTURES, flights: { ...BACKUP_FIXTURES.flights, endedAt: undefined } };

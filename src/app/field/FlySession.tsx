@@ -6,6 +6,7 @@ import { useQuery } from '../use-query';
 import { StateChip } from '../packs/StateChip';
 import { specLabel } from '../packs/labels';
 import { Sheet } from './Sheet';
+import { SessionWeather } from './SessionWeather';
 import { StopSheet } from './StopSheet';
 import { clockTime, formatTimer, useElapsed } from './use-field';
 import styles from './Field.module.css';
@@ -32,6 +33,7 @@ export function FlySession({ session, flight, flights }: { session: SessionView 
         {problem}
       </p>
       <FlightList flights={flights} />
+      <SessionWeather session={session} />
       <button type="button" class={styles.endButton} onClick={() => setOpen('end')}>
         End session
       </button>
@@ -106,7 +108,7 @@ function Ready({ session, attempt }: { session: SessionView; attempt(a: () => Pr
 
   return (
     <section aria-label="Start a flight" class={styles.start}>
-      <Arch label={`${session.spot.name} · Recreational`}>Ready</Arch>
+      <Arch label={`${session.spot.name} · ${session.mode === 'part107' ? 'Part 107' : 'Recreational'}`}>Ready</Arch>
       <div class={styles.chips}>
         <button type="button" class={styles.chip} onClick={() => setPicking('aircraft')} disabled={!aircraft}>
           <span class={styles.chipLabel}>Aircraft</span>

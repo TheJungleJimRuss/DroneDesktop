@@ -540,3 +540,103 @@
   color: var(--button-primary-fg);
   justify-content: center;
 }
+
+/* ---- session setup: mode, Part 107 details, weather ---- */
+
+.modeChoice {
+  border: 0;
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.modePills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.modePill {
+  position: relative;
+}
+
+.modePill input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.modePill span {
+  display: grid;
+  place-items: center;
+  min-height: var(--tap);
+  padding: 0 18px;
+  border: var(--border) solid var(--color-outline);
+  border-radius: var(--radius-pill);
+  background: var(--color-raised);
+  color: var(--color-ink);
+  font-weight: 700;
+}
+
+.modePill input:checked + span {
+  background: var(--choice-selected-bg);
+  color: var(--choice-selected-fg);
+  box-shadow: inset 0 0 0 2px var(--color-outline);
+}
+
+.modePill input:focus-visible + span {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.details {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+}
+
+.weatherBox {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 14px;
+  border: var(--border) dotted var(--color-dotted);
+  border-radius: var(--radius-card);
+  min-width: 0;
+}
+
+.weatherSummary {
+  min-height: var(--tap);
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.metarLink {
+  display: inline-block;
+  min-height: var(--tap);
+  padding: 10px 4px 0;
+  color: var(--color-ink);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* ---- Fly: the session's Part 107 details and weather ---- */
+
+.sessionInfo {
+  display: grid;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.sessionInfo h2 {
+  font-size: 26px;
+}
+
+.detailLine {
+  color: var(--color-secondary);
+  overflow-wrap: anywhere;
+}

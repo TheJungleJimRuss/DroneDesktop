@@ -14,7 +14,7 @@ export const BACKUP_MARKER = 'drone-logbook-backup';
 export const BACKUP_FORMAT = 1;
 
 /** Every table of the Dexie schema, in the order they are written. */
-export const BACKUP_TABLES = ['settings', 'aircraft', 'gear', 'flights', 'maintenance', 'packs', 'counters', 'spots', 'sessions'] as const;
+export const BACKUP_TABLES = ['settings', 'aircraft', 'gear', 'flights', 'maintenance', 'packs', 'counters', 'spots', 'sessions', 'weatherChecks'] as const;
 export type BackupTable = (typeof BACKUP_TABLES)[number];
 
 /** Settings that describe this device, not the logbook: never saved, never replaced by a restore. */

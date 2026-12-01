@@ -3,6 +3,7 @@ import { AddAircraft, AddGear, EditAircraft, EditGear, type Back } from '../airc
 import { BackupPage } from '../backup/BackupPage';
 import { hrefFor, route } from '../router';
 import { Appearance } from './Appearance';
+import { SpotPages } from './Spots';
 import { Screen } from './Screen';
 import styles from './More.module.css';
 
@@ -12,12 +13,18 @@ export function More() {
   const [page, ...rest] = route.value.rest;
   if (page === 'gear') return <GearPages rest={rest} />;
   if (page === 'backup') return <BackupPage />;
+  if (page === 'spots') return <SpotPages rest={rest} />;
   return (
     <Screen title="More" kicker="Aircraft, gear, papers and backup.">
       <ul class={styles.rows}>
         <li>
           <a class={styles.row} href={hrefFor('more', 'gear')}>
             Aircraft &amp; gear
+          </a>
+        </li>
+        <li>
+          <a class={styles.row} href={hrefFor('more', 'spots')}>
+            Spots
           </a>
         </li>
         <li>

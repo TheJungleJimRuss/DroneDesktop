@@ -1,7 +1,8 @@
-import type { AircraftRow, ChargeState, FlightRow, LogbookDb, PackRow, SessionRow, SpotRow } from './db';
+import type { AircraftRow, ChargeState, FlightRow, LogbookDb, PackRow, SessionRow, SpotRow, WeatherCheckRow } from './db';
 import type { Clock } from './index';
 
-export type { AircraftRow, FlightMode, PackRow, SessionEndReason, SpotRow } from './db';
+export type { AircraftRow, FlightMode, PackRow, SessionEndReason, SpotRow, WeatherCheckRow } from './db';
+export { CLOUDS, FLIGHT_MODES, PRECIPITATIONS, TEMPERATURES, VISIBILITIES, WIND_BANDS } from './db';
 
 /** How far from a saved spot the pilot may stand for it to count as "nearest". */
 export const NEAREST_SPOT_RANGE_M = 5_000;
@@ -10,6 +11,57 @@ export interface NewSpot {
   name: string;
   lat?: number;
   lon?: number;
+  metar?: string;
+  fria?: boolean;
+}
+
+export interface SpotChanges {
+  name: string;
+  /** Empty or undefined clears the station. */
+  metar?: string;
+  fria: boolean;
+}
+
+/** A saved spot with whether it can still be deleted (no session was ever flown there). */
+export interface SpotListItem extends SpotRow {
+  sessionCount: number;
+  deletable: boolean;
+}
+
+/** The picks of a weather check; leave out what you don't want to record. */
+export type WeatherPicks = Partial<Omit<WeatherCheckRow, 'id' | 'sessionId' | 'at'>>;
+
+export interface WeatherCheckView extends WeatherCheckRow {
+  /** Under 3 SM or a Low ceiling: shown as "Below 107.51 minimums", never a block. */
+  belowMinimums: boolean;
+}
+
+/** Whether a weather check's picks fall below the Part 107.51 minimums. */
+export const isBelowMinimums = (picks: Pick<WeatherPicks, 'visibility' | 'clouds'>): boolean =>
+  picks.visibility === 'under-3sm' || picks.clouds === 'low-ceiling';
+
+const PICK_KEYS = ['wind', 'gusty', 'visibility', 'clouds', 'temperature', 'precipitation'] as const;
+
+/** A METAR station code: 3-4 letters or digits, e.g. KAUS. Returns it upper-cased, or undefined when blank. */
+function cleanStation(raw: string | undefined): string | undefined {
+  const code = (raw ?? '').trim().toUpperCase();
+  if (!code) return undefined;
+  if (!/^[A-Z0-9]{3,4}$/.test(code)) throw new Error('A METAR station is 3 or 4 letters or digits, like KAUS');
+  return code;
+}
+
+/** What starting a session takes: Recreational by default; Part 107 adds its details; either may carry a first weather check. */
+export interface StartSessionInput {
+  spotId: number;
+  mode?: SessionRow['mode'];
+  /** Part 107 only. */
+  authorization?: string;
+  /** Part 107 only: the purpose or client. */
+  purpose?: string;
+  /** An optional first weather check, taken now. */
+  weather?: WeatherPicks;
+  /** When that weather check was taken; defaults to now. */
+  weatherAt?: Date;
 }
 
 /** What Stop records. Every field is optional: Stop is one tap away from "no crash, no note, now". */
@@ -55,6 +107,10 @@ export interface SessionView {
   mode: SessionRow['mode'];
   startedAt: string;
   spot: SpotRow;
+  authorization?: string;
+  purpose?: string;
+  /** Weather checks of the session, oldest first. */
+  weather: WeatherCheckView[];
 }
 
 /** What Fly and the running-flight bar show: the running session, its running flight and its finished flights. */
@@ -124,15 +180,44 @@ export function fieldCommands(db: LogbookDb, clock: Clock) {
     return Promise.all(rows.map((row) => view(row, aircraftById, packsByNumber)));
   }
 
+  const cleanPicks = (picks: WeatherPicks): WeatherPicks => {
+    const kept: Record<string, unknown> = {};
+    for (const key of PICK_KEYS) if (picks[key] !== undefined && (key !== 'gusty' || picks.gusty)) kept[key] = picks[key];
+    return kept as WeatherPicks;
+  };
+
+  /** Inside the caller's transaction (sessions, weatherChecks). */
+  async function addWeather(sessionId: number, picks: WeatherPicks, at?: Date): Promise<number> {
+    const kept = cleanPicks(picks);
+    if (Object.keys(kept).length === 0) throw new Error('Pick at least one thing about the weather');
+    const now = clock.now();
+    const when = at ?? now;
+    if (Number.isNaN(when.getTime())) throw new Error('That weather time is not a time');
+    if (when.getTime() > now.getTime()) throw new Error("A weather check can't be later than now");
+    const session = await db.sessions.get(sessionId);
+    if (!session) throw new Error('That session was not found');
+    if (session.endedAt !== undefined) throw new Error('That session has ended');
+    return db.weatherChecks.add({ sessionId, at: when.toISOString(), ...kept } as WeatherCheckRow);
+  }
+
+  async function weatherOf(sessionId: number): Promise<WeatherCheckView[]> {
+    const rows = await db.weatherChecks.where('sessionId').equals(sessionId).toArray();
+    rows.sort((a, b) => a.at.localeCompare(b.at) || a.id - b.id);
+    return rows.map((row) => ({ ...row, belowMinimums: isBelowMinimums(row) }));
+  }
+
   return {
     async addSpot(input: NewSpot): Promise<number> {
       const name = input.name.trim();
       if (!name) throw new Error('A name is needed');
       const located = input.lat !== undefined && input.lon !== undefined;
       if (located && !(Math.abs(input.lat!) <= 90 && Math.abs(input.lon!) <= 180)) throw new Error('Those coordinates are off the map');
+      const metar = cleanStation(input.metar);
       return db.spots.add({
         name,
         ...(located && { lat: input.lat, lon: input.lon }),
+        ...(metar && { metar }),
+        ...(input.fria && { fria: true }),
         addedAt: nowIso(),
       } as SpotRow);
     },
@@ -140,6 +225,60 @@ export function fieldCommands(db: LogbookDb, clock: Clock) {
     /** Saved spots, A-Z. */
     async spots(): Promise<SpotRow[]> {
       return (await db.spots.toArray()).sort((a, b) => collator.compare(a.name, b.name));
+    },
+
+    /** Edits a spot's name, METAR station and FRIA tick. */
+    async updateSpot(id: number, changes: SpotChanges): Promise<void> {
+      const name = changes.name.trim();
+      if (!name) throw new Error('A name is needed');
+      const metar = cleanStation(changes.metar);
+      await db.transaction('rw', db.spots, async () => {
+        const spot = await db.spots.get(id);
+        if (!spot) throw new Error('That spot was not found');
+        const { metar: _m, fria: _f, ...rest } = spot;
+        await db.spots.put({ ...rest, name, ...(metar && { metar }), ...(changes.fria && { fria: true }) });
+      });
+    },
+
+    /** Spots A-Z with how many sessions were flown at each; only a spot with none can be deleted. */
+    async spotList(): Promise<SpotListItem[]> {
+      return db.transaction('r', db.spots, db.sessions, async () => {
+        const counts = new Map<number, number>();
+        for (const session of await db.sessions.toArray()) counts.set(session.spotId, (counts.get(session.spotId) ?? 0) + 1);
+        return (await db.spots.toArray())
+          .sort((a, b) => collator.compare(a.name, b.name))
+          .map((spot) => ({ ...spot, sessionCount: counts.get(spot.id) ?? 0, deletable: !counts.has(spot.id) }));
+      });
+    },
+
+    async spot(id: number): Promise<SpotRow | undefined> {
+      return db.spots.get(id);
+    },
+
+    /** Deletes a spot no session used; a spot with sessions is kept (the screen hides Delete). */
+    async deleteSpot(id: number): Promise<void> {
+      await db.transaction('rw', db.spots, db.sessions, async () => {
+        if (!(await db.spots.get(id))) throw new Error('That spot was not found');
+        if ((await db.sessions.where('spotId').equals(id).count()) > 0) throw new Error('Sessions were flown at this spot, so it is kept');
+        await db.spots.delete(id);
+      });
+    },
+
+    /**
+     * Adds a weather check (now unless `at` is given: never in the future) to the running session.
+     * Needs at least one pick. Nothing is ever blocked by its content.
+     */
+    async addWeatherCheck(picks: WeatherPicks, at?: Date): Promise<number> {
+      return db.transaction('rw', db.sessions, db.weatherChecks, async () => {
+        const session = await runningSession();
+        if (!session) throw new Error('Start a session first');
+        return addWeather(session.id, picks, at);
+      });
+    },
+
+    /** A session's weather checks, oldest first, each with its below-minimums note. */
+    async weatherChecks(sessionId: number): Promise<WeatherCheckView[]> {
+      return weatherOf(sessionId);
     },
 
     /** The saved spot closest to a position, if one with coordinates lies within range. The screen supplies the GPS fix. */
@@ -156,16 +295,28 @@ export function fieldCommands(db: LogbookDb, clock: Clock) {
      * Starts a Recreational session at a spot and returns its id. A session already running at that spot
      * is kept; one at another spot ends now (reason 'another-spot'). A running flight must be stopped first.
      */
-    async startSession(input: { spotId: number }): Promise<number> {
-      return db.transaction('rw', db.spots, db.sessions, db.flights, async () => {
+    async startSession(input: StartSessionInput): Promise<number> {
+      const mode = input.mode ?? 'recreational';
+      const part107 = mode === 'part107';
+      const authorization = part107 ? (input.authorization ?? '').trim() : '';
+      const purpose = part107 ? (input.purpose ?? '').trim() : '';
+      return db.transaction('rw', [db.spots, db.sessions, db.flights, db.weatherChecks], async () => {
         if (!(await db.spots.get(input.spotId))) throw new Error('That spot was not found');
         const running = await runningSession();
         if (running) {
-          if (running.spotId === input.spotId) return running.id;
+          if (running.spotId === input.spotId && running.mode === mode) return running.id;
           if (await runningFlightRow(running.id)) throw new Error('Stop the running flight before starting a session somewhere else');
           await db.sessions.update(running.id, { endedAt: nowIso(), endReason: 'another-spot' });
         }
-        return db.sessions.add({ spotId: input.spotId, mode: 'recreational', startedAt: nowIso() } as SessionRow);
+        const id = await db.sessions.add({
+          spotId: input.spotId,
+          mode,
+          startedAt: nowIso(),
+          ...(authorization && { authorization }),
+          ...(purpose && { purpose }),
+        } as SessionRow);
+        if (input.weather && Object.keys(cleanPicks(input.weather)).length > 0) await addWeather(id, input.weather, input.weatherAt);
+        return id;
       });
     },
 
@@ -278,7 +429,7 @@ export function fieldCommands(db: LogbookDb, clock: Clock) {
 
     /** The running session, its running flight (restored from the stored start time) and its finished flights. */
     async fieldState(): Promise<FieldState> {
-      return db.transaction('r', [db.sessions, db.spots, db.flights, db.aircraft, db.packs], async () => {
+      return db.transaction('r', [db.sessions, db.spots, db.flights, db.aircraft, db.packs, db.weatherChecks], async () => {
         const session = await runningSession();
         if (!session) return { flights: [] };
         const spot = await db.spots.get(session.spotId);
@@ -289,6 +440,9 @@ export function fieldCommands(db: LogbookDb, clock: Clock) {
             mode: session.mode,
             startedAt: session.startedAt,
             spot: spot ?? { id: session.spotId, name: 'Unknown spot', addedAt: session.startedAt },
+            ...(session.authorization && { authorization: session.authorization }),
+            ...(session.purpose && { purpose: session.purpose }),
+            weather: await weatherOf(session.id),
           },
           flight: all.find((f) => f.endedAt === undefined && !f.stopMissed),
           flights: all.filter((f) => f.endedAt !== undefined || f.stopMissed),

@@ -380,7 +380,7 @@ describe('schema version 4', () => {
 
     const logbook = await openLogbook({ name, clock, storage: null });
     opened.push(logbook);
-    expect(logbook.schemaVersion).toBe(4);
+    expect(logbook.schemaVersion).toBe(6);
     expect((await logbook.aircraftGearList()).aircraft[0].items[0].name).toBe('Old');
     expect(await logbook.spots()).toEqual([]);
     expect((await logbook.fieldState()).session).toBeUndefined();
