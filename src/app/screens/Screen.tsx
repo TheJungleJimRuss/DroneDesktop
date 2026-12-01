@@ -9,17 +9,19 @@ export function Screen({ title, kicker, children }: { title: string; kicker: str
   return (
     <main class={styles.screen}>
       <header class={styles.top}>
+        <div class={styles.corner}>
+          <ZuluClock />
+          <ThemeToggle />
+        </div>
         <h1>{title}</h1>
         <p class={styles.kicker}>{kicker}</p>
-        <ThemeToggle />
-        <ZuluClock />
       </header>
       <div class={styles.body}>{children}</div>
     </main>
   );
 }
 
-/** UTC time under the Day / Night button, flipping on the minute. */
+/** UTC time beside the Day / Night button, flipping on the minute. */
 function ZuluClock() {
   const time = useMinuteClock();
   const zulu = formatZulu(time);

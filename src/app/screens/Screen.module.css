@@ -7,8 +7,17 @@
 }
 
 .top {
-  position: relative;
-  padding: calc(24px + env(safe-area-inset-top)) 64px 6px 20px;
+  display: flow-root;
+  padding: calc(24px + env(safe-area-inset-top)) 20px 6px 20px;
+}
+
+/* clock and Day / Night button, floated so a title too long to sit beside them drops below */
+.corner {
+  float: right;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: -10px -10px 0 8px;
 }
 
 .top h1 {
@@ -19,9 +28,6 @@
 }
 
 .themeToggle {
-  position: absolute;
-  right: 10px;
-  top: calc(14px + env(safe-area-inset-top));
   width: var(--tap);
   height: var(--tap);
   display: grid;
@@ -44,19 +50,15 @@
   stroke-linejoin: round;
 }
 
-/* centred under the Day / Night button, inside the header's right gutter */
 .zulu {
-  position: absolute;
-  right: 10px;
-  top: calc(14px + var(--tap) + env(safe-area-inset-top));
-  width: var(--tap);
-  text-align: center;
-  font-size: 14px;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 1;
+  font-weight: 700;
+  font-variation-settings: var(--display-axes), 'opsz' 72;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
   white-space: nowrap;
-  color: var(--color-secondary);
+  color: var(--color-title);
 }
 
 .kicker {
