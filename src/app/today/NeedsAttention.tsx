@@ -4,6 +4,7 @@ import { Sheet } from '../field/Sheet';
 import { useLogbook } from '../logbook-context';
 import { hrefFor } from '../router';
 import { useQuery } from '../use-query';
+import { REMINDER_ADVICE, reminderLabel } from '../packs/labels';
 import { crashCheckLabel, shortDate } from './labels';
 import styles from './Today.module.css';
 
@@ -37,6 +38,10 @@ function Item({ item }: { item: AttentionItem }) {
       return <AircraftCheck item={item} />;
     case 'pack-crash-check':
       return <PackCheck item={item} />;
+    case 'retire-hint':
+      return <RetireHint item={item} />;
+    case 'pack-reminder':
+      return <PackReminder item={item} />;
   }
 }
 
@@ -158,6 +163,41 @@ function PackCheck({ item }: { item: Extract<AttentionItem, { kind: 'pack-crash-
       <p class={styles.problem} role="alert">
         {problem}
       </p>
+    </li>
+  );
+}
+
+function RetireHint({ item }: { item: Extract<AttentionItem, { kind: 'retire-hint' }> }) {
+  const logbook = useLogbook();
+  const { problem, attempt } = useAttempt();
+  return (
+    <li class={styles.item}>
+      <span class={styles.what}>Retire? Pack {item.number}</span>
+      <span class={styles.when}>{item.reason === 'flagged' ? `Flagged ${item.flag}` : `${item.cycles} cycles`}</span>
+      <div class={styles.actions}>
+        <a class={styles.plain} href={hrefFor('packs', String(item.number))} aria-label={`Open pack ${item.number}`}>
+          Open pack
+        </a>
+        {item.reason === 'cycles' && (
+          <button type="button" class={styles.button} aria-label={`Keep flying: pack ${item.number}`} onClick={() => attempt(() => logbook.keepFlying(item.number))}>
+            Keep flying
+          </button>
+        )}
+      </div>
+      <p class={styles.problem} role="alert">
+        {problem}
+      </p>
+    </li>
+  );
+}
+
+function PackReminder({ item }: { item: Extract<AttentionItem, { kind: 'pack-reminder' }> }) {
+  return (
+    <li class={styles.item}>
+      <a class={styles.reminder} href={hrefFor('packs', 'waiting', item.reason)}>
+        <span class={styles.what}>{reminderLabel(item.reason, item.count)}</span>
+        <span class={styles.when}>{REMINDER_ADVICE[item.reason]}</span>
+      </a>
     </li>
   );
 }

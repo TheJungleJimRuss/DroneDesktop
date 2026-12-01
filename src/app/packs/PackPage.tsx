@@ -7,6 +7,7 @@ import { useQuery } from '../use-query';
 import { crashCheckLabel } from '../today/labels';
 import { FitsPicker } from './FitsPicker';
 import { ageLabel, cyclesLabel, specLabel, STATE_LABELS } from './labels';
+import { PackNotes } from './PackNotes';
 import { StateChip } from './StateChip';
 import styles from './Packs.module.css';
 
@@ -53,12 +54,44 @@ function Loaded({ pack, aircraft }: { pack: Pack; aircraft: Parameters<typeof Fi
         </section>
       )}
 
+      {!retired && pack.hint && (
+        <section class={styles.group} aria-labelledby="retire-hint">
+          <h2 id="retire-hint" class={styles.heading}>
+            Retire?
+          </h2>
+          {pack.hint === 'flagged' ? (
+            <>
+              <p class={styles.healthLine}>Flagged {pack.flag}</p>
+              <p class={styles.hint}>Add an OK again note below if it checks out, or retire it.</p>
+            </>
+          ) : (
+            <>
+              <p class={styles.healthLine}>{cyclesLabel(pack.cycles)}</p>
+              <p class={styles.hint}>This pack has had a long life. Retire it, or keep flying and be asked again in 50 cycles.</p>
+              <div class={styles.actions}>
+                <button type="button" class={styles.secondary} onClick={() => attempt(() => logbook.keepFlying(pack.number))}>
+                  Keep flying
+                </button>
+              </div>
+            </>
+          )}
+        </section>
+      )}
+
+      {!retired && pack.reminder && (
+        <p class={styles.hint}>
+          {pack.reminder === 'charged' ? 'Charged 3+ days. Store it, or fly it.' : 'Used 7+ days. Charge it or store it.'}
+        </p>
+      )}
+
       {!retired && (
         <section class={styles.group} aria-label="Charge state">
           <h2 class={styles.heading}>Move to</h2>
           <MoveButtons pack={pack} attempt={attempt} />
         </section>
       )}
+
+      <PackNotes number={pack.number} />
 
       <section class={styles.group} aria-label="Cells and capacity">
         <h2 class={styles.heading}>Cells and capacity</h2>

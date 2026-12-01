@@ -1,6 +1,7 @@
-import type { AircraftRow, ChargeState, FlightMode, FlightRow, LogbookDb, PackRow, SessionRow, SpotRow, WeatherCheckRow } from './db';
+import type { AircraftRow, ChargeState, FlightMode, FlightRow, LogbookDb, PackNoteRow, PackRow, SessionRow, SpotRow, WeatherCheckRow } from './db';
 import type { Clock } from './index';
 import { preflightProgress, type PreflightProgress } from './checklists';
+import { enterState, packFlags, type PackFlag } from './pack-health';
 
 export type { AircraftRow, FlightMode, PackRow, SessionEndReason, SpotRow, WeatherCheckRow } from './db';
 export { CLOUDS, FLIGHT_MODES, PRECIPITATIONS, TEMPERATURES, VISIBILITIES, WIND_BANDS } from './db';
@@ -71,13 +72,15 @@ export interface StopInput {
   crash?: boolean;
   /** Part 107 crashes only: "Anyone hurt, or over $500 damage to other property?" Defaults to No. */
   accident?: boolean;
+  /** "Pack puffed": saves a Puffed note on the flight's pack, which flags it. */
+  packPuffed?: boolean;
   note?: string;
   /** Defaults to now; never before the start or in the future. */
   endedAt?: Date;
 }
 
 /** One pack in the Start picker: fitting packs come first. */
-export type PickerPack = PackRow & { fit: boolean; lastFlownAt?: string };
+export type PickerPack = PackRow & { fit: boolean; lastFlownAt?: string; /** Puffed or Damaged until OK again: Start warns and never suggests it. */ flag?: PackFlag };
 
 export interface StartSuggestion {
   aircraft?: AircraftRow;
@@ -164,7 +167,9 @@ export function fieldCommands(db: LogbookDb, clock: Clock) {
       accident: session?.mode === 'part107' ? input.accident === true : undefined,
     });
     // Stop sets Used; Charged -> Used, Used -> Used and Storage -> Used add no cycle.
-    await db.packs.update(flight.packId, { chargeState: 'used' });
+    const pack = await db.packs.get(flight.packId);
+    if (pack) await db.packs.update(pack.number, enterState(pack, 'used', now.toISOString()));
+    if (input.packPuffed) await db.packNotes.add({ packId: flight.packId, at: ended.toISOString(), kind: 'puffed', text: '' } as PackNoteRow);
   }
 
   async function view(row: FlightRow, aircraft: Map<number, AircraftRow>, packs: Map<number, PackRow>, mode: FlightMode): Promise<FlightView> {
@@ -356,7 +361,7 @@ export function fieldCommands(db: LogbookDb, clock: Clock) {
      * in the same transaction: if the stop details are wrong, nothing changes.
      */
     async endSession(stop: StopInput = {}): Promise<void> {
-      await db.transaction('rw', db.sessions, db.flights, db.packs, async () => {
+      await db.transaction('rw', db.sessions, db.flights, db.packs, db.packNotes, async () => {
         const session = await runningSession();
         if (!session) throw new Error('There is no session to end');
         const flight = await runningFlightRow(session.id);
@@ -399,7 +404,7 @@ export function fieldCommands(db: LogbookDb, clock: Clock) {
 
     /** Stops the running flight: end time, crash flag and note, and the pack goes to Used, in one transaction. */
     async stopFlight(input: StopInput): Promise<void> {
-      await db.transaction('rw', db.sessions, db.flights, db.packs, async () => {
+      await db.transaction('rw', db.sessions, db.flights, db.packs, db.packNotes, async () => {
         const session = await runningSession();
         const flight = session && (await runningFlightRow(session.id));
         if (!flight) throw new Error('There is no flight to stop');
@@ -423,7 +428,8 @@ export function fieldCommands(db: LogbookDb, clock: Clock) {
      * falling back to a fitting Used pack. `packs` is the picker: fitting first, then by charge state.
      */
     async startSuggestion(aircraftId?: number): Promise<StartSuggestion> {
-      return db.transaction('r', db.aircraft, db.packs, db.flights, async () => {
+      return db.transaction('r', db.aircraft, db.packs, db.flights, db.packNotes, async () => {
+        const flags = await packFlags(db);
         const active = (await db.aircraft.toArray())
           .filter((a) => !a.retired)
           .sort((a, b) => collator.compare(a.name, b.name));
@@ -444,6 +450,7 @@ export function fieldCommands(db: LogbookDb, clock: Clock) {
           .map((p) => ({
             ...p,
             fit: aircraft !== undefined && p.fits.includes(aircraft.id),
+            ...(flags.has(p.number) && { flag: flags.get(p.number) }),
             ...(lastFlown.has(p.number) && { lastFlownAt: lastFlown.get(p.number) }),
           }))
           .sort(
@@ -453,7 +460,7 @@ export function fieldCommands(db: LogbookDb, clock: Clock) {
               (a.lastFlownAt ?? '').localeCompare(b.lastFlownAt ?? '') ||
               a.number - b.number,
           );
-        const pack = packs.find((p) => p.fit && (p.chargeState === 'charged' || p.chargeState === 'used'));
+        const pack = packs.find((p) => p.fit && !p.flag && (p.chargeState === 'charged' || p.chargeState === 'used'));
         return { aircraft, pack, packs };
       });
     },

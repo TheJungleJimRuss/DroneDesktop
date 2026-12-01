@@ -36,7 +36,8 @@ const BACKUP_FIXTURES: Record<string, Record<string, unknown>> = {
     accident: true, reportedOn: '2026-11-22', reportRef: 'DZ-1', aircraftCheckedAt: '2026-11-21T08:00:00.000Z', packCheckedAt: '2026-11-21T08:01:00.000Z',
   },
   maintenance: { id: 1, aircraftId: 1 },
-  packs: { number: 1, chargeState: 'used', cells: 6, capacity: 1300, cycles: 2, fits: [1], addedAt: '2026-11-01T00:00:00.000Z' },
+  packs: { number: 1, chargeState: 'used', cells: 6, capacity: 1300, cycles: 2, fits: [1], addedAt: '2026-11-01T00:00:00.000Z', stateSince: '2026-11-20T10:05:00.000Z', cycleHintAt: 200 },
+  packNotes: { id: 1, packId: 1, at: '2026-11-21T08:00:00.000Z', kind: 'puffed', text: 'Swollen at the corner' },
   counters: { name: 'packNumber', value: 1 },
   spots: { id: 1, name: 'Field', lat: 1.5, lon: 2.5, addedAt: '2026-11-01T00:00:00.000Z', metar: 'KDEN', fria: true },
   sessions: {
@@ -133,6 +134,14 @@ describe('round trip', () => {
     db.close();
     await logbook.restoreBackup(file.text);
     expect((await dump()).aircraft).toEqual([BACKUP_FIXTURES.aircraft]);
+  });
+
+  it('restores a file saved before pack notes existed, with no notes', async () => {
+    const logbook = await fresh();
+    await seed();
+    const { packNotes: _notes, ...tables } = emptyTables();
+    await logbook.restoreBackup(goodFile({ tables }));
+    expect((await dump()).packNotes).toEqual([]);
   });
 
   it('leaves the device-local last-backup date out of the file', async () => {

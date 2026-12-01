@@ -5,11 +5,13 @@ import { checklistCommands } from './checklists';
 import { crashCommands } from './crashes';
 import { fieldCommands } from './field';
 import { packCommands } from './packs';
+import { packHealthCommands } from './pack-health';
 import { sessionEndCommands } from './session-end';
 import { todayCommands } from './today';
 
 export * from './aircraft-gear';
 export * from './packs';
+export * from './pack-health';
 export * from './field';
 export * from './session-end';
 export * from './checklists';
@@ -57,6 +59,7 @@ export interface LogbookOptions {
 export type AircraftGearCommands = ReturnType<typeof aircraftGearCommands>;
 
 export type PackCommands = ReturnType<typeof packCommands>;
+export type PackHealthCommands = ReturnType<typeof packHealthCommands>;
 
 export type FieldCommands = ReturnType<typeof fieldCommands>;
 
@@ -69,6 +72,7 @@ export type TodayCommands = ReturnType<typeof todayCommands>;
 export interface Logbook
   extends AircraftGearCommands,
     PackCommands,
+    PackHealthCommands,
     FieldCommands,
     SessionEndCommands,
     BackupCommands,
@@ -105,6 +109,7 @@ export async function openLogbook(options: LogbookOptions): Promise<Logbook> {
   return {
     ...aircraftGearCommands(db, options.clock),
     ...packCommands(db, options.clock),
+    ...packHealthCommands(db, options.clock),
     ...fieldCommands(db, options.clock),
     ...sessionEndCommands(db, options.clock),
     ...checklistCommands(db, options.clock),

@@ -1,5 +1,6 @@
 import type { FlightRow, LogbookDb, SessionRow, SpotRow } from './db';
 import type { Clock } from './index';
+import { enterState } from './pack-health';
 
 /** No Start or Stop for this long and a session closes itself. */
 export const STALE_AFTER_MS = 3 * 60 * 60 * 1000;
@@ -139,7 +140,8 @@ export function sessionEndCommands(db: LogbookDb, clock: Clock) {
         const endedAt = ends.reduce((a, b) => (a > b ? a : b));
         if (running) {
           await db.flights.update(running.id, { stopMissed: true });
-          await db.packs.update(running.packId, { chargeState: 'used' });
+          const pack = await db.packs.get(running.packId);
+          if (pack) await db.packs.update(pack.number, enterState(pack, 'used', clock.now().toISOString()));
         }
         await db.sessions.update(session.id, { endedAt, endReason: 'stale' });
         const spot = await db.spots.get(session.spotId);

@@ -180,7 +180,7 @@ describe('schema version 5', () => {
 
     const logbook = await openLogbook({ name, clock, storage: null });
     opened.push(logbook);
-    expect(logbook.schemaVersion).toBe(6);
+    expect(logbook.schemaVersion).toBe(7);
     expect(await logbook.preflight(1)).toBeUndefined();
     expect(await logbook.preflightStatus(1)).toBe('skipped');
     expect((await logbook.checklist('recreational')).isDefault).toBe(true);

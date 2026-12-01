@@ -26,7 +26,7 @@ afterEach(async () => {
 describe('logbook data module', () => {
   it('opens at the latest schema version', async () => {
     const logbook = await fresh();
-    expect(logbook.schemaVersion).toBe(6);
+    expect(logbook.schemaVersion).toBe(7);
   });
 
   it('upgrades a version 1 database, keeping its settings and adding empty aircraft and gear', async () => {
@@ -37,7 +37,7 @@ describe('logbook data module', () => {
     v1.close();
     const logbook = await openLogbook({ name, clock: fixedClock });
     opened.push(logbook);
-    expect(logbook.schemaVersion).toBe(6);
+    expect(logbook.schemaVersion).toBe(7);
     expect(await logbook.readSettings()).toEqual({ theme: 'night' });
     expect(await logbook.aircraftCount()).toBe(0);
   });
@@ -63,7 +63,7 @@ describe('logbook data module', () => {
     v2.close();
     const logbook = await openLogbook({ name, clock: fixedClock });
     opened.push(logbook);
-    expect(logbook.schemaVersion).toBe(6);
+    expect(logbook.schemaVersion).toBe(7);
     expect((await logbook.aircraft(1))?.name).toBe('Nazgul');
     expect((await logbook.packList()).charged).toEqual([]);
     expect(await logbook.addPacks({ count: 1 })).toEqual([1]);

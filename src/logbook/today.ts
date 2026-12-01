@@ -1,6 +1,7 @@
 import type { AircraftKind, LogbookDb, SessionRow } from './db';
 import { crashCheckCounts, daysBetween, localDate, reportByDate } from './crashes';
 import type { Clock } from './index';
+import { healthOf, packFlags, type PackFlag, type PackReminderReason, type RetireReason } from './pack-health';
 
 /** The slots of the needs-attention list, in the order they appear. Later tickets fill the empty ones. */
 export const ATTENTION_SLOTS = [
@@ -44,8 +45,28 @@ export interface PackCrashCheckItem {
   crashes: number;
 }
 
-/** One line of needs attention. Tickets 10-13 and 17 add their kinds to this union as they fill their slots. */
-export type AttentionItem = AccidentItem | AircraftCrashCheckItem | PackCrashCheckItem;
+/** A pack that is flagged or has reached its cycle count: "Retire?". One line per pack. */
+export interface RetireHintItem {
+  kind: 'retire-hint';
+  key: string;
+  number: number;
+  reason: RetireReason;
+  /** The flag behind a 'flagged' hint. */
+  flag?: PackFlag;
+  cycles: number;
+}
+
+/** Packs left Charged 3+ days or Used 7+ days: one line per reason, opening Packs filtered to `numbers`. */
+export interface PackReminderItem {
+  kind: 'pack-reminder';
+  key: string;
+  reason: PackReminderReason;
+  numbers: number[];
+  count: number;
+}
+
+/** One line of needs attention. Tickets 10, 11 and 17 add their kinds to this union as they fill their slots. */
+export type AttentionItem = AccidentItem | AircraftCrashCheckItem | PackCrashCheckItem | RetireHintItem | PackReminderItem;
 
 /** A pack on Today. */
 export interface TodayPack {
@@ -111,21 +132,51 @@ export function todayCommands(db: LogbookDb, clock: Clock) {
 
   const empty: Builder = async () => [];
 
+  /** Every active pack with its health, by number. */
+  const packHealth = async () => {
+    const [packs, flags] = await Promise.all([db.packs.toArray(), packFlags(db)]);
+    const now = clock.now();
+    return packs
+      .filter((p) => p.chargeState !== 'retired')
+      .sort((a, b) => a.number - b.number)
+      .map((pack) => ({ pack, health: healthOf(pack, flags.get(pack.number), now) }));
+  };
+
+  const retireHints: Builder = async () =>
+    (await packHealth())
+      .filter(({ health }) => health.hint !== undefined)
+      .map(({ pack, health }): RetireHintItem => ({
+        kind: 'retire-hint',
+        key: `retire-${pack.number}`,
+        number: pack.number,
+        reason: health.hint!,
+        ...(health.flag && { flag: health.flag }),
+        cycles: pack.cycles,
+      }));
+
+  const packReminders: Builder = async () => {
+    const all = await packHealth();
+    return (['charged', 'used'] as const).flatMap((reason): PackReminderItem[] => {
+      const numbers = all.filter(({ health }) => health.reminder === reason).map(({ pack }) => pack.number);
+      return numbers.length ? [{ kind: 'pack-reminder', key: `reminder-${reason}`, reason, numbers, count: numbers.length }] : [];
+    });
+  };
+
   /** One builder per slot; a later ticket replaces its `empty`. Retired aircraft, gear and packs never show. */
   const builders: Record<AttentionSlot, Builder> = {
     accident: accidents,
     'aircraft-crash-check': aircraftChecks,
     'pack-crash-check': packChecks,
-    'retire-hint': empty, // ticket 12
+    'retire-hint': retireHints,
     'inspection-due': empty, // ticket 11
     expiry: empty, // ticket 17
-    'pack-reminder': empty, // ticket 12
+    'pack-reminder': packReminders,
   };
 
   return {
     /** Everything that needs attention, as one list in the slots' order (accidents first). */
     async needsAttention(): Promise<AttentionItem[]> {
-      return db.transaction('r', [db.flights, db.aircraft, db.packs, db.sessions], async () => {
+      return db.transaction('r', [db.flights, db.aircraft, db.packs, db.packNotes, db.sessions], async () => {
         const lists = await Promise.all(ATTENTION_SLOTS.map((slot) => builders[slot]()));
         return lists.flat();
       });

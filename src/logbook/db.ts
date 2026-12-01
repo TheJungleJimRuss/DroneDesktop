@@ -164,6 +164,23 @@ export interface PackRow {
   fits: number[];
   /** ISO time from the logbook clock; age counts from here. */
   addedAt: string;
+  /** Version 7: ISO time the pack entered its charge state; absent on older packs, which count from `addedAt`. */
+  stateSince?: string;
+  /** Version 7: the cycle count at which the Retire? hint shows; 150 when absent. "Keep flying" raises it by 50. */
+  cycleHintAt?: number;
+}
+
+export const PACK_NOTE_KINDS = ['puffed', 'damaged', 'ok', 'other'] as const;
+export type PackNoteKind = (typeof PACK_NOTE_KINDS)[number];
+
+/** Version 7: a dated note on a pack's page. Puffed and Damaged flag the pack until a later OK again. */
+export interface PackNoteRow {
+  id: number;
+  packId: number;
+  /** ISO time the note was added (from the logbook clock). */
+  at: string;
+  kind: PackNoteKind;
+  text: string;
 }
 
 /** Named counters that only rise, e.g. `packNumber` holds the last pack number handed out. */
@@ -188,6 +205,7 @@ export class LogbookDb extends Dexie {
   sessions!: EntityTable<SessionRow, 'id'>;
   weatherChecks!: EntityTable<WeatherCheckRow, 'id'>;
   packs!: EntityTable<PackRow, 'number'>;
+  packNotes!: EntityTable<PackNoteRow, 'id'>;
   counters!: EntityTable<CounterRow, 'name'>;
   checklists!: EntityTable<ChecklistRow, 'mode'>;
 
@@ -221,6 +239,11 @@ export class LogbookDb extends Dexie {
     // new table, indexed by session.
     this.version(6).stores({
       weatherChecks: '++id, sessionId',
+    });
+    // Ticket 09. Pack notes are a new table, indexed by pack. Packs gain optional `stateSince` and
+    // `cycleHintAt`, unindexed: a pack without them counts from `addedAt` and hints at 150 cycles.
+    this.version(7).stores({
+      packNotes: '++id, packId',
     });
   }
 }

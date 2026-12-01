@@ -1,20 +1,45 @@
 import { useState } from 'preact/hooks';
 import type { Pack } from '../../logbook';
 import { useLogbook } from '../logbook-context';
-import { hrefFor } from '../router';
+import { hrefFor, route } from '../router';
 import { Screen } from '../screens/Screen';
 import { useQuery } from '../use-query';
 import { crashCheckLabel } from '../today/labels';
-import { ageLabel, cyclesLabel, specLabel, STATE_LABELS } from './labels';
+import { ageLabel, cyclesLabel, REMINDER_ADVICE, reminderLabel, specLabel, STATE_LABELS } from './labels';
 import { StateChip } from './StateChip';
 import styles from './Packs.module.css';
+
+/** `#/packs/waiting/charged` or `/used`: the packs behind one of Today's pack reminders. */
+function waitingFilter(): 'charged' | 'used' | undefined {
+  const [page, reason] = route.value.rest;
+  return page === 'waiting' && (reason === 'charged' || reason === 'used') ? reason : undefined;
+}
 
 /** The Packs tab: Charged, Used and Storage sections with Retired behind "Show retired". */
 export function PackList() {
   const list = useQuery((logbook) => logbook.packList());
   const [showRetired, setShowRetired] = useState(false);
+  const waiting = waitingFilter();
   const kicker = 'Charged, used and in storage.';
   if (!list) return <Screen title="Packs" kicker={kicker} />;
+  if (waiting) {
+    const packs = (waiting === 'charged' ? list.charged : list.used).filter((p) => p.reminder === waiting);
+    return (
+      <Screen title="Packs" kicker={waiting === 'charged' ? 'Charged for a while. Store them.' : 'Used for a while. Charge or store them.'}>
+        <div class={styles.filterLine}>
+          <span class={styles.healthLine}>{reminderLabel(waiting, packs.length)}</span>
+          <a href={hrefFor('packs')}>Show all packs</a>
+        </div>
+        <p class={styles.hint}>{REMINDER_ADVICE[waiting]}</p>
+        {packs.length === 0 && <p class={styles.empty}>Nothing is waiting now.</p>}
+        <ul class={styles.cards}>
+          {packs.map((pack) => (
+            <PackCard key={pack.number} pack={pack} />
+          ))}
+        </ul>
+      </Screen>
+    );
+  }
   const active = list.charged.length + list.used.length + list.storage.length;
   return (
     <Screen title="Packs" kicker={kicker}>
@@ -66,7 +91,7 @@ function PackCard({ pack }: { pack: Pack }) {
         <span class={styles.facts}>
           {cyclesLabel(pack.cycles)} · {ageLabel(pack.ageDays)}
         </span>
-        {pack.crashChecks > 0 && pack.chargeState !== 'retired' && <span class={styles.crash}>{crashCheckLabel(pack.crashChecks)}</span>}
+        <Badges pack={pack} />
       </a>
       {next ? (
         <StateChip
@@ -78,5 +103,27 @@ function PackCard({ pack }: { pack: Pack }) {
         <StateChip state={pack.chargeState} />
       )}
     </li>
+  );
+}
+
+/** Quiet marks on a pack card: a flag, a Retire? hint, a reminder and a crash check. Retired packs carry none. */
+function Badges({ pack }: { pack: Pack }) {
+  if (pack.chargeState === 'retired') return null;
+  const marks = [
+    pack.flag && `Flagged ${pack.flag}`,
+    pack.hint && 'Retire?',
+    pack.reminder === 'charged' && 'Charged 3+ days',
+    pack.reminder === 'used' && 'Used 7+ days',
+    pack.crashChecks > 0 && crashCheckLabel(pack.crashChecks),
+  ].filter((mark): mark is string => typeof mark === 'string');
+  if (marks.length === 0) return null;
+  return (
+    <span class={styles.badges}>
+      {marks.map((mark) => (
+        <span key={mark} class={styles.badge}>
+          {mark}
+        </span>
+      ))}
+    </span>
   );
 }

@@ -91,6 +91,16 @@
   text-decoration: underline;
 }
 
+/* a pack reminder is one tap target: the whole line opens Packs filtered to those packs */
+.reminder {
+  display: grid;
+  gap: 4px;
+  min-height: var(--tap);
+  align-content: center;
+  color: inherit;
+  text-decoration: none;
+}
+
 /* ---- packs ---- */
 
 .packs {

@@ -46,6 +46,23 @@ async function stopping(mode: FlightMode) {
   );
 }
 
+describe('the Pack puffed toggle', () => {
+  it('flags the pack when Stop is tapped with it on', async () => {
+    await stopping('recreational');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Pack puffed' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
+    await waitFor(async () => expect((await logbook.fieldState()).flight).toBeUndefined());
+    expect((await logbook.packList()).used[0].flag).toBe('puffed');
+  });
+
+  it('leaves the pack unflagged when it stays off', async () => {
+    await stopping('recreational');
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
+    await waitFor(async () => expect((await logbook.fieldState()).flight).toBeUndefined());
+    expect((await logbook.packList()).used[0].flag).toBeUndefined();
+  });
+});
+
 const question = () => screen.queryByText('Anyone hurt, or over $500 damage to other property?');
 
 describe('the Part 107 crash question', () => {

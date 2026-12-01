@@ -14,6 +14,7 @@ const hhmm = (date: Date) => `${String(date.getHours()).padStart(2, '0')}:${Stri
 export function StopSheet({ flight, ending, onClose }: { flight: FlightView; ending?: boolean; onClose(): void }) {
   const logbook = useLogbook();
   const [crash, setCrash] = useState(false);
+  const [packPuffed, setPackPuffed] = useState(false);
   const [accident, setAccident] = useState(false);
   const [note, setNote] = useState('');
   const [time, setTime] = useState(() => hhmm(logbook.clock.now()));
@@ -30,7 +31,7 @@ export function StopSheet({ flight, ending, onClose }: { flight: FlightView; end
       endedAt = logbook.clock.now();
       endedAt.setHours(h, m, 0, 0);
     }
-    const stop = { crash, note, ...(crash && flight.mode === 'part107' && { accident }), ...(endedAt && { endedAt }) };
+    const stop = { crash, note, ...(packPuffed && { packPuffed }), ...(crash && flight.mode === 'part107' && { accident }), ...(endedAt && { endedAt }) };
     (ending ? logbook.endSession(stop) : logbook.stopFlight(stop)).then(onClose, (error: unknown) =>
       setProblem(error instanceof Error ? error.message : String(error)),
     );
@@ -46,6 +47,11 @@ export function StopSheet({ flight, ending, onClose }: { flight: FlightView; end
           <input type="checkbox" checked={crash} onChange={(e) => setCrash(e.currentTarget.checked)} />
           <span>Crashed</span>
         </label>
+        <label class={styles.crashTick}>
+          <input type="checkbox" checked={packPuffed} onChange={(e) => setPackPuffed(e.currentTarget.checked)} />
+          <span>Pack puffed</span>
+        </label>
+        {packPuffed && <p class={styles.hint}>Pack {flight.pack.number} is flagged until you add an OK again note.</p>}
         {crash && flight.mode === 'part107' && (
           <fieldset class={styles.field}>
             <legend class={styles.label}>Anyone hurt, or over $500 damage to other property?</legend>

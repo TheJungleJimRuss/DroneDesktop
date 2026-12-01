@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import type { AircraftRow, FieldState, FlightView, PickerPack, SessionView } from '../../logbook';
+import type { AircraftRow, FieldState, FlightView, PackFlag, PickerPack, SessionView } from '../../logbook';
 import { useLogbook } from '../logbook-context';
 import { hrefFor } from '../router';
 import { useQuery } from '../use-query';
@@ -96,6 +96,7 @@ function Arch({ children, label }: { children: string; label: string }) {
 function Running({ flight, onStop, attempt }: { flight: FlightView; onStop(): void; attempt(a: () => Promise<unknown>): void }) {
   const logbook = useLogbook();
   const seconds = useElapsed(flight.startedAt);
+  const flag = useQuery((l) => l.pack(flight.pack.number).then((p) => p?.flag), [flight.pack.number]);
   return (
     <section aria-label="Running flight" class={styles.start}>
       <Arch label={`Flying · started ${clockTime(flight.startedAt)}`}>{formatTimer(seconds)}</Arch>
@@ -110,7 +111,7 @@ function Running({ flight, onStop, attempt }: { flight: FlightView; onStop(): vo
           <span class={styles.chipValue}>Pack {flight.pack.number}</span>
         </div>
       </div>
-      <Notes startedOn={flight.startedOn} fits={flight.fits} aircraftName={flight.aircraft.name} onFit={() => attempt(() => logbook.addPackFit(flight.pack.number, flight.aircraft.id))} />
+      <Notes startedOn={flight.startedOn} flag={flag} fits={flight.fits} aircraftName={flight.aircraft.name} onFit={() => attempt(() => logbook.addPackFit(flight.pack.number, flight.aircraft.id))} />
       <button type="button" class={styles.stop} onClick={onStop}>
         Stop
       </button>
@@ -170,6 +171,7 @@ function Ready({
       {aircraft && pack && (
         <Notes
           startedOn={pack.chargeState}
+          flag={pack.flag}
           fits={pack.fit}
           aircraftName={aircraft.name}
           onFit={() => attempt(() => logbook.addPackFit(pack.number, aircraft.id))}
@@ -244,10 +246,11 @@ function CrashMarks({ aircraft, packNumber, attempt }: { aircraft: AircraftRow; 
   );
 }
 
-/** Light warnings, never blocks: a pack that isn't charged, and a pack not yet marked as fitting. */
-function Notes({ startedOn, fits, aircraftName, onFit }: { startedOn: string; fits: boolean; aircraftName: string; onFit(): void }) {
+/** Light warnings, never blocks: a flagged pack, a pack that isn't charged, and a pack not yet marked as fitting. */
+function Notes({ startedOn, flag, fits, aircraftName, onFit }: { startedOn: string; flag?: PackFlag; fits: boolean; aircraftName: string; onFit(): void }) {
   return (
     <>
+      {flag && <p class={styles.note}>This pack is flagged {flag}. Look it over before you fly it, or add an OK again note on its page.</p>}
       {startedOn === 'used' && <p class={styles.note}>This pack is Used: it hasn't been charged since its last flight. It adds no cycle.</p>}
       {startedOn === 'storage' && <p class={styles.note}>This pack is in Storage, not charged.</p>}
       {!fits && (
@@ -313,6 +316,7 @@ function PackPicker({
                 Pack {p.number} <span class={styles.pickHint}>{specLabel(p)}</span>
               </span>
               <span class={styles.pickState}>
+                {p.flag && <span class={styles.pickHint}>{p.flag}</span>}
                 {!p.fit && <span class={styles.pickHint}>doesn't fit</span>}
                 <StateChip state={p.chargeState} />
               </span>

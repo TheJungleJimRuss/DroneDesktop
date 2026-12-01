@@ -14,7 +14,9 @@ export const BACKUP_MARKER = 'drone-logbook-backup';
 export const BACKUP_FORMAT = 1;
 
 /** Every table of the Dexie schema, in the order they are written. */
-export const BACKUP_TABLES = ['settings', 'aircraft', 'gear', 'flights', 'maintenance', 'packs', 'counters', 'spots', 'sessions', 'weatherChecks', 'checklists'] as const;
+export const BACKUP_TABLES = ['settings', 'aircraft', 'gear', 'flights', 'maintenance', 'packs', 'packNotes', 'counters', 'spots', 'sessions', 'weatherChecks', 'checklists'] as const;
+/** Tables added after format 1 first shipped: an older file without them restores as empty ones. */
+const LATER_TABLES: readonly BackupTable[] = ['packNotes'];
 export type BackupTable = (typeof BACKUP_TABLES)[number];
 
 /** Settings that describe this device, not the logbook: never saved, never replaced by a restore. */
@@ -85,6 +87,8 @@ export function parseBackup(text: string): BackupDocument {
     throw new BackupError('That backup file is damaged', 'corrupt');
   }
   const upgraded = upgradeBackup(doc as BackupDocument);
+  // a file saved before the table existed has none of its rows
+  for (const name of LATER_TABLES) upgraded.tables[name] ??= [];
   for (const name of BACKUP_TABLES) {
     const rows = upgraded.tables[name];
     if (!Array.isArray(rows) || rows.some((row) => row === null || typeof row !== 'object' || Array.isArray(row))) {

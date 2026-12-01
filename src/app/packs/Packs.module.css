@@ -302,3 +302,79 @@
   font-weight: 700;
   color: var(--color-warn);
 }
+
+/* ---- pack health ---- */
+.timeline {
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+
+.note {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--color-raised);
+  border: var(--border) solid var(--color-outline);
+  border-radius: var(--radius-card);
+}
+
+.noteText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.noteKind {
+  font-weight: 800;
+  font-size: 18px;
+}
+
+.noteFlag {
+  color: var(--color-warn);
+}
+
+.noteBody {
+  overflow-wrap: anywhere;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+/* a quiet mark, not a button: outlined, warn-coloured words on the card */
+.badge {
+  padding: 2px 10px;
+  border: var(--border) solid var(--color-warn);
+  border-radius: var(--radius-pill);
+  color: var(--color-warn);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.filterLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 14px;
+}
+
+.filterLine a {
+  display: inline-grid;
+  place-items: center;
+  min-height: var(--tap);
+  color: var(--color-ink);
+  font-weight: 800;
+}
+
+.healthLine {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-warn);
+}

@@ -1,4 +1,4 @@
-import type { ChargeState, Pack } from '../../logbook';
+import type { ChargeState, Pack, PackNoteKind } from '../../logbook';
 
 export const STATE_LABELS: Record<ChargeState, string> = {
   charged: 'Charged',
@@ -21,3 +21,17 @@ export function ageLabel(days: number): string {
 }
 
 export const cyclesLabel = (cycles: number): string => (cycles === 1 ? '1 cycle' : `${cycles} cycles`);
+
+export const NOTE_LABELS: Record<PackNoteKind, string> = { puffed: 'Puffed', damaged: 'Damaged', ok: 'OK again', other: 'Other' };
+
+/** The words of a Retire? hint, for the pack page and Today. */
+export function retireText(pack: Pick<Pack, 'hint' | 'flag' | 'cycles'>): string {
+  return pack.hint === 'flagged' ? `Flagged ${pack.flag}` : `${pack.cycles} cycles`;
+}
+
+/** "4 packs charged 3+ days" / "1 pack used 7+ days". */
+export function reminderLabel(reason: 'charged' | 'used', count: number): string {
+  return `${count} ${count === 1 ? 'pack' : 'packs'} ${reason} ${reason === 'charged' ? 3 : 7}+ days`;
+}
+
+export const REMINDER_ADVICE = { charged: 'Store them.', used: 'Charge or store them.' } as const;

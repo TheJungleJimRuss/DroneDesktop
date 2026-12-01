@@ -167,7 +167,7 @@ describe('schema version 6', () => {
 
     const logbook = await openLogbook({ name, clock, storage: null });
     opened.push(logbook);
-    expect(logbook.schemaVersion).toBe(6);
+    expect(logbook.schemaVersion).toBe(7);
     expect((await logbook.spotList())[0]).toMatchObject({ name: 'Old field', sessionCount: 0, deletable: true }) // its session has no flights;
     expect(await logbook.weatherChecks(1)).toEqual([]);
     const spot = await logbook.addSpot({ name: 'New' });

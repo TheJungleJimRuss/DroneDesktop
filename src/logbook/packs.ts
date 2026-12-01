@@ -1,8 +1,10 @@
 import { CHARGE_STATES, type ChargeState, type LogbookDb, type PackRow } from './db';
 import { crashCheckCounts } from './crashes';
+import { enterState, healthOf, packFlags, type PackFlag, type PackHealth } from './pack-health';
 import type { Clock } from './index';
 
 export { CHARGE_STATES };
+export type { PackFlag };
 export type { ChargeState };
 
 /** A pack as screens see it. */
@@ -15,6 +17,12 @@ export interface Pack extends PackRow {
   deletable: boolean;
   /** Crashes since the pack was last looked at; above 0 is a crash check. */
   crashChecks: number;
+  /** Puffed or Damaged until an OK again note; Start warns on it and the suggestion skips it. */
+  flag?: PackFlag;
+  /** A Retire? hint: for a flag, or for 150+ cycles ("Keep flying" hides the cycle one). */
+  hint?: PackHealth['hint'];
+  /** Charged 3+ days or Used 7+ days. */
+  reminder?: PackHealth['reminder'];
 }
 
 /** The Packs tab: active packs by state, each ordered by number; Retired apart. */
@@ -65,8 +73,14 @@ export class PackInUseError extends Error {
 }
 
 export function packCommands(db: LogbookDb, clock: Clock) {
-  const view = (row: PackRow, flown: ReadonlySet<number>, crashes: ReadonlyMap<number, number>): Pack => ({
+  const view = (
+    row: PackRow,
+    flown: ReadonlySet<number>,
+    crashes: ReadonlyMap<number, number>,
+    flags: ReadonlyMap<number, PackFlag>,
+  ): Pack => ({
     ...row,
+    ...healthOf(row, flags.get(row.number), clock.now()),
     ageDays: Math.max(0, Math.floor((clock.now().getTime() - new Date(row.addedAt).getTime()) / DAY_MS)),
     nextState: NEXT[row.chargeState],
     deletable: !flown.has(row.number),
@@ -90,16 +104,16 @@ export function packCommands(db: LogbookDb, clock: Clock) {
       if (row.chargeState === 'retired') throw new Error('A retired pack stays retired');
       const recharged = row.chargeState === 'used' && (state === 'charged' || state === 'storage');
       await db.packs.update(number, {
-        chargeState: state,
+        ...enterState(row, state, clock.now().toISOString()),
         cycles: row.cycles + (recharged ? 1 : 0),
       });
     });
   }
 
   async function packList(): Promise<PackList> {
-    return db.transaction('r', db.packs, db.flights, async () => {
-      const [rows, flown, crashes] = await Promise.all([db.packs.toArray(), flownPacks(), crashCheckCounts(db)]);
-      const packs = rows.map((row) => view(row, flown, crashes.packs)).sort(byNumber);
+    return db.transaction('r', db.packs, db.flights, db.packNotes, async () => {
+      const [rows, flown, crashes, flags] = await Promise.all([db.packs.toArray(), flownPacks(), crashCheckCounts(db), packFlags(db)]);
+      const packs = rows.map((row) => view(row, flown, crashes.packs, flags)).sort(byNumber);
       const inState = (state: ChargeState) => packs.filter((p) => p.chargeState === state);
       return {
         charged: inState('charged'),
@@ -130,6 +144,7 @@ export function packCommands(db: LogbookDb, clock: Clock) {
           cycles: 0,
           fits: [...fits],
           addedAt,
+          stateSince: addedAt,
         }));
         await db.counters.put({ name: PACK_NUMBER, value: last + input.count });
         await db.packs.bulkAdd(rows);
@@ -190,16 +205,17 @@ export function packCommands(db: LogbookDb, clock: Clock) {
 
     /** Deletes a pack with no flights. The number is never handed out again. */
     async deletePack(number: number): Promise<void> {
-      await db.transaction('rw', db.packs, db.flights, async () => {
-        if (!(await flownPacks()).has(number)) await db.packs.delete(number);
-        else throw new PackInUseError();
+      await db.transaction('rw', db.packs, db.flights, db.packNotes, async () => {
+        if ((await flownPacks()).has(number)) throw new PackInUseError();
+        await db.packs.delete(number);
+        await db.packNotes.where('packId').equals(number).delete();
       });
     },
 
     async pack(number: number): Promise<Pack | undefined> {
-      return db.transaction('r', db.packs, db.flights, async () => {
+      return db.transaction('r', db.packs, db.flights, db.packNotes, async () => {
         const row = await db.packs.get(number);
-        return row && view(row, await flownPacks(), (await crashCheckCounts(db)).packs);
+        return row && view(row, await flownPacks(), (await crashCheckCounts(db)).packs, await packFlags(db));
       });
     },
 
