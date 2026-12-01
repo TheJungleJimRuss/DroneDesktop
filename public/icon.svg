@@ -1,17 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <!-- Sunset bands arch on Wheatfield. Kept inside the maskable safe zone (centre 80%). -->
-  <defs>
-    <clipPath id="arch">
-      <path d="M136 372V256a120 120 0 0 1 240 0v116z"/>
-    </clipPath>
-  </defs>
+  <!-- Sunset sparkle on Wheatfield: the bands run from the inside out (Blaze Orange core to Nice Blue rim).
+       Points stop at radius 196, inside the maskable safe zone (centre 80%). -->
   <rect width="512" height="512" fill="#F5ECD2"/>
-  <g clip-path="url(#arch)">
-    <rect x="136" y="136" width="240" height="60" fill="#F06B04"/>
-    <rect x="136" y="196" width="240" height="60" fill="#FBB728"/>
-    <rect x="136" y="256" width="240" height="58" fill="#2C9FC7"/>
-    <rect x="136" y="314" width="240" height="58" fill="#1570AC"/>
-  </g>
-  <path d="M136 372V256a120 120 0 0 1 240 0v116z" fill="none" stroke="#4A0714" stroke-width="16" stroke-linejoin="round"/>
-  <path d="M376 104c3 30 22 49 52 52-30 3-49 22-52 52-3-30-22-49-52-52 30-3 49-22 52-52z" fill="#A1081F"/>
+  <path d="M256 60Q283.44 228.56 452 256Q283.44 283.44 256 452Q228.56 283.44 60 256Q228.56 228.56 256 60z" fill="#1570AC" stroke="#4A0714" stroke-width="12" stroke-linejoin="round"/>
+  <path d="M256 106Q277 235 406 256Q277 277 256 406Q235 277 106 256Q235 235 256 106z" fill="#2C9FC7"/>
+  <path d="M256 152Q270.56 241.44 360 256Q270.56 270.56 256 360Q241.44 270.56 152 256Q241.44 241.44 256 152z" fill="#FBB728"/>
+  <path d="M256 198Q264.12 247.88 314 256Q264.12 264.12 256 314Q247.88 264.12 198 256Q247.88 247.88 256 198z" fill="#F06B04"/>
 </svg>
