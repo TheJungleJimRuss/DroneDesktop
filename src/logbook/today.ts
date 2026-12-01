@@ -3,6 +3,7 @@ import { crashCheckCounts, daysBetween, localDate, reportByDate } from './crashe
 import type { Clock } from './index';
 import { flightsSinceInspection, INSPECTION_EVERY } from './maintenance';
 import { healthOf, packFlags, type PackFlag, type PackReminderReason, type RetireReason } from './pack-health';
+import { expiryAttention, type ExpiryItem } from './papers';
 
 /** The slots of the needs-attention list, in the order they appear. Later tickets fill the empty ones. */
 export const ATTENTION_SLOTS = [
@@ -76,8 +77,8 @@ export interface InspectionDueItem {
   flights: number;
 }
 
-/** One line of needs attention. Ticket 17 adds its kind to this union when it fills the expiry slot. */
-export type AttentionItem = AccidentItem | AircraftCrashCheckItem | PackCrashCheckItem | RetireHintItem | InspectionDueItem | PackReminderItem;
+/** One line of needs attention. */
+export type AttentionItem = AccidentItem | AircraftCrashCheckItem | PackCrashCheckItem | RetireHintItem | InspectionDueItem | ExpiryItem | PackReminderItem;
 
 /** A pack on Today. */
 export interface TodayPack {
@@ -149,8 +150,6 @@ export function todayCommands(db: LogbookDb, clock: Clock) {
       .map((a): InspectionDueItem => ({ kind: 'inspection-due', key: `inspection-${a.id}`, aircraftId: a.id, name: a.name, flights: counts.get(a.id)! }));
   };
 
-  const empty: Builder = async () => [];
-
   /** Every active pack with its health, by number. */
   const packHealth = async () => {
     const [packs, flags] = await Promise.all([db.packs.toArray(), packFlags(db)]);
@@ -188,14 +187,14 @@ export function todayCommands(db: LogbookDb, clock: Clock) {
     'pack-crash-check': packChecks,
     'retire-hint': retireHints,
     'inspection-due': inspections,
-    expiry: empty, // ticket 17
+    expiry: () => expiryAttention(db, clock),
     'pack-reminder': packReminders,
   };
 
   return {
     /** Everything that needs attention, as one list in the slots' order (accidents first). */
     async needsAttention(): Promise<AttentionItem[]> {
-      return db.transaction('r', [db.flights, db.aircraft, db.packs, db.packNotes, db.sessions, db.maintenance], async () => {
+      return db.transaction('r', [db.flights, db.aircraft, db.packs, db.packNotes, db.sessions, db.maintenance, db.settings], async () => {
         const lists = await Promise.all(ATTENTION_SLOTS.map((slot) => builders[slot]()));
         return lists.flat();
       });

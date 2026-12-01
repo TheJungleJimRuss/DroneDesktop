@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { localDate, type AccidentItem, type AttentionItem } from '../../logbook';
+import { localDate, type AccidentItem, type AttentionItem, type ExpiryItem } from '../../logbook';
 import { Sheet } from '../field/Sheet';
 import { useLogbook } from '../logbook-context';
 import { hrefFor } from '../router';
@@ -44,6 +44,8 @@ function Item({ item }: { item: AttentionItem }) {
       return <InspectionDue item={item} />;
     case 'pack-reminder':
       return <PackReminder item={item} />;
+    case 'expiry':
+      return <Expiry item={item} />;
   }
 }
 
@@ -201,6 +203,35 @@ function InspectionDue({ item }: { item: Extract<AttentionItem, { kind: 'inspect
       <div class={styles.actions}>
         <a class={styles.plain} href={hrefFor('more', 'gear', 'aircraft', String(item.aircraftId))} aria-label={`Open ${item.name}`}>
           Open aircraft
+        </a>
+      </div>
+    </li>
+  );
+}
+
+const EXPIRY_WHAT: Record<ExpiryItem['what'], string> = {
+  'pilot-registration': 'Pilot registration',
+  'aircraft-registration': 'Aircraft registration',
+  'recurrent-training': 'Part 107 recurrent training',
+};
+
+/** A registration or recurrent training due within 30 days, or past due. The tap goes to where it is edited. */
+function Expiry({ item }: { item: ExpiryItem }) {
+  const label = item.aircraft ? `${EXPIRY_WHAT[item.what]} · ${item.aircraft}` : EXPIRY_WHAT[item.what];
+  const href = item.aircraftId !== undefined ? hrefFor('more', 'gear', 'aircraft', String(item.aircraftId)) : hrefFor('more', 'papers');
+  return (
+    <li class={styles.item}>
+      <span class={styles.what}>{label}</span>
+      {item.expired ? (
+        <span class={styles.overdue}>Expired · {shortDate(item.on)}</span>
+      ) : (
+        <span class={styles.when}>
+          {item.what === 'recurrent-training' ? 'Due' : 'Expires'} {shortDate(item.on)} · {item.daysLeft === 0 ? 'today' : `${item.daysLeft} ${item.daysLeft === 1 ? 'day' : 'days'} left`}
+        </span>
+      )}
+      <div class={styles.actions}>
+        <a class={styles.plain} href={href} aria-label={`Update: ${label}`}>
+          Update
         </a>
       </div>
     </li>

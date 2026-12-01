@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import type { AircraftRow, FieldState, FlightView, PackFlag, PickerPack, SessionView } from '../../logbook';
+import type { AircraftRow, FieldState, FlightMode, FlightView, PackFlag, PickerPack, SessionView } from '../../logbook';
 import { useLogbook } from '../logbook-context';
 import { hrefFor } from '../router';
 import { useQuery } from '../use-query';
@@ -11,6 +11,7 @@ import { PreflightSheet } from './PreflightSheet';
 import { Sheet } from './Sheet';
 import { SessionWeather } from './SessionWeather';
 import { StopSheet } from './StopSheet';
+import { PapersButton, RegistrationMarks } from '../papers/StartMarks';
 import { clockTime, formatTimer, useElapsed } from './use-field';
 import styles from './Field.module.css';
 
@@ -34,7 +35,7 @@ export function FlySession({ session, flight, flights }: { session: SessionView 
   return (
     <>
       {flight ? (
-        <Running flight={flight} onStop={() => setOpen('stop')} attempt={attempt} />
+        <Running flight={flight} mode={session.mode} onStop={() => setOpen('stop')} attempt={attempt} />
       ) : (
         <Ready
           session={session}
@@ -93,7 +94,7 @@ function Arch({ children, label }: { children: string; label: string }) {
   );
 }
 
-function Running({ flight, onStop, attempt }: { flight: FlightView; onStop(): void; attempt(a: () => Promise<unknown>): void }) {
+function Running({ flight, mode, onStop, attempt }: { flight: FlightView; mode: FlightMode; onStop(): void; attempt(a: () => Promise<unknown>): void }) {
   const logbook = useLogbook();
   const seconds = useElapsed(flight.startedAt);
   const flag = useQuery((l) => l.pack(flight.pack.number).then((p) => p?.flag), [flight.pack.number]);
@@ -115,6 +116,7 @@ function Running({ flight, onStop, attempt }: { flight: FlightView; onStop(): vo
       <button type="button" class={styles.stop} onClick={onStop}>
         Stop
       </button>
+      <PapersButton aircraftId={flight.aircraft.id} mode={mode} />
     </section>
   );
 }
@@ -191,6 +193,8 @@ function Ready({
       <button type="button" class={styles.start_} onClick={start} disabled={!aircraft || !pack}>
         Start
       </button>
+      <PapersButton aircraftId={aircraft?.id} mode={session.mode} />
+      {aircraft && <RegistrationMarks aircraftId={aircraft.id} mode={session.mode} spotId={session.spot.id} />}
       {picking === 'aircraft' && aircraftList && (
         <AircraftPicker
           aircraft={aircraftList.filter((a) => !a.retired)}

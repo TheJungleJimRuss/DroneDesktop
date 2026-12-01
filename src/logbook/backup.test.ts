@@ -27,13 +27,14 @@ afterEach(async () => {
 
 /** One row per table. A later ticket that adds a table adds its fixture here (and its name to BACKUP_TABLES). */
 const BACKUP_FIXTURES: Record<string, Record<string, unknown>> = {
-  settings: { key: 'theme', value: 'night' },
-  aircraft: { id: 1, name: 'Nazgul', kind: 'fpv', note: '', retired: false, addedAt: '2026-11-01T00:00:00.000Z' },
-  gear: { id: 1, name: 'Radio', category: 'radio', note: '', retired: false, addedAt: '2026-11-01T00:00:00.000Z' },
+  settings: { key: 'theme', value: 'night' }, // the papers row (key 'papers') is a settings row too; papers.test.ts covers it
+  aircraft: { id: 1, name: 'Nazgul', kind: 'fpv', note: '', retired: false, addedAt: '2026-11-01T00:00:00.000Z', registrationNumber: 'FA1', registrationExpiresOn: '2027-01-01', ridMethod: 'module', ridModuleId: 1 },
+  gear: { id: 1, name: 'Radio', category: 'rid-module', note: '', retired: false, addedAt: '2026-11-01T00:00:00.000Z', serial: 'SN-1' },
   flights: {
     id: 1, aircraftId: 1, packId: 1, sessionId: 1, startedAt: '2026-11-20T10:00:00.000Z', endedAt: '2026-11-20T10:05:00.000Z',
     crash: true, note: 'windy', startedOn: 'charged',
     accident: true, reportedOn: '2026-11-22', reportRef: 'DZ-1', aircraftCheckedAt: '2026-11-21T08:00:00.000Z', packCheckedAt: '2026-11-21T08:01:00.000Z',
+    registrationNumber: 'FA1', ridMethod: 'module', ridModuleSerial: 'SN-1',
   },
   maintenance: { id: 1, aircraftId: 1, date: '2026-11-21', kind: 'repair', note: 'New arm', parts: '1x arm', flightId: 1, at: '2026-11-21T08:00:00.000Z' },
   packs: { number: 1, chargeState: 'used', cells: 6, capacity: 1300, cycles: 2, fits: [1], addedAt: '2026-11-01T00:00:00.000Z', stateSince: '2026-11-20T10:05:00.000Z', cycleHintAt: 200 },

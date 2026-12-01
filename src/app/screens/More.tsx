@@ -2,6 +2,7 @@ import { AircraftGear } from '../aircraft-gear/AircraftGear';
 import { Checklists } from '../checklists/Checklists';
 import { AddAircraft, AddGear, EditAircraft, EditGear, type Back } from '../aircraft-gear/forms';
 import { BackupPage } from '../backup/BackupPage';
+import { PapersPage } from '../papers/PapersPage';
 import { hrefFor, route } from '../router';
 import { SpotPages } from './Spots';
 import { Screen } from './Screen';
@@ -15,6 +16,7 @@ export function More() {
   if (page === 'backup') return <BackupPage />;
   if (page === 'spots') return <SpotPages rest={rest} />;
   if (page === 'checklists') return <Checklists />;
+  if (page === 'papers') return <PapersPage />;
   return (
     <Screen title="More" kicker="Aircraft, gear, papers and backup.">
       <ul class={styles.rows}>
@@ -26,6 +28,11 @@ export function More() {
         <li>
           <a class={styles.row} href={hrefFor('more', 'checklists')}>
             Checklists
+          </a>
+        </li>
+        <li>
+          <a class={styles.row} href={hrefFor('more', 'papers')}>
+            Papers
           </a>
         </li>
         <li>
