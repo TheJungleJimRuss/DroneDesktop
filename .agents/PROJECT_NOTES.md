@@ -2,7 +2,7 @@
 > History: `.agents/NOTES_ARCHIVE.md`. Keep this file under ~100 lines; move finished work to the top of the archive.
 
 ## Status
-2026-11-30 — MVP done: tickets 01–08, 14 and 18 merged on main (schema v6); `npm run check` (243 tests) and `npm run test:e2e` (27) green; Definition of done checked. Nothing pushed or deployed.
+2026-11-30 — MVP done: tickets 01–08, 14 and 18 merged on main (schema v6); `npm run check` (243 tests) and `npm run test:e2e` (27) green; Definition of done checked. Pushed to github.com/TheJungleJimRuss/DroneDesktop (public) and live at https://thejunglejimruss.github.io/DroneDesktop/ (Pages source: GitHub Actions, `deploy.yml` only).
 ## Current goal
 Build v1 of the personal, phone-first, offline PWA drone logbook ticket by ticket, up to the MVP below.
 ## Active decisions
@@ -16,9 +16,10 @@ Build v1 of the personal, phone-first, offline PWA drone logbook ticket by ticke
 - iOS Safari can evict IndexedDB if unpersisted; the installed app requests `navigator.storage.persist()` at launch (`src/main.tsx`).
 - Stop any `vite preview` (e.g. the browser pane's `app-preview`) before `npm run test:e2e`: Vite 8's command lock refuses a second preview server.
 - The built-in browser pane can't register service workers; offline and install checks run in Playwright.
+- Pages must stay on Source "GitHub Actions" with no second Pages workflow: GitHub's suggested Jekyll workflow deployed raw source over the build (removed in 9823b1f).
 - `npm run test:e2e` leaves a `/DroneDesktop/`-based build in `dist/`; run `npm run build` before `app-preview` (served at `/`) or the page is blank (404 on the JS).
 ## Next steps
-- MVP reached 2026-11-30 (archive has the details and 08's open a11y items). Waiting on the user: push/deploy, and whether to continue with the remaining tickets (09–13, 15–17; order and blockers in `docs/specs/logbook-v1/`).
+- MVP reached 2026-11-30 (archive has the details and 08's open a11y items). Deployed 2026-11-30. Waiting on the user: whether to continue with the remaining tickets (09–13, 15–17; order and blockers in `docs/specs/logbook-v1/`).
 - Schema is v6; the next schema change is `version(7)`.
 - Backup: a new table goes in BACKUP_TABLES (`src/logbook/backup.ts`) plus a fixture row in `backup.test.ts`; new fields go in the existing fixture rows. The coverage test only catches tables.
 - Prototypes: `prototypes/navigation-layout/` (A Tabs won), `prototypes/visual-direction/` (round 1, none won), `prototypes/visual-direction-r2/` (A Sunset bands won), `prototypes/desktop-layout/` (C Top bar + board won), `prototypes/night-theme/` (Ember won). Still on main; moving them to a throwaway branch is the user's call.
