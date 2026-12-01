@@ -66,6 +66,8 @@ const PAIRINGS: [string, string, number][] = [
   ['--running-fg', '--running-bg', 4.5],
   ['--running-button-fg', '--running-button-bg', 4.5],
   ['--running-button-bg', '--running-bg', 3],
+  // Stats and the flight filter
+  ['--color-title', '--color-raised', 3], // chart bars on their raised panel
 ];
 
 describe('Day tokens', () => {

@@ -1,0 +1,126 @@
+.bar {
+  margin-top: 14px;
+  display: grid;
+  gap: 10px;
+}
+
+.barButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.filterButton,
+.clearButton,
+.pill {
+  min-height: var(--tap);
+  padding: 0 16px;
+  border: var(--border) solid var(--color-outline);
+  border-radius: var(--radius-pill);
+  background: var(--color-raised);
+  color: var(--color-ink);
+  font-weight: 700;
+}
+
+.filterButton {
+  background: var(--choice-selected-bg);
+  color: var(--choice-selected-fg);
+}
+
+.parts {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.part {
+  min-height: var(--tap);
+  padding: 0 14px;
+  border: var(--border) dotted var(--color-outline);
+  border-radius: var(--radius-pill);
+  background: var(--color-raised);
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.group {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pill[aria-pressed='true'] {
+  background: var(--choice-selected-bg);
+  color: var(--choice-selected-fg);
+  box-shadow: inset 0 0 0 2px var(--color-outline);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.weather {
+  margin-top: 12px;
+}
+
+.hint {
+  color: var(--color-secondary);
+  margin-bottom: 10px;
+}
+
+/* ---- the flat list of matching flights ---- */
+
+.dateHeading {
+  margin: 22px 0 6px;
+  font-size: 20px;
+}
+
+.list {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.flight {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px 12px;
+  min-height: var(--tap);
+  padding: 10px 14px;
+  color: var(--color-ink);
+  text-decoration: none;
+  background: var(--color-raised);
+  border: var(--border) solid var(--color-outline);
+  border-radius: var(--radius-card);
+}
+
+.main {
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.sub {
+  grid-column: 1;
+  color: var(--color-secondary);
+  overflow-wrap: anywhere;
+}
+
+.time {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.mark {
+  color: var(--color-warn);
+  font-weight: 700;
+}
