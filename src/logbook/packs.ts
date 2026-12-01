@@ -111,7 +111,7 @@ export function packCommands(db: LogbookDb, clock: Clock) {
   }
 
   async function packList(): Promise<PackList> {
-    return db.transaction('r', db.packs, db.flights, db.packNotes, async () => {
+    return db.transaction('r', db.packs, db.flights, db.packNotes, db.maintenance, async () => {
       const [rows, flown, crashes, flags] = await Promise.all([db.packs.toArray(), flownPacks(), crashCheckCounts(db), packFlags(db)]);
       const packs = rows.map((row) => view(row, flown, crashes.packs, flags)).sort(byNumber);
       const inState = (state: ChargeState) => packs.filter((p) => p.chargeState === state);
@@ -213,7 +213,7 @@ export function packCommands(db: LogbookDb, clock: Clock) {
     },
 
     async pack(number: number): Promise<Pack | undefined> {
-      return db.transaction('r', db.packs, db.flights, db.packNotes, async () => {
+      return db.transaction('r', db.packs, db.flights, db.packNotes, db.maintenance, async () => {
         const row = await db.packs.get(number);
         return row && view(row, await flownPacks(), (await crashCheckCounts(db)).packs, await packFlags(db));
       });

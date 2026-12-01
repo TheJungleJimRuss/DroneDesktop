@@ -40,6 +40,8 @@ function Item({ item }: { item: AttentionItem }) {
       return <PackCheck item={item} />;
     case 'retire-hint':
       return <RetireHint item={item} />;
+    case 'inspection-due':
+      return <InspectionDue item={item} />;
     case 'pack-reminder':
       return <PackReminder item={item} />;
   }
@@ -187,6 +189,20 @@ function RetireHint({ item }: { item: Extract<AttentionItem, { kind: 'retire-hin
       <p class={styles.problem} role="alert">
         {problem}
       </p>
+    </li>
+  );
+}
+
+function InspectionDue({ item }: { item: Extract<AttentionItem, { kind: 'inspection-due' }> }) {
+  return (
+    <li class={styles.item}>
+      <span class={styles.what}>Inspection due · {item.name}</span>
+      <span class={styles.when}>{item.flights} flights since the last one</span>
+      <div class={styles.actions}>
+        <a class={styles.plain} href={hrefFor('more', 'gear', 'aircraft', String(item.aircraftId))} aria-label={`Open ${item.name}`}>
+          Open aircraft
+        </a>
+      </div>
     </li>
   );
 }

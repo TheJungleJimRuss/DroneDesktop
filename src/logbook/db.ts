@@ -189,10 +189,24 @@ export interface CounterRow {
   value: number;
 }
 
+export const MAINTENANCE_KINDS = ['repair', 'part-swap', 'firmware', 'inspection', 'other'] as const;
+export type MaintenanceKind = (typeof MAINTENANCE_KINDS)[number];
+
+/** A maintenance entry of one aircraft or one piece of gear (ticket 10; the table exists since version 2). */
 export interface MaintenanceRow {
   id: number;
   aircraftId?: number;
   gearId?: number;
+  /** Local date of the work, YYYY-MM-DD; the pilot may backdate it. */
+  date: string;
+  kind: MaintenanceKind;
+  note: string;
+  /** Optional free-text parts line. */
+  parts?: string;
+  /** An aircraft entry may link to one of its crashed flights; a link clears that crash from the aircraft's check. */
+  flightId?: number;
+  /** ISO time the entry was added (from the logbook clock). */
+  at: string;
 }
 
 export class LogbookDb extends Dexie {

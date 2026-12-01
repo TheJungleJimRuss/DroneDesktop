@@ -23,15 +23,20 @@ export function reportByDate(endedAt: string): string {
   return localDate(due);
 }
 
-/** Crash checks per aircraft and per pack: each uncleared crash on a finished flight adds one. */
+/** Crash checks per aircraft and per pack: each uncleared crash on a finished flight adds one. Reads `flights` and `maintenance`. */
 export async function crashCheckCounts(db: LogbookDb): Promise<{ aircraft: Map<number, number>; packs: Map<number, number> }> {
   const aircraft = new Map<number, number>();
   const packs = new Map<number, number>();
   const bump = (map: Map<number, number>, id: number) => map.set(id, (map.get(id) ?? 0) + 1);
+  // an entry linked to a crash (ticket 10) clears that crash from the aircraft's check; deleting the entry brings it back
+  const repaired = new Set<number>();
+  await db.maintenance.each((m) => {
+    if (m.flightId !== undefined) repaired.add(m.flightId);
+  });
   await db.flights
     .filter((f) => f.crash && f.endedAt !== undefined)
     .each((f) => {
-      if (f.aircraftCheckedAt === undefined) bump(aircraft, f.aircraftId);
+      if (f.aircraftCheckedAt === undefined && !repaired.has(f.id)) bump(aircraft, f.aircraftId);
       if (f.packCheckedAt === undefined) bump(packs, f.packId);
     });
   return { aircraft, packs };

@@ -28,6 +28,8 @@ interface ItemFormProps<C extends string> {
   onSave(values: ItemValues<C>): Promise<void>;
   onCancel(): void;
   manage?: ItemManage;
+  /** Shown between the heading and the form, e.g. an aircraft's totals. */
+  above?: ComponentChildren;
   /** Extra sections shown below the form, e.g. an aircraft's packs that fit. */
   children?: ComponentChildren;
 }
@@ -52,6 +54,7 @@ export function ItemForm<C extends string>(props: ItemFormProps<C>) {
 
   return (
     <Screen title={props.title} kicker={props.kicker}>
+      {props.above}
       <form class={styles.form} onSubmit={submit}>
         <label class={styles.field}>
           <span class={styles.label}>Name</span>

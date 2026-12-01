@@ -3,6 +3,7 @@ import { useLogbook } from '../logbook-context';
 import { returnTo, type Tab } from '../router';
 import { Screen } from '../screens/Screen';
 import { useQuery } from '../use-query';
+import { AircraftSummary, AircraftTimeline, GearMaintenance } from '../maintenance/Maintenance';
 import { PacksThatFit } from '../packs/PacksThatFit';
 import { ItemForm } from './ItemForm';
 import { CATEGORY_LABELS, KIND_LABELS } from './labels';
@@ -66,6 +67,7 @@ export function EditAircraft({ id, back }: { id: number; back: Back }) {
       kicker={item.retired ? 'Retired aircraft.' : 'Edit this aircraft.'}
       choiceLabel="Kind"
       choices={KIND_CHOICES}
+      above={<AircraftSummary id={id} />}
       initial={{ name: item.name, choice: item.kind, note: item.note }}
       saveLabel="Save"
       onSave={async ({ name, choice, note }) => {
@@ -84,6 +86,7 @@ export function EditAircraft({ id, back }: { id: number; back: Back }) {
       }}
     >
       {!item.retired && <PacksThatFit aircraftId={id} />}
+      <AircraftTimeline id={id} />
     </ItemForm>
   );
 }
@@ -116,7 +119,9 @@ export function EditGear({ id, back }: { id: number; back: Back }) {
           leave(back);
         },
       }}
-    />
+    >
+      <GearMaintenance id={id} />
+    </ItemForm>
   );
 }
 

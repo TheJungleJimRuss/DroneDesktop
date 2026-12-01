@@ -1,6 +1,7 @@
 import type { AircraftKind, LogbookDb, SessionRow } from './db';
 import { crashCheckCounts, daysBetween, localDate, reportByDate } from './crashes';
 import type { Clock } from './index';
+import { flightsSinceInspection, INSPECTION_EVERY } from './maintenance';
 import { healthOf, packFlags, type PackFlag, type PackReminderReason, type RetireReason } from './pack-health';
 
 /** The slots of the needs-attention list, in the order they appear. Later tickets fill the empty ones. */
@@ -65,8 +66,18 @@ export interface PackReminderItem {
   count: number;
 }
 
-/** One line of needs attention. Tickets 10, 11 and 17 add their kinds to this union as they fill their slots. */
-export type AttentionItem = AccidentItem | AircraftCrashCheckItem | PackCrashCheckItem | RetireHintItem | PackReminderItem;
+/** An aircraft with 25+ flights since its last Inspection entry (or since it was added). */
+export interface InspectionDueItem {
+  kind: 'inspection-due';
+  key: string;
+  aircraftId: number;
+  name: string;
+  /** Flights since the last inspection. */
+  flights: number;
+}
+
+/** One line of needs attention. Ticket 17 adds its kind to this union when it fills the expiry slot. */
+export type AttentionItem = AccidentItem | AircraftCrashCheckItem | PackCrashCheckItem | RetireHintItem | InspectionDueItem | PackReminderItem;
 
 /** A pack on Today. */
 export interface TodayPack {
@@ -130,6 +141,14 @@ export function todayCommands(db: LogbookDb, clock: Clock) {
       .map((p): PackCrashCheckItem => ({ kind: 'pack-crash-check', key: `pack-${p.number}`, number: p.number, crashes: counts.get(p.number)! }));
   };
 
+  const inspections: Builder = async () => {
+    const counts = await flightsSinceInspection(db);
+    return (await db.aircraft.toArray())
+      .filter((a) => !a.retired && (counts.get(a.id) ?? 0) >= INSPECTION_EVERY)
+      .sort((a, b) => collator.compare(a.name, b.name))
+      .map((a): InspectionDueItem => ({ kind: 'inspection-due', key: `inspection-${a.id}`, aircraftId: a.id, name: a.name, flights: counts.get(a.id)! }));
+  };
+
   const empty: Builder = async () => [];
 
   /** Every active pack with its health, by number. */
@@ -168,7 +187,7 @@ export function todayCommands(db: LogbookDb, clock: Clock) {
     'aircraft-crash-check': aircraftChecks,
     'pack-crash-check': packChecks,
     'retire-hint': retireHints,
-    'inspection-due': empty, // ticket 11
+    'inspection-due': inspections,
     expiry: empty, // ticket 17
     'pack-reminder': packReminders,
   };
@@ -176,7 +195,7 @@ export function todayCommands(db: LogbookDb, clock: Clock) {
   return {
     /** Everything that needs attention, as one list in the slots' order (accidents first). */
     async needsAttention(): Promise<AttentionItem[]> {
-      return db.transaction('r', [db.flights, db.aircraft, db.packs, db.packNotes, db.sessions], async () => {
+      return db.transaction('r', [db.flights, db.aircraft, db.packs, db.packNotes, db.sessions, db.maintenance], async () => {
         const lists = await Promise.all(ATTENTION_SLOTS.map((slot) => builders[slot]()));
         return lists.flat();
       });
@@ -184,7 +203,7 @@ export function todayCommands(db: LogbookDb, clock: Clock) {
 
     /** Today's packs and session: charged packs split FPV / camera by fits, Used packs, the running session. */
     async todayView(): Promise<TodayView> {
-      return db.transaction('r', [db.packs, db.aircraft, db.flights, db.sessions, db.spots], async () => {
+      return db.transaction('r', [db.packs, db.aircraft, db.flights, db.sessions, db.spots, db.maintenance], async () => {
         const [packs, aircraft, counts] = await Promise.all([db.packs.toArray(), db.aircraft.toArray(), crashCheckCounts(db)]);
         const kindOf = new Map<number, AircraftKind>(aircraft.filter((a) => !a.retired).map((a) => [a.id, a.kind]));
         const shown = (p: (typeof packs)[number]): TodayPack => ({

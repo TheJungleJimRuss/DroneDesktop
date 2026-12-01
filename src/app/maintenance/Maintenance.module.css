@@ -1,0 +1,236 @@
+.group {
+  display: grid;
+  gap: 10px;
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: var(--border) dotted var(--color-dotted);
+}
+
+.top {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.heading {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-secondary);
+}
+
+.hint {
+  color: var(--color-secondary);
+}
+
+.totals {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.total {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  background: var(--color-raised);
+  border: var(--border) solid var(--color-outline);
+  border-radius: var(--radius-card);
+}
+
+.total dt {
+  font-size: 14px;
+  color: var(--color-secondary);
+}
+
+.total dd {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--color-ink);
+}
+
+.due {
+  font-weight: 700;
+  color: var(--color-warn);
+}
+
+.timeline {
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--color-raised);
+  border: var(--border) solid var(--color-outline);
+  border-radius: var(--radius-card);
+}
+
+.rowText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.kind {
+  font-weight: 800;
+  font-size: 18px;
+}
+
+.crashKind {
+  color: var(--color-warn);
+}
+
+.facts {
+  color: var(--color-secondary);
+}
+
+.body {
+  overflow-wrap: anywhere;
+}
+
+.rowActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.primary,
+.secondary,
+.warn {
+  min-height: var(--tap);
+  padding: 0 22px;
+  border-radius: var(--radius-pill);
+  border: var(--border) solid var(--color-outline);
+  font-weight: 700;
+}
+
+.primary {
+  background: var(--button-primary-bg);
+  color: var(--button-primary-fg);
+}
+
+.secondary {
+  background: var(--color-raised);
+  color: var(--color-ink);
+}
+
+.warn {
+  background: var(--color-raised);
+  color: var(--color-warn);
+  border-color: var(--color-warn);
+}
+
+.addButton {
+  justify-self: start;
+}
+
+.form {
+  display: grid;
+  gap: 16px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  border: 0;
+  min-width: 0;
+}
+
+.label {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-secondary);
+  padding: 0;
+}
+
+.optional {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600;
+}
+
+.input {
+  width: 100%;
+  min-height: var(--tap);
+  padding: 10px 14px;
+  font: inherit;
+  color: var(--color-ink);
+  background: var(--color-raised);
+  border: var(--border) solid var(--color-outline);
+  border-radius: 14px;
+}
+
+.ticks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tick {
+  position: relative;
+}
+
+/* the input stays in the accessibility tree and keyboard order; the pill is its label */
+.tick input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.tick span {
+  display: grid;
+  place-items: center;
+  min-height: var(--tap);
+  padding: 0 18px;
+  border: var(--border) solid var(--color-outline);
+  border-radius: var(--radius-pill);
+  background: var(--color-raised);
+  color: var(--color-ink);
+}
+
+.tick input:checked + span {
+  background: var(--choice-selected-bg);
+  color: var(--choice-selected-fg);
+  box-shadow: inset 0 0 0 2px var(--color-outline);
+}
+
+.tick input:focus-visible + span {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.confirm {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--color-raised);
+  color: var(--color-ink);
+  border: var(--border) solid var(--color-warn);
+}
+
+.problem {
+  color: var(--color-warn);
+}
+
+.problem:empty {
+  display: none;
+}

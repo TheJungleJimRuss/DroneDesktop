@@ -35,7 +35,7 @@ const BACKUP_FIXTURES: Record<string, Record<string, unknown>> = {
     crash: true, note: 'windy', startedOn: 'charged',
     accident: true, reportedOn: '2026-11-22', reportRef: 'DZ-1', aircraftCheckedAt: '2026-11-21T08:00:00.000Z', packCheckedAt: '2026-11-21T08:01:00.000Z',
   },
-  maintenance: { id: 1, aircraftId: 1 },
+  maintenance: { id: 1, aircraftId: 1, date: '2026-11-21', kind: 'repair', note: 'New arm', parts: '1x arm', flightId: 1, at: '2026-11-21T08:00:00.000Z' },
   packs: { number: 1, chargeState: 'used', cells: 6, capacity: 1300, cycles: 2, fits: [1], addedAt: '2026-11-01T00:00:00.000Z', stateSince: '2026-11-20T10:05:00.000Z', cycleHintAt: 200 },
   packNotes: { id: 1, packId: 1, at: '2026-11-21T08:00:00.000Z', kind: 'puffed', text: 'Swollen at the corner' },
   counters: { name: 'packNumber', value: 1 },
