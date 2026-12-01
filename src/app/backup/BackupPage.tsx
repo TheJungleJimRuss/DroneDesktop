@@ -4,6 +4,7 @@ import { Sheet } from '../field/Sheet';
 import { useLogbook } from '../logbook-context';
 import { Screen } from '../screens/Screen';
 import { useQuery } from '../use-query';
+import { ExportSheet } from './ExportSheet';
 import { saveBackupFile } from './save-file';
 import styles from './Backup.module.css';
 
@@ -23,7 +24,7 @@ export function storageLine(status: StorageStatus, iosTab = isIosSafariTab()): s
 
 export const formatDay = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
-/** More › Backup: Back up, Export flights (later), Restore, the last backup date and storage status. */
+/** More › Backup: Back up, Export flights, Restore, the last backup date and storage status. */
 export function BackupPage() {
   const logbook = useLogbook();
   const status = useQuery((l) => l.backupStatus());
@@ -31,6 +32,7 @@ export function BackupPage() {
   const [message, setMessage] = useState('');
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [pending, setPending] = useState<{ text: string; preview: RestorePreview } | null>(null);
   const picker = useRef<HTMLInputElement>(null);
 
@@ -78,7 +80,7 @@ export function BackupPage() {
         <button type="button" class={styles.primary} disabled={busy} onClick={() => void onBackUp()}>
           Back up
         </button>
-        <button type="button" class={styles.secondary} disabled title="Coming with the export ticket">
+        <button type="button" class={styles.secondary} onClick={() => setExporting(true)}>
           Export flights
         </button>
         <button type="button" class={styles.secondary} disabled={running !== false} onClick={() => picker.current?.click()}>
@@ -103,6 +105,7 @@ export function BackupPage() {
           <p class={styles.fact}>{storageLine(status.storage)}</p>
         </div>
       )}
+      {exporting && <ExportSheet onClose={() => setExporting(false)} onDone={(text) => (setProblem(''), setMessage(text))} />}
       {pending && (
         <RestoreSheet
           preview={pending.preview}

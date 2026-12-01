@@ -39,7 +39,7 @@ test('back up, clear the data, restore: the data is identical', async ({ page },
   await page.goto('./#/more/backup');
   await expect(h1(page, 'Backup')).toBeVisible();
   await expect(page.getByText('Last backup: never')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Export flights' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Export flights' })).toBeEnabled();
   await noOverflow(page);
   const downloading = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Back up' }).click();
