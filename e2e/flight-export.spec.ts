@@ -72,7 +72,7 @@ test('export flights as a CSV: range and mode, then the download', async ({ page
   const text = await readFile(file, 'utf8');
   const lines = text.replace(/^﻿/, '').trimEnd().split('\r\n');
   expect(lines).toHaveLength(2);
-  expect(lines[0]).toBe('Date,Spot,Mode,Aircraft,Pack,Start,Stop,Duration,Crash,Note,Checklist,Authorization,Purpose or client,Remote ID,Weather');
+  expect(lines[0]).toBe('Date,Spot,Mode,Aircraft,Pack,Start,Stop,Duration,Crash,Note,Checklist,Registration,Authorization,Purpose or client,Remote ID,Weather');
   expect(lines[1]).toContain(',Back field,Recreational,Nazgul,1,');
   await expect(page.getByText('Check your Downloads folder')).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
