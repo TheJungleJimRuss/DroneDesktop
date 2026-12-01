@@ -6,7 +6,7 @@ import { ridMethodLabel } from './papers';
 
 /**
  * Ticket 15: the flight export. A CSV for spreadsheets and clients, built from the records (the flight's own
- * snapshot for Remote ID, the session's details, weather and preflight check). Times are the pilot's local
+ * snapshot for registration and Remote ID, the session's details, weather and preflight check). Times are the pilot's local
  * time; the file is UTF-8 with a byte-order mark so spreadsheets read accents correctly.
  */
 
@@ -26,7 +26,7 @@ export interface FlightExportFile {
 }
 
 /** Columns every export has, in order. */
-export const EXPORT_COLUMNS = ['Date', 'Spot', 'Mode', 'Aircraft', 'Pack', 'Start', 'Stop', 'Duration', 'Crash', 'Note', 'Checklist'] as const;
+export const EXPORT_COLUMNS = ['Date', 'Spot', 'Mode', 'Aircraft', 'Pack', 'Start', 'Stop', 'Duration', 'Crash', 'Note', 'Checklist', 'Registration'] as const;
 /** Added after the common ones when the export can hold Part 107 flights (all modes, or Part 107); blank on Recreational rows. */
 export const PART_107_COLUMNS = ['Authorization', 'Purpose or client', 'Remote ID', 'Weather'] as const;
 
@@ -107,6 +107,7 @@ export function exportCommands(db: LogbookDb, clock: Clock) {
           flight.crash ? 'Yes' : 'No',
           flight.note,
           statusOf(session?.preflight),
+          flight.registrationNumber ?? '',
         ];
         if (withPart107) {
           const part107 = flightMode === 'part107';

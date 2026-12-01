@@ -47,6 +47,8 @@ async function setup() {
   const quad = await logbook.addAircraft({ name: 'Nazgul', kind: 'fpv' });
   const module = await logbook.addGear({ name: 'Dronetag', category: 'rid-module', serial: 'SN-77' });
   await logbook.setRemoteId(quad, { method: 'module', moduleId: module });
+  await logbook.setAircraftRegistration(quad, { number: 'FA-QUAD' });
+  await logbook.savePapers({ registrationNumber: 'FA-PILOT' });
   const roof = await logbook.addSpot({ name: 'Roof' });
   const field = await logbook.addSpot({ name: 'Back field' });
   const packs = await logbook.addPacks({ count: 2, fits: [quad] });
@@ -106,7 +108,7 @@ describe('exportFlightsCsv', () => {
     expect(text.startsWith('﻿')).toBe(true);
     expect(text.endsWith('\r\n')).toBe(true);
     expect(parse(text)[0]).toEqual([
-      'Date', 'Spot', 'Mode', 'Aircraft', 'Pack', 'Start', 'Stop', 'Duration', 'Crash', 'Note', 'Checklist',
+      'Date', 'Spot', 'Mode', 'Aircraft', 'Pack', 'Start', 'Stop', 'Duration', 'Crash', 'Note', 'Checklist', 'Registration',
       'Authorization', 'Purpose or client', 'Remote ID', 'Weather',
     ]);
     expect([...EXPORT_COLUMNS, ...PART_107_COLUMNS]).toEqual(parse(text)[0]);
@@ -126,15 +128,22 @@ describe('exportFlightsCsv', () => {
   it('adds authorization, purpose, Remote ID from the snapshot and weather on Part 107 rows only', async () => {
     const { logbook } = await setup();
     const rows = parse((await logbook.exportFlightsCsv()).text);
-    expect(rows[1].slice(11)).toEqual(['LAANC 1234', 'Acme, Inc. "roof" survey', 'Module SN-77', 'light wind, gusty; visibility 3 SM or more; clear']);
-    expect(rows[3].slice(11)).toEqual(['', '', '', '']);
+    expect(rows[1].slice(12)).toEqual(['LAANC 1234', 'Acme, Inc. "roof" survey', 'Module SN-77', 'light wind, gusty; visibility 3 SM or more; clear']);
+    expect(rows[3].slice(12)).toEqual(['', '', '', '']);
+  });
+
+  it('writes the registration from the flight snapshot: the aircraft\'s for Part 107, the pilot\'s for Recreational', async () => {
+    const { logbook, quad } = await setup();
+    await logbook.setAircraftRegistration(quad, { number: 'FA-NEW' });
+    const rows = parse((await logbook.exportFlightsCsv()).text);
+    expect(rows.slice(1).map((r) => r[11])).toEqual(['FA-QUAD', 'FA-QUAD', 'FA-PILOT']);
   });
 
   it('takes Remote ID from the flight snapshot, not the aircraft now', async () => {
     const { logbook, quad } = await setup();
     await logbook.setRemoteId(quad, { method: 'fria' });
     const rows = parse((await logbook.exportFlightsCsv()).text);
-    expect(rows[1][13]).toBe('Module SN-77');
+    expect(rows[1][14]).toBe('Module SN-77');
   });
 
   it('writes the checklist status as done, partial or skipped', async () => {
