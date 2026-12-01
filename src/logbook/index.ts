@@ -5,6 +5,7 @@ import { checklistCommands } from './checklists';
 import { crashCommands } from './crashes';
 import { fieldCommands } from './field';
 import { packCommands } from './packs';
+import { papersCommands } from './papers';
 import { sessionEndCommands } from './session-end';
 import { todayCommands } from './today';
 
@@ -15,6 +16,7 @@ export * from './session-end';
 export * from './checklists';
 export * from './crashes';
 export * from './today';
+export * from './papers';
 export { BackupError, BACKUP_TABLES, BACKUP_FORMAT } from './backup';
 export type { BackupFile, BackupStatus, RestorePreview, BackupSummary } from './backup';
 
@@ -65,6 +67,7 @@ export type BackupCommands = ReturnType<typeof backupCommands>;
 export type ChecklistCommands = ReturnType<typeof checklistCommands>;
 export type CrashCommands = ReturnType<typeof crashCommands>;
 export type TodayCommands = ReturnType<typeof todayCommands>;
+export type PapersCommands = ReturnType<typeof papersCommands>;
 
 export interface Logbook
   extends AircraftGearCommands,
@@ -74,7 +77,8 @@ export interface Logbook
     BackupCommands,
     ChecklistCommands,
     CrashCommands,
-    TodayCommands {
+    TodayCommands,
+    PapersCommands {
   readonly schemaVersion: number;
   readonly clock: Clock;
   readSettings(): Promise<Settings>;
@@ -110,6 +114,7 @@ export async function openLogbook(options: LogbookOptions): Promise<Logbook> {
     ...checklistCommands(db, options.clock),
     ...crashCommands(db, options.clock),
     ...todayCommands(db, options.clock),
+    ...papersCommands(db, options.clock),
     ...backupCommands(db, options.clock, { appVersion: options.appVersion ?? 'dev', storageStatus: status }),
     schemaVersion: db.verno,
     clock: options.clock,

@@ -1,6 +1,7 @@
 import type { AircraftKind, LogbookDb, SessionRow } from './db';
 import { crashCheckCounts, daysBetween, localDate, reportByDate } from './crashes';
 import type { Clock } from './index';
+import { expiryAttention, type ExpiryItem } from './papers';
 
 /** The slots of the needs-attention list, in the order they appear. Later tickets fill the empty ones. */
 export const ATTENTION_SLOTS = [
@@ -45,7 +46,7 @@ export interface PackCrashCheckItem {
 }
 
 /** One line of needs attention. Tickets 10-13 and 17 add their kinds to this union as they fill their slots. */
-export type AttentionItem = AccidentItem | AircraftCrashCheckItem | PackCrashCheckItem;
+export type AttentionItem = AccidentItem | AircraftCrashCheckItem | PackCrashCheckItem | ExpiryItem;
 
 /** A pack on Today. */
 export interface TodayPack {
@@ -118,14 +119,14 @@ export function todayCommands(db: LogbookDb, clock: Clock) {
     'pack-crash-check': packChecks,
     'retire-hint': empty, // ticket 12
     'inspection-due': empty, // ticket 11
-    expiry: empty, // ticket 17
+    expiry: () => expiryAttention(db, clock), // ticket 11
     'pack-reminder': empty, // ticket 12
   };
 
   return {
     /** Everything that needs attention, as one list in the slots' order (accidents first). */
     async needsAttention(): Promise<AttentionItem[]> {
-      return db.transaction('r', [db.flights, db.aircraft, db.packs, db.sessions], async () => {
+      return db.transaction('r', [db.flights, db.aircraft, db.packs, db.sessions, db.settings], async () => {
         const lists = await Promise.all(ATTENTION_SLOTS.map((slot) => builders[slot]()));
         return lists.flat();
       });

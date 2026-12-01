@@ -23,7 +23,16 @@ export interface AircraftRow {
   retired: boolean;
   /** ISO time from the logbook clock. */
   addedAt: string;
+  /** Ticket 11: the Part 107 aircraft registration number and its expiry (local date, YYYY-MM-DD). */
+  registrationNumber?: string;
+  registrationExpiresOn?: string;
+  /** Ticket 11: how the aircraft meets Remote ID; Module also names the RID module gear item fitted. */
+  ridMethod?: RidMethod;
+  ridModuleId?: number;
 }
+
+export const RID_METHODS = ['standard', 'module', 'fria'] as const;
+export type RidMethod = (typeof RID_METHODS)[number];
 
 export interface GearRow {
   id: number;
@@ -32,6 +41,8 @@ export interface GearRow {
   note: string;
   retired: boolean;
   addedAt: string;
+  /** Ticket 11: a RID module's serial number (kept only for the RID module category). */
+  serial?: string;
 }
 
 /**
@@ -63,6 +74,10 @@ export interface FlightRow {
   aircraftCheckedAt?: string;
   /** Ticket 08: ISO time "Looks fine" cleared the pack's crash check for this crash. */
   packCheckedAt?: string;
+  /** Ticket 11: what was in force at Start. The registration number used (pilot's for Recreational, the aircraft's for Part 107), the Remote ID method and the module's serial. Later changes never touch these. */
+  registrationNumber?: string;
+  ridMethod?: RidMethod;
+  ridModuleSerial?: string;
 }
 
 export const FLIGHT_MODES = ['recreational', 'part107'] as const;

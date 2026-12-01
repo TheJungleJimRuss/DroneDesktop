@@ -36,6 +36,8 @@ export interface NewGear {
   name: string;
   category: GearCategory;
   note?: string;
+  /** A RID module's serial number; ignored for other categories. */
+  serial?: string;
 }
 
 export function aircraftGearCommands(db: LogbookDb, clock: Clock) {
@@ -81,17 +83,26 @@ export function aircraftGearCommands(db: LogbookDb, clock: Clock) {
     aircraftCount: () => db.aircraft.filter((a) => !a.retired).count(),
 
     async addGear(input: NewGear): Promise<number> {
+      const serial = (input.serial ?? '').trim();
       return db.gear.add({
         name: requireName(input.name),
         category: input.category,
         note: (input.note ?? '').trim(),
         retired: false,
         addedAt: clock.now().toISOString(),
+        ...(serial && input.category === 'rid-module' && { serial }),
       });
     },
 
     async editGear(id: number, patch: Partial<NewGear>): Promise<void> {
-      found(await db.gear.update(id, cleanPatch(patch)), 'gear');
+      await db.transaction('rw', db.gear, async () => {
+        const { serial, ...rest } = cleanPatch(patch);
+        found(await db.gear.update(id, rest), 'gear');
+        const row = (await db.gear.get(id))!;
+        const next = (serial ?? row.serial ?? '').trim();
+        // only a RID module keeps a serial
+        await db.gear.update(id, { serial: row.category === 'rid-module' && next ? next : undefined });
+      });
     },
 
     async setGearRetired(id: number, retired: boolean): Promise<void> {

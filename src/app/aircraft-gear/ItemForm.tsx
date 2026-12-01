@@ -7,6 +7,8 @@ export interface ItemValues<C extends string> {
   name: string;
   choice: C;
   note: string;
+  /** A RID module's serial; only filled when the choice is `serialFor`. */
+  serial?: string;
 }
 
 /** Retire, un-retire and delete, shown when editing an existing aircraft or gear item. */
@@ -24,6 +26,8 @@ interface ItemFormProps<C extends string> {
   choiceLabel: string;
   choices: { value: C; label: string }[];
   initial?: ItemValues<C>;
+  /** The choice that also asks for a serial number (the RID module category). */
+  serialFor?: C;
   saveLabel: string;
   onSave(values: ItemValues<C>): Promise<void>;
   onCancel(): void;
@@ -38,6 +42,7 @@ export function ItemForm<C extends string>(props: ItemFormProps<C>) {
   const [name, setName] = useState(initial?.name ?? '');
   const [choice, setChoice] = useState<C | undefined>(initial?.choice);
   const [note, setNote] = useState(initial?.note ?? '');
+  const [serial, setSerial] = useState(initial?.serial ?? '');
   const [problem, setProblem] = useState('');
   const attempt = (action: () => Promise<void>) => {
     setProblem('');
@@ -47,7 +52,7 @@ export function ItemForm<C extends string>(props: ItemFormProps<C>) {
   const submit = (event: Event) => {
     event.preventDefault();
     if (!choice || !name.trim()) return; // the browser's required checks have already said why
-    attempt(() => props.onSave({ name, choice, note }));
+    attempt(() => props.onSave({ name, choice, note, ...(props.serialFor === choice && { serial }) }));
   };
 
   return (
@@ -81,6 +86,14 @@ export function ItemForm<C extends string>(props: ItemFormProps<C>) {
             ))}
           </div>
         </fieldset>
+        {props.serialFor !== undefined && choice === props.serialFor && (
+          <label class={styles.field}>
+            <span class={styles.label}>
+              Serial number <span class={styles.optional}>(optional)</span>
+            </span>
+            <input class={styles.input} value={serial} autocomplete="off" onInput={(e) => setSerial(e.currentTarget.value)} />
+          </label>
+        )}
         <label class={styles.field}>
           <span class={styles.label}>
             Note <span class={styles.optional}>(optional)</span>

@@ -1,6 +1,7 @@
 import type { AircraftRow, ChargeState, FlightMode, FlightRow, LogbookDb, PackRow, SessionRow, SpotRow, WeatherCheckRow } from './db';
 import type { Clock } from './index';
 import { preflightProgress, type PreflightProgress } from './checklists';
+import { startSnapshot } from './papers';
 
 export type { AircraftRow, FlightMode, PackRow, SessionEndReason, SpotRow, WeatherCheckRow } from './db';
 export { CLOUDS, FLIGHT_MODES, PRECIPITATIONS, TEMPERATURES, VISIBILITIES, WIND_BANDS } from './db';
@@ -376,7 +377,7 @@ export function fieldCommands(db: LogbookDb, clock: Clock) {
 
     /** Starts a flight in the running session. Never blocked by charge state or fit; the screen warns. */
     async startFlight(input: { aircraftId: number; packId: number }): Promise<number> {
-      return db.transaction('rw', db.sessions, db.flights, db.aircraft, db.packs, async () => {
+      return db.transaction('rw', [db.sessions, db.flights, db.aircraft, db.packs, db.settings, db.gear], async () => {
         const session = await runningSession();
         if (!session) throw new Error('Start a session first');
         if (await runningFlightRow(session.id)) throw new Error('A flight is already running');
@@ -393,6 +394,7 @@ export function fieldCommands(db: LogbookDb, clock: Clock) {
           crash: false,
           note: '',
           startedOn: pack.chargeState,
+          ...(await startSnapshot(db, aircraft, session.mode)),
         } as FlightRow);
       });
     },

@@ -4,6 +4,7 @@ import { returnTo, type Tab } from '../router';
 import { Screen } from '../screens/Screen';
 import { useQuery } from '../use-query';
 import { PacksThatFit } from '../packs/PacksThatFit';
+import { RegistrationRemoteId } from '../papers/RegistrationRemoteId';
 import { ItemForm } from './ItemForm';
 import { CATEGORY_LABELS, KIND_LABELS } from './labels';
 
@@ -45,8 +46,9 @@ export function AddGear({ back }: { back: Back }) {
       choiceLabel="Category"
       choices={CATEGORY_CHOICES}
       saveLabel="Add gear"
-      onSave={async ({ name, choice, note }) => {
-        await logbook.addGear({ name, category: choice, note });
+      serialFor="rid-module"
+      onSave={async ({ name, choice, note, serial }) => {
+        await logbook.addGear({ name, category: choice, note, serial });
         leave(back);
       }}
       onCancel={() => leave(back)}
@@ -83,6 +85,7 @@ export function EditAircraft({ id, back }: { id: number; back: Back }) {
         },
       }}
     >
+      {!item.retired && <RegistrationRemoteId aircraft={item} />}
       {!item.retired && <PacksThatFit aircraftId={id} />}
     </ItemForm>
   );
@@ -100,10 +103,11 @@ export function EditGear({ id, back }: { id: number; back: Back }) {
       kicker={item.retired ? 'Retired gear.' : 'Edit this gear.'}
       choiceLabel="Category"
       choices={CATEGORY_CHOICES}
-      initial={{ name: item.name, choice: item.category, note: item.note }}
+      initial={{ name: item.name, choice: item.category, note: item.note, serial: item.serial }}
       saveLabel="Save"
-      onSave={async ({ name, choice, note }) => {
-        await logbook.editGear(id, { name, category: choice, note });
+      serialFor="rid-module"
+      onSave={async ({ name, choice, note, serial }) => {
+        await logbook.editGear(id, { name, category: choice, note, serial: choice === 'rid-module' ? (serial ?? '') : undefined });
         leave(back);
       }}
       onCancel={() => leave(back)}
