@@ -63,17 +63,6 @@
   stroke-linejoin: round;
 }
 
-.zulu {
-  font-family: var(--font-display);
-  font-size: 24px;
-  line-height: 1;
-  font-weight: 700;
-  font-variation-settings: var(--display-axes), 'opsz' 72;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  color: var(--color-title);
-}
-
 .kicker {
   margin-top: 4px;
   font-size: 17px;

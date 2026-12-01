@@ -1,7 +1,8 @@
 import type { ComponentChildren } from 'preact';
 import { useContext } from 'preact/hooks';
 import { ThemeContext } from '../theme';
-import { formatZulu, useMinuteClock } from '../zulu';
+import { viewport } from '../viewport';
+import { ZuluClock } from '../ZuluClock';
 import styles from './Screen.module.css';
 
 /**
@@ -13,7 +14,8 @@ export function Screen({ title, kicker, board = false, children }: { title: stri
     <main class={`${styles.screen} ${board ? styles.board : ''}`}>
       <header class={styles.top}>
         <div class={styles.corner}>
-          <ZuluClock />
+          {/* at desktop width the clock sits in the top bar instead (TabBar) */}
+          {viewport.value !== 'desktop' && <ZuluClock />}
           <ThemeToggle />
         </div>
         <h1>{title}</h1>
@@ -21,17 +23,6 @@ export function Screen({ title, kicker, board = false, children }: { title: stri
       </header>
       <div class={styles.body}>{children}</div>
     </main>
-  );
-}
-
-/** UTC time beside the Day / Night button, flipping on the minute. */
-function ZuluClock() {
-  const time = useMinuteClock();
-  const zulu = formatZulu(time);
-  return (
-    <time class={styles.zulu} dateTime={time.toISOString()} aria-label={`Zulu time ${zulu.slice(0, -1)}`}>
-      {zulu}
-    </time>
   );
 }
 

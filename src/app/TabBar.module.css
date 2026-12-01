@@ -161,6 +161,16 @@
     font-weight: 900;
   }
 
+  /* desktop only (TabBar renders it from 1100px): the clock takes the free space, Fly follows it */
+  .clock {
+    margin-left: auto;
+    margin-right: 18px;
+  }
+
+  .clock + .fly {
+    margin-left: 0;
+  }
+
   .fly[aria-current='page'] {
     box-shadow:
       0 0 0 3px var(--color-bg),

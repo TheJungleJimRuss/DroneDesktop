@@ -1,6 +1,7 @@
 import type { JSX } from 'preact';
 import { TABS, hrefFor, route, type Tab } from './router';
 import { viewport } from './viewport';
+import { ZuluClock } from './ZuluClock';
 import styles from './TabBar.module.css';
 
 const LABELS: Record<Tab, string> = { today: 'Today', flights: 'Flights', fly: 'Fly', packs: 'Packs', more: 'More' };
@@ -47,7 +48,9 @@ export function TabBar() {
           Drone Log
         </span>
       )}
-      {(top ? TOP_BAR_ORDER : TABS).map((tab) => (
+      {(top ? TOP_BAR_ORDER : TABS).map((tab) => [
+        // at desktop width the Zulu clock sits just before the Fly pill
+        tab === 'fly' && viewport.value === 'desktop' && <ZuluClock key="zulu" class={styles.clock} />,
         <a
           key={tab}
           href={hrefFor(tab)}
@@ -60,8 +63,8 @@ export function TabBar() {
             </svg>
           </span>
           {LABELS[tab]}
-        </a>
-      ))}
+        </a>,
+      ])}
     </nav>
   );
 }
