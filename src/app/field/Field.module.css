@@ -171,40 +171,53 @@
 }
 
 .archWrap {
-  /* the rings are box shadows around the inner arch; this clips them at its flat base */
-  overflow: hidden;
-  padding: 52px 52px 0;
+  margin-top: 6px;
 }
 
+/* prototypes/visual-direction-r2 variant A: an outlined arch filled with the sunset bands, the timer in a pill */
 .arch {
   display: grid;
   justify-items: center;
-  gap: 2px;
-  padding: 26px 8px 18px;
-  border-radius: 999px 999px 0 0;
+  padding: 38px 18px 22px;
+  border-radius: 200px 200px 28px 28px;
+  overflow: hidden;
+  border: var(--border-heavy) solid var(--color-outline);
+  background: var(--bands);
+  text-align: center;
+  /* the timer sizes to the arch's width (cqi) */
+  container-type: inline-size;
+}
+
+.timer {
+  max-width: 100%;
+  padding: 6px 30px;
+  border-radius: var(--radius-pill);
+  border: var(--border-heavy) solid var(--color-outline);
   background: var(--timer-bg);
   color: var(--timer-fg);
-  box-shadow:
-    0 0 0 12px var(--band-4),
-    0 0 0 24px var(--band-3),
-    0 0 0 36px var(--band-2),
-    0 0 0 48px var(--band-1);
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-axes), 'opsz' 144;
+  font-variant-numeric: tabular-nums;
+  /* 84px as in the prototype; smaller on a narrow phone so "Ready" still fits */
+  font-size: min(84px, 25cqi);
+  font-weight: 900;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* an hour-long flight (1:02:03) still fits a phone */
+.timerLong {
+  padding: 6px 20px;
+  font-size: min(60px, 17cqi);
 }
 
 .archLabel {
   max-width: 100%;
-  font-size: 16px;
-  text-align: center;
+  margin-top: 12px;
+  color: var(--arch-label-fg);
+  font-size: 18px;
+  font-weight: 700;
   overflow-wrap: anywhere;
-}
-
-.timer {
-  font-family: var(--font-display);
-  font-variation-settings: var(--display-axes), 'opsz' 144;
-  font-variant-numeric: tabular-nums;
-  font-size: 56px;
-  font-weight: 900;
-  line-height: 1.1;
 }
 
 .what {
@@ -268,10 +281,11 @@
 
 .start_,
 .stop {
-  min-height: 72px;
+  /* prototypes/visual-direction-r2 variant A: a tall pill with a sunset band inset along its bottom */
+  min-height: 96px;
   border-radius: var(--radius-pill);
   border: var(--border-heavy) solid var(--color-outline);
-  font-size: 30px;
+  font-size: 34px;
   font-weight: 900;
   font-family: var(--font-display);
   font-variation-settings: var(--display-axes);
@@ -280,13 +294,15 @@
 .start_ {
   background: var(--start-bg);
   color: var(--start-fg);
-  box-shadow: 0 6px 0 var(--start-base);
+  box-shadow:
+    inset 0 -14px 0 var(--start-base),
+    inset 0 -24px 0 var(--start-bg);
 }
 
 .stop {
   background: var(--stop-bg);
   color: var(--stop-fg);
-  box-shadow: 0 6px 0 var(--stop-base);
+  box-shadow: inset 0 -14px 0 var(--stop-base);
 }
 
 .start_:disabled {

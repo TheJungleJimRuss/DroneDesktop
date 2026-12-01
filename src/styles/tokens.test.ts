@@ -60,6 +60,7 @@ const PAIRINGS: [string, string, number][] = [
   ['--color-focus', '--color-bg', 3],
   // the running flight: timer pill inside the arch, Start / Stop, the running band on other tabs
   ['--timer-fg', '--timer-bg', 4.5],
+  ['--arch-label-fg', '--band-4', 4.5], // the line under the timer, on the arch's bottom band
   ['--start-fg', '--start-bg', 4.5],
   ['--stop-fg', '--stop-bg', 4.5],
   ['--running-fg', '--running-bg', 4.5],

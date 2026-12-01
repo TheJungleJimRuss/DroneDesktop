@@ -81,9 +81,11 @@ function Arch({ children, label }: { children: string; label: string }) {
   return (
     <div class={styles.archWrap}>
       <div class={styles.arch}>
-        <p class={styles.archLabel}>{label}</p>
-        <p class={styles.timer} role="timer" aria-label={`${label} ${children}`}>
+        <p class={`${styles.timer} ${children.length > 5 ? styles.timerLong : ''}`} role="timer" aria-label={`${label} ${children}`}>
           {children}
+        </p>
+        <p class={styles.archLabel} aria-hidden="true">
+          {label}
         </p>
       </div>
     </div>

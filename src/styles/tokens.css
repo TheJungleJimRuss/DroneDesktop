@@ -66,8 +66,10 @@
   /* the running flight: timer pill inside the arch, Start / Stop, and the band shown on other tabs */
   --timer-bg: var(--wheatfield);
   --timer-fg: var(--oxblood);
+  /* the line under the timer pill, on the arch's bottom band */
+  --arch-label-fg: var(--wheatfield);
   --start-bg: var(--orange-yellow);
-  --start-base: var(--blaze-orange); /* the lower rim of the Start button */
+  --start-base: var(--blaze-orange); /* the band inset along the bottom of the Start button */
   --start-fg: var(--oxblood);
   --stop-bg: var(--wine);
   --stop-base: var(--deep-wine);
@@ -159,6 +161,7 @@
 
   --timer-bg: var(--ember-night);
   --timer-fg: var(--ember-digits);
+  --arch-label-fg: var(--ember-ink);
   --start-bg: var(--ember-gold);
   --start-base: var(--ember-flame);
   --start-fg: var(--ember-night);
