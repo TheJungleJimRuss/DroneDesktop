@@ -96,7 +96,7 @@ function EditSpot({ id }: { id: number }) {
             Delete
           </button>
         )}
-        {!item.deletable && <p class={styles.hint}>Sessions were flown here, so it can only be edited.</p>}
+        {!item.deletable && <p class={styles.hint}>Flights were flown here, so it can only be edited.</p>}
         {confirming && (
           <div class={styles.confirm} role="group" aria-label="Confirm delete">
             <p>Delete {item.name}? This can't be undone.</p>

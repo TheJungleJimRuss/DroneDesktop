@@ -111,21 +111,38 @@ describe('spots', () => {
     await expect(logbook.updateSpot(999, { name: 'X', fria: false })).rejects.toThrow(/not found/i);
   });
 
-  it('deletes a spot no session used and keeps one that sessions used', async () => {
+  it('deletes a spot with no flights, with its empty sessions, and keeps one where flights were flown', async () => {
     const logbook = await fresh();
-    const used = await logbook.addSpot({ name: 'Used' });
+    const aircraftId = await logbook.addAircraft({ name: 'Nazgul', kind: 'fpv' });
+    const [packId] = await logbook.addPacks({ count: 1, fits: [aircraftId] });
+    const flown = await logbook.addSpot({ name: 'Flown' });
+    const empty = await logbook.addSpot({ name: 'Empty' });
     const unused = await logbook.addSpot({ name: 'Unused' });
-    await logbook.startSession({ spotId: used });
+
+    await logbook.startSession({ spotId: flown });
+    await logbook.startFlight({ aircraftId, packId });
+    await logbook.stopFlight({});
+    await logbook.endSession();
+    // a session started by accident: weather taken, nothing flown
+    const accidental = await logbook.startSession({ spotId: empty, mode: 'part107', weather: { wind: 'calm' } });
+
     const list = await logbook.spotList();
     expect(list.map((s) => [s.name, s.sessionCount, s.deletable])).toEqual([
+      ['Empty', 0, true],
+      ['Flown', 1, false],
       ['Unused', 0, true],
-      ['Used', 1, false],
     ]);
-    await expect(logbook.deleteSpot(used)).rejects.toThrow(/kept/i);
+
+    // the accidental session is still running there
+    await expect(logbook.deleteSpot(empty)).rejects.toThrow(/end the session/i);
     await logbook.endSession();
-    await expect(logbook.deleteSpot(used)).rejects.toThrow(/kept/i);
+    await logbook.deleteSpot(empty);
+    expect(await logbook.weatherChecks(accidental)).toEqual([]);
+    expect(await logbook.sessionEnd(accidental)).toBeUndefined();
+
+    await expect(logbook.deleteSpot(flown)).rejects.toThrow(/kept/i);
     await logbook.deleteSpot(unused);
-    expect((await logbook.spots()).map((s) => s.name)).toEqual(['Used']);
+    expect((await logbook.spots()).map((s) => s.name)).toEqual(['Flown']);
   });
 
   it('saves a new spot with a station and FRIA tick', async () => {
@@ -151,7 +168,7 @@ describe('schema version 6', () => {
     const logbook = await openLogbook({ name, clock, storage: null });
     opened.push(logbook);
     expect(logbook.schemaVersion).toBe(6);
-    expect((await logbook.spotList())[0]).toMatchObject({ name: 'Old field', sessionCount: 1, deletable: false });
+    expect((await logbook.spotList())[0]).toMatchObject({ name: 'Old field', sessionCount: 0, deletable: true }) // its session has no flights;
     expect(await logbook.weatherChecks(1)).toEqual([]);
     const spot = await logbook.addSpot({ name: 'New' });
     await logbook.startSession({ spotId: spot, mode: 'part107', weather: { wind: 'calm' } });

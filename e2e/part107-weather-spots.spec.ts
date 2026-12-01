@@ -55,8 +55,9 @@ test('Part 107 session with weather, minimums note, later weather and the Spots 
   await page.getByLabel('Name').fill('Back forty');
   await page.getByLabel(/METAR station/).fill('kaus');
   await page.getByRole('checkbox', { name: /FRIA/ }).check();
-  await expect(page.getByText('Sessions were flown here')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Delete', exact: true })).toHaveCount(0);
+  // its only session had no flights, so it doesn't count and the spot can still go
+  await expect(page.getByText('No sessions yet.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Delete', exact: true })).toBeVisible();
   await noOverflow(page);
   await page.getByRole('button', { name: 'Save spot' }).click();
   await expect(h1(page, 'Spots')).toBeVisible();
@@ -100,4 +101,23 @@ test('Part 107 session with weather, minimums note, later weather and the Spots 
   // the session ran at a spot, so it survives a reload and the spot cannot be deleted
   await page.reload();
   await expect(page.getByRole('region', { name: 'Session details' }).getByRole('listitem')).toHaveCount(2);
+});
+
+test('a spot whose only session was started by mistake can be deleted', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await firstAircraft(page);
+  await page.goto('./#/fly');
+  const setup = page.getByRole('region', { name: 'Session setup' });
+  await setup.getByLabel('Spot name').fill('Oops field');
+  await setup.getByRole('button', { name: 'Save spot and start session' }).click();
+  await page.getByRole('button', { name: 'End session' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'End session' }).click();
+  await page.getByRole('region', { name: 'Session summary' }).getByRole('button', { name: 'Done' }).click();
+
+  await page.goto('./#/more/spots');
+  await page.getByRole('link', { name: /Oops field/ }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.getByRole('group', { name: 'Confirm delete' }).getByRole('button', { name: 'Delete Oops field' }).click();
+  await expect(h1(page, 'Spots')).toBeVisible();
+  await expect(page.getByText('No spots yet.')).toBeVisible();
 });

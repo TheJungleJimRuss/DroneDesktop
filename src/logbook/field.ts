@@ -23,8 +23,9 @@ export interface SpotChanges {
   fria: boolean;
 }
 
-/** A saved spot with whether it can still be deleted (no session was ever flown there). */
+/** A saved spot with whether it can still be deleted (no flight was ever flown there). */
 export interface SpotListItem extends SpotRow {
+  /** Sessions at the spot that have at least one flight; sessions with none don't count. */
   sessionCount: number;
   deletable: boolean;
 }
@@ -259,11 +260,14 @@ export function fieldCommands(db: LogbookDb, clock: Clock) {
       });
     },
 
-    /** Spots A-Z with how many sessions were flown at each; only a spot with none can be deleted. */
+    /** Spots A-Z with how many sessions with flights each has; only a spot with none can be deleted. */
     async spotList(): Promise<SpotListItem[]> {
-      return db.transaction('r', db.spots, db.sessions, async () => {
+      return db.transaction('r', db.spots, db.sessions, db.flights, async () => {
+        const flown = new Set(await db.flights.orderBy('sessionId').uniqueKeys());
         const counts = new Map<number, number>();
-        for (const session of await db.sessions.toArray()) counts.set(session.spotId, (counts.get(session.spotId) ?? 0) + 1);
+        for (const session of await db.sessions.toArray()) {
+          if (flown.has(session.id)) counts.set(session.spotId, (counts.get(session.spotId) ?? 0) + 1);
+        }
         return (await db.spots.toArray())
           .sort((a, b) => collator.compare(a.name, b.name))
           .map((spot) => ({ ...spot, sessionCount: counts.get(spot.id) ?? 0, deletable: !counts.has(spot.id) }));
@@ -274,11 +278,19 @@ export function fieldCommands(db: LogbookDb, clock: Clock) {
       return db.spots.get(id);
     },
 
-    /** Deletes a spot no session used; a spot with sessions is kept (the screen hides Delete). */
+    /**
+     * Deletes a spot where nothing was flown, with its empty sessions (started by mistake) and their weather checks.
+     * A spot with flights is kept (the screen hides Delete); one with a running session waits for End.
+     */
     async deleteSpot(id: number): Promise<void> {
-      await db.transaction('rw', db.spots, db.sessions, async () => {
+      await db.transaction('rw', [db.spots, db.sessions, db.flights, db.weatherChecks], async () => {
         if (!(await db.spots.get(id))) throw new Error('That spot was not found');
-        if ((await db.sessions.where('spotId').equals(id).count()) > 0) throw new Error('Sessions were flown at this spot, so it is kept');
+        const sessions = await db.sessions.where('spotId').equals(id).toArray();
+        const ids = sessions.map((session) => session.id);
+        if ((await db.flights.where('sessionId').anyOf(ids).count()) > 0) throw new Error('Flights were flown at this spot, so it is kept');
+        if (sessions.some((session) => session.endedAt === undefined)) throw new Error('End the session at this spot first');
+        await db.weatherChecks.where('sessionId').anyOf(ids).delete();
+        await db.sessions.bulkDelete(ids);
         await db.spots.delete(id);
       });
     },
