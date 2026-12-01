@@ -1,4 +1,4 @@
-import type { AircraftRow, ChargeState, FlightRow, LogbookDb, PackRow, SessionRow, SpotRow, WeatherCheckRow } from './db';
+import type { AircraftRow, ChargeState, FlightMode, FlightRow, LogbookDb, PackRow, SessionRow, SpotRow, WeatherCheckRow } from './db';
 import type { Clock } from './index';
 import { preflightProgress, type PreflightProgress } from './checklists';
 
@@ -68,6 +68,8 @@ export interface StartSessionInput {
 /** What Stop records. Every field is optional: Stop is one tap away from "no crash, no note, now". */
 export interface StopInput {
   crash?: boolean;
+  /** Part 107 crashes only: "Anyone hurt, or over $500 damage to other property?" Defaults to No. */
+  accident?: boolean;
   note?: string;
   /** Defaults to now; never before the start or in the future. */
   endedAt?: Date;
@@ -94,6 +96,12 @@ export interface FlightView {
   endedAt?: string;
   durationSeconds?: number;
   crash: boolean;
+  /** The session's flight mode, so Stop can ask the Part 107 question and Fly can show the answer. */
+  mode: FlightMode;
+  /** Part 107 crash: the reporting answer (Yes is a reportable accident); absent otherwise. */
+  accident?: boolean;
+  /** Local date the accident was reported, if it was. */
+  reportedOn?: string;
   note: string;
   /** The pack's charge state at Start: 'used' or 'storage' earns a light warning, never a block. */
   startedOn: ChargeState;
@@ -145,16 +153,20 @@ export function fieldCommands(db: LogbookDb, clock: Clock) {
     if (Number.isNaN(ended.getTime())) throw new Error('That end time is not a time');
     if (ended.getTime() < new Date(flight.startedAt).getTime()) throw new Error("The flight can't end before it started");
     if (ended.getTime() > now.getTime()) throw new Error("The flight can't end later than now");
+    const crash = input.crash === true;
+    // a Part 107 crash records the reporting answer (No unless given); a Recreational one never asks
+    const session = crash ? await db.sessions.get(flight.sessionId) : undefined;
     await db.flights.update(flight.id, {
       endedAt: ended.toISOString(),
-      crash: input.crash === true,
+      crash,
       note: (input.note ?? '').trim(),
+      accident: session?.mode === 'part107' ? input.accident === true : undefined,
     });
     // Stop sets Used; Charged -> Used, Used -> Used and Storage -> Used add no cycle.
     await db.packs.update(flight.packId, { chargeState: 'used' });
   }
 
-  async function view(row: FlightRow, aircraft: Map<number, AircraftRow>, packs: Map<number, PackRow>): Promise<FlightView> {
+  async function view(row: FlightRow, aircraft: Map<number, AircraftRow>, packs: Map<number, PackRow>, mode: FlightMode): Promise<FlightView> {
     const pack = packs.get(row.packId);
     const craft = aircraft.get(row.aircraftId);
     const ended = row.endedAt ? new Date(row.endedAt).getTime() : undefined;
@@ -167,6 +179,9 @@ export function fieldCommands(db: LogbookDb, clock: Clock) {
       ...(row.endedAt !== undefined && { endedAt: row.endedAt }),
       ...(ended !== undefined && { durationSeconds: Math.round((ended - new Date(row.startedAt).getTime()) / 1000) }),
       crash: row.crash,
+      mode,
+      ...(row.accident !== undefined && { accident: row.accident }),
+      ...(row.reportedOn !== undefined && { reportedOn: row.reportedOn }),
       note: row.note,
       startedOn: row.startedOn,
       fits: pack?.fits.includes(row.aircraftId) ?? false,
@@ -179,8 +194,9 @@ export function fieldCommands(db: LogbookDb, clock: Clock) {
     const [aircraft, packs] = await Promise.all([db.aircraft.toArray(), db.packs.toArray()]);
     const aircraftById = new Map(aircraft.map((a) => [a.id, a]));
     const packsByNumber = new Map(packs.map((p) => [p.number, p]));
+    const mode = (await db.sessions.get(sessionId))?.mode ?? 'recreational';
     rows.sort((a, b) => b.startedAt.localeCompare(a.startedAt) || b.id - a.id);
-    return Promise.all(rows.map((row) => view(row, aircraftById, packsByNumber)));
+    return Promise.all(rows.map((row) => view(row, aircraftById, packsByNumber, mode)));
   }
 
   const cleanPicks = (picks: WeatherPicks): WeatherPicks => {

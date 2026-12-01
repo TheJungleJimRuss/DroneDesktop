@@ -296,3 +296,9 @@
 .problem:empty {
   display: none;
 }
+
+.crash {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-warn);
+}

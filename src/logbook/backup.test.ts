@@ -32,7 +32,8 @@ const BACKUP_FIXTURES: Record<string, Record<string, unknown>> = {
   gear: { id: 1, name: 'Radio', category: 'radio', note: '', retired: false, addedAt: '2026-11-01T00:00:00.000Z' },
   flights: {
     id: 1, aircraftId: 1, packId: 1, sessionId: 1, startedAt: '2026-11-20T10:00:00.000Z', endedAt: '2026-11-20T10:05:00.000Z',
-    crash: false, note: 'windy', startedOn: 'charged',
+    crash: true, note: 'windy', startedOn: 'charged',
+    accident: true, reportedOn: '2026-11-22', reportRef: 'DZ-1', aircraftCheckedAt: '2026-11-21T08:00:00.000Z', packCheckedAt: '2026-11-21T08:01:00.000Z',
   },
   maintenance: { id: 1, aircraftId: 1 },
   packs: { number: 1, chargeState: 'used', cells: 6, capacity: 1300, cycles: 2, fits: [1], addedAt: '2026-11-01T00:00:00.000Z' },

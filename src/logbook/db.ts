@@ -54,6 +54,15 @@ export interface FlightRow {
   startedOn: ChargeState;
   /** Ticket 05: a flight left running at a stale close. It keeps no `endedAt`; it is fixed by hand in Flights. */
   stopMissed?: boolean;
+  /** Ticket 08, Part 107 crashes only: the answer to "Anyone hurt, or over $500 damage to other property?". Yes is a reportable accident. */
+  accident?: boolean;
+  /** Ticket 08: local date (YYYY-MM-DD) the reportable accident was reported, and the pilot's optional reference. */
+  reportedOn?: string;
+  reportRef?: string;
+  /** Ticket 08: ISO time "Checked, it's fine" cleared the aircraft's crash check for this crash. */
+  aircraftCheckedAt?: string;
+  /** Ticket 08: ISO time "Looks fine" cleared the pack's crash check for this crash. */
+  packCheckedAt?: string;
 }
 
 export const FLIGHT_MODES = ['recreational', 'part107'] as const;

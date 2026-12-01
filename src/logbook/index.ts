@@ -2,15 +2,19 @@ import { LogbookDb, onDatabaseChange } from './db';
 import { aircraftGearCommands } from './aircraft-gear';
 import { backupCommands } from './backup';
 import { checklistCommands } from './checklists';
+import { crashCommands } from './crashes';
 import { fieldCommands } from './field';
 import { packCommands } from './packs';
 import { sessionEndCommands } from './session-end';
+import { todayCommands } from './today';
 
 export * from './aircraft-gear';
 export * from './packs';
 export * from './field';
 export * from './session-end';
 export * from './checklists';
+export * from './crashes';
+export * from './today';
 export { BackupError, BACKUP_TABLES, BACKUP_FORMAT } from './backup';
 export type { BackupFile, BackupStatus, RestorePreview, BackupSummary } from './backup';
 
@@ -59,6 +63,8 @@ export type FieldCommands = ReturnType<typeof fieldCommands>;
 export type SessionEndCommands = ReturnType<typeof sessionEndCommands>;
 export type BackupCommands = ReturnType<typeof backupCommands>;
 export type ChecklistCommands = ReturnType<typeof checklistCommands>;
+export type CrashCommands = ReturnType<typeof crashCommands>;
+export type TodayCommands = ReturnType<typeof todayCommands>;
 
 export interface Logbook
   extends AircraftGearCommands,
@@ -66,7 +72,9 @@ export interface Logbook
     FieldCommands,
     SessionEndCommands,
     BackupCommands,
-    ChecklistCommands {
+    ChecklistCommands,
+    CrashCommands,
+    TodayCommands {
   readonly schemaVersion: number;
   readonly clock: Clock;
   readSettings(): Promise<Settings>;
@@ -100,6 +108,8 @@ export async function openLogbook(options: LogbookOptions): Promise<Logbook> {
     ...fieldCommands(db, options.clock),
     ...sessionEndCommands(db, options.clock),
     ...checklistCommands(db, options.clock),
+    ...crashCommands(db, options.clock),
+    ...todayCommands(db, options.clock),
     ...backupCommands(db, options.clock, { appVersion: options.appVersion ?? 'dev', storageStatus: status }),
     schemaVersion: db.verno,
     clock: options.clock,

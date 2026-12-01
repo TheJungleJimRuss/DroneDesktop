@@ -1,5 +1,6 @@
 import type { SessionSummary as Summary, StaleNotice } from '../../logbook';
 import { useLogbook } from '../logbook-context';
+import { AccidentAnswer } from './AccidentAnswer';
 import { clockTime, formatTimer } from './use-field';
 import styles from './Field.module.css';
 
@@ -61,6 +62,22 @@ export function SessionSummary({ summary }: { summary: Summary }) {
                 {n.crash && <strong class={styles.crashTag}> Crash</strong>}: {n.note}
               </li>
             ))}
+          </ul>
+        </>
+      )}
+      {summary.mode === 'part107' && summary.crashFlights.some((f) => f.accident !== undefined) && (
+        <>
+          <h3 class={styles.subheading}>Crashes</h3>
+          <ul class={styles.summaryList}>
+            {summary.crashFlights.map(
+              (f) =>
+                f.accident !== undefined && (
+                  <li key={f.flightId}>
+                    Pack {f.pack} · {f.aircraft}
+                    <AccidentAnswer flightId={f.flightId} accident={f.accident} reportedOn={f.reportedOn} />
+                  </li>
+                ),
+            )}
           </ul>
         </>
       )}

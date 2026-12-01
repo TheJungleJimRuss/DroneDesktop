@@ -5,6 +5,8 @@ import { hrefFor } from '../router';
 import { useQuery } from '../use-query';
 import { StateChip } from '../packs/StateChip';
 import { specLabel } from '../packs/labels';
+import { crashCheckLabel } from '../today/labels';
+import { AccidentAnswer } from './AccidentAnswer';
 import { PreflightSheet } from './PreflightSheet';
 import { Sheet } from './Sheet';
 import { SessionWeather } from './SessionWeather';
@@ -162,6 +164,7 @@ function Ready({
           onFit={() => attempt(() => logbook.addPackFit(pack.number, aircraft.id))}
         />
       )}
+      {aircraft && pack && <CrashMarks aircraft={aircraft} packNumber={pack.number} attempt={attempt} />}
       {aircraft && !pack && (
         <p class={styles.note}>
           No Charged or Used pack fits {aircraft.name}. Pick a pack above, or <a href={hrefFor('packs')}>charge one on the Packs tab</a>.
@@ -200,6 +203,33 @@ function Ready({
         />
       )}
     </section>
+  );
+}
+
+/** Quiet marks at Start for an aircraft or pack that crashed and hasn't been looked at since. Never a block. */
+function CrashMarks({ aircraft, packNumber, attempt }: { aircraft: AircraftRow; packNumber: number; attempt(a: () => Promise<unknown>): void }) {
+  const logbook = useLogbook();
+  const marks = useQuery((l) => l.crashMarks(aircraft.id, packNumber), [aircraft.id, packNumber]);
+  if (!marks || (marks.aircraft === 0 && marks.pack === 0)) return null;
+  return (
+    <div class={styles.crashMarks}>
+      {marks.aircraft > 0 && (
+        <p class={styles.note}>
+          {aircraft.name}: {crashCheckLabel(marks.aircraft)}.{' '}
+          <button type="button" class={styles.linkButton} aria-label={`Checked, it's fine: ${aircraft.name}`} onClick={() => attempt(() => logbook.clearAircraftCrashCheck(aircraft.id))}>
+            Checked, it's fine
+          </button>
+        </p>
+      )}
+      {marks.pack > 0 && (
+        <p class={styles.note}>
+          Pack {packNumber}: {crashCheckLabel(marks.pack)}.{' '}
+          <button type="button" class={styles.linkButton} aria-label={`Looks fine: pack ${packNumber}`} onClick={() => attempt(() => logbook.clearPackCrashCheck(packNumber))}>
+            Looks fine
+          </button>
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -302,6 +332,9 @@ function FlightList({ flights }: { flights: FlightView[] }) {
                 {f.crash && <strong class={styles.crashTag}> Crash</strong>}
                 {f.note && ` · ${f.note}`}
               </span>
+              {f.crash && f.mode === 'part107' && f.accident !== undefined && (
+                <AccidentAnswer flightId={f.id} accident={f.accident} reportedOn={f.reportedOn} />
+              )}
             </li>
           ))}
         </ol>
