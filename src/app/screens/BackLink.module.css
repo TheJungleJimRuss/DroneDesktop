@@ -1,0 +1,29 @@
+/* a raised pill, like the other secondary buttons */
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--tap);
+  margin: 4px 0 14px;
+  padding: 0 20px 0 12px;
+  border: var(--border) solid var(--color-outline);
+  border-radius: var(--radius-pill);
+  background: var(--color-raised);
+  color: var(--color-ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.back svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.back:active {
+  transform: translateY(1px);
+}

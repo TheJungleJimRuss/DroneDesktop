@@ -2,6 +2,7 @@ import { useRef, useState } from 'preact/hooks';
 import { BackupError, type BackupFile, type RestorePreview, type StorageStatus } from '../../logbook';
 import { Sheet } from '../field/Sheet';
 import { useLogbook } from '../logbook-context';
+import { BackToMore } from '../screens/BackLink';
 import { Screen } from '../screens/Screen';
 import { useQuery } from '../use-query';
 import { ExportSheet } from './ExportSheet';
@@ -76,6 +77,7 @@ export function BackupPage() {
 
   return (
     <Screen title="Backup" kicker={KICKER}>
+      <BackToMore />
       <div class={styles.actions}>
         <button type="button" class={styles.primary} disabled={busy} onClick={() => void onBackUp()}>
           Back up

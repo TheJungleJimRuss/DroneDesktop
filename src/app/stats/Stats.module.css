@@ -1,11 +1,3 @@
-.back {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--tap);
-  color: var(--color-ink);
-  font-weight: 700;
-}
-
 .hint {
   margin-top: 14px;
   color: var(--color-secondary);

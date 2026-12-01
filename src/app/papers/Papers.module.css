@@ -43,14 +43,6 @@
   composes: problem from '../aircraft-gear/ItemForm.module.css';
 }
 
-.back {
-  display: inline-block;
-  min-height: var(--tap);
-  line-height: var(--tap);
-  font-weight: 700;
-  color: var(--color-title);
-}
-
 .section {
   margin-top: 28px;
   padding-top: 18px;

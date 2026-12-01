@@ -1,11 +1,3 @@
-.back {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--tap);
-  font-weight: 700;
-  text-decoration: none;
-}
-
 .mode {
   margin-top: 18px;
 }

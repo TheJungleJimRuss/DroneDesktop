@@ -4,6 +4,7 @@ import { FilterBar } from '../flights/FilterBar';
 import { filterTo, flightFilter } from '../flights/filter-state';
 import { airtime, flightsLabel } from '../flights/format';
 import { hrefFor } from '../router';
+import { BackToMore } from '../screens/BackLink';
 import { Screen } from '../screens/Screen';
 import { shortDate } from '../today/labels';
 import { useQuery } from '../use-query';
@@ -16,9 +17,7 @@ export function StatsPage() {
   const stats = useQuery((l) => l.stats(filter, grain), [JSON.stringify(filter), grain]);
   return (
     <Screen title="Stats" kicker="How you fly.">
-      <a class={styles.back} href={hrefFor('more')}>
-        ‹ More
-      </a>
+      <BackToMore />
       <FilterBar />
       {stats && <Loaded stats={stats} grain={grain} onGrain={setGrain} />}
     </Screen>

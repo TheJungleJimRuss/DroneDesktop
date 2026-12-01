@@ -1,7 +1,7 @@
 import { useRef, useState } from 'preact/hooks';
 import { CHECKLIST_MODES, type ChecklistMode, type ChecklistView } from '../../logbook';
 import { useLogbook } from '../logbook-context';
-import { hrefFor } from '../router';
+import { BackToMore } from '../screens/BackLink';
 import { Screen } from '../screens/Screen';
 import { useQuery } from '../use-query';
 import styles from './Checklists.module.css';
@@ -13,9 +13,7 @@ export function Checklists() {
   const lists = useQuery(async (logbook) => Promise.all(CHECKLIST_MODES.map((mode) => logbook.checklist(mode))));
   return (
     <Screen title="Checklists" kicker="Your preflight lists. Edits apply from the next session.">
-      <a class={styles.back} href={hrefFor('more')}>
-        ‹ More
-      </a>
+      <BackToMore />
       {lists?.map((list) => <ModeList key={list.mode} list={list} />)}
     </Screen>
   );

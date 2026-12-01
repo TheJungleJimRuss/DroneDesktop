@@ -2,6 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import type { Aircraft, Gear } from '../../logbook';
 import { hrefFor } from '../router';
+import { BackToMore } from '../screens/BackLink';
 import { Screen } from '../screens/Screen';
 import { useQuery } from '../use-query';
 import { crashCheckLabel } from '../today/labels';
@@ -12,12 +13,18 @@ import styles from './AircraftGear.module.css';
 export function AircraftGear() {
   const list = useQuery((logbook) => logbook.aircraftGearList());
   const [showRetired, setShowRetired] = useState(false);
-  if (!list) return <Screen title="Aircraft & gear" kicker="What you fly and fly with." />;
+  if (!list)
+    return (
+      <Screen title="Aircraft & gear" kicker="What you fly and fly with.">
+        <BackToMore />
+      </Screen>
+    );
   const retiredCount = list.retired.aircraft.length + list.retired.gear.length;
   const empty = list.aircraft.length + list.gear.length === 0;
 
   return (
     <Screen title="Aircraft & gear" kicker="What you fly and fly with.">
+      <BackToMore />
       <div class={styles.adds}>
         <a class={styles.add} href={hrefFor('more', 'gear', 'new-aircraft')}>
           Add aircraft

@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { useLogbook } from '../logbook-context';
 import { hrefFor, returnTo } from '../router';
 import { useQuery } from '../use-query';
+import { BackToMore } from './BackLink';
 import { Screen } from './Screen';
 import styles from './Spots.module.css';
 
@@ -19,6 +20,7 @@ function SpotsPage() {
   const spots = useQuery((l) => l.spotList());
   return (
     <Screen title="Spots" kicker="Where you fly from.">
+      <BackToMore />
       {spots?.length === 0 && <p class={styles.hint}>No spots yet. Save one when you start a session on Fly.</p>}
       <ul class={styles.list}>
         {spots?.map((spot) => (

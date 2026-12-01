@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { FLIGHT_MODES, type FlightMode, type Papers } from '../../logbook';
 import { useLogbook } from '../logbook-context';
-import { hrefFor } from '../router';
+import { BackToMore } from '../screens/BackLink';
 import { Screen } from '../screens/Screen';
 import { useQuery } from '../use-query';
 import { MODE_LABELS, PapersCard } from './PapersCard';
@@ -12,9 +12,7 @@ export function PapersPage() {
   const papers = useQuery((l) => l.papers());
   return (
     <Screen title="Papers" kicker="Your registration, TRUST and Part 107 certificate.">
-      <a class={styles.back} href={hrefFor('more')}>
-        ‹ More
-      </a>
+      <BackToMore />
       {papers && <PapersForm key="form" papers={papers} />}
       <ShowCard />
     </Screen>
