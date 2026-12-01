@@ -137,6 +137,19 @@
   color: var(--color-warn);
 }
 
+/* ---- the wide board's panels (ticket 17) ---- */
+
+.stateCount {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 700;
+}
+
+.panelLink {
+  margin-top: 16px;
+}
+
 /* ---- running session card ---- */
 
 .running {

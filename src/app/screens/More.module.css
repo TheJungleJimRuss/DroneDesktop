@@ -22,3 +22,62 @@
   font-size: 28px;
   color: var(--color-secondary);
 }
+
+/* a section's one-line note shows only on the wide panels */
+.note {
+  display: none;
+}
+
+/* from tablet width: the sections as panels (ticket 17) */
+@media (min-width: 640px) {
+  .rows {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    margin-top: 14px;
+  }
+
+  .rows li + li {
+    border-top: 0;
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-content: start;
+    gap: 6px 12px;
+    height: 100%;
+    padding: 18px 20px 20px;
+    background: var(--color-raised);
+    color: var(--color-ink);
+    border: var(--border) solid var(--color-outline);
+    border-radius: var(--radius-card);
+  }
+
+  .row::after {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .rowTitle {
+    font-family: var(--font-display);
+    font-variation-settings: var(--display-axes);
+    font-size: 26px;
+    line-height: 1.15;
+    color: var(--color-title);
+  }
+
+  .note {
+    display: block;
+    grid-column: 1 / -1;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--color-secondary);
+  }
+}
+
+@media (min-width: 1100px) {
+  .rows {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

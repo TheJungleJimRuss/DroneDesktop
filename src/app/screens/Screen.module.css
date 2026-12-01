@@ -1,9 +1,22 @@
 .screen {
-  /* the phone column; wide layouts come with ticket 17 */
+  /* the phone column */
   max-width: var(--page-max);
   margin: 0 auto;
   /* room for the tab bar, its stripe and the raised Fly button */
   padding-bottom: calc(var(--tabbar-clearance) + var(--running-bar-space, 0px) + 8px);
+}
+
+/* from tablet width: the top bar and the running-flight band sit above the page (ticket 17) */
+@media (min-width: 640px) {
+  .screen {
+    max-width: var(--column-max);
+    padding-top: calc(var(--topbar-height) + var(--running-bar-space, 0px));
+    padding-bottom: 48px;
+  }
+
+  .board {
+    max-width: var(--wide-max);
+  }
 }
 
 .top {

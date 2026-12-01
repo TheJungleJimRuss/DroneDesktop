@@ -4,10 +4,13 @@ import { ThemeContext } from '../theme';
 import { formatZulu, useMinuteClock } from '../zulu';
 import styles from './Screen.module.css';
 
-/** The shared top of every tab: a Fraunces title, a short line under it, and the Day / Night button. */
-export function Screen({ title, kicker, children }: { title: string; kicker: string; children?: ComponentChildren }) {
+/**
+ * The shared top of every tab: a Fraunces title, a short line under it, and the Day / Night button.
+ * From tablet width a page is a centred column; `board` pages (Today, Fly, Flights, Packs, More) use the full board width.
+ */
+export function Screen({ title, kicker, board = false, children }: { title: string; kicker: string; board?: boolean; children?: ComponentChildren }) {
   return (
-    <main class={styles.screen}>
+    <main class={`${styles.screen} ${board ? styles.board : ''}`}>
       <header class={styles.top}>
         <div class={styles.corner}>
           <ZuluClock />

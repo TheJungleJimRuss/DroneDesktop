@@ -1,4 +1,5 @@
-import { useState } from 'preact/hooks';
+import type { ComponentChildren, JSX } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { SessionPage as Page, WeatherCheckView } from '../../logbook';
 import { clockTime, formatTimer } from '../field/use-field';
 import { MINIMUMS_NOTE, weatherSummary } from '../field/weather';
@@ -19,25 +20,50 @@ type Open =
   | { sheet: 'edit' | 'merge' | 'split' | 'delete' | 'weather-add' }
   | { sheet: 'weather'; check: WeatherCheckView };
 
-/** `#/flights/<session>`: the summary, flights, Part 107 details, weather and the preflight check. */
-export function SessionPage({ id }: { id: number }) {
+type Frame = (props: { title: string; kicker: string; children?: ComponentChildren }) => JSX.Element;
+
+/**
+ * `#/flights/<session>`: the summary, flights, Part 107 details, weather and the preflight check.
+ * `embedded`: from tablet width it shows below the session table instead of as its own page.
+ */
+export function SessionPage({ id, embedded = false }: { id: number; embedded?: boolean }) {
   const page = useQuery((l) => l.sessionPage(id).then((p) => p ?? null), [id]);
+  const Frame: Frame = embedded ? Picked : Screen;
   if (page === undefined) return null;
-  if (page === null) return <Screen title="Not found" kicker="This session isn't in the logbook any more." />;
-  return <Loaded page={page} />;
+  if (page === null) return <Frame title="Not found" kicker="This session isn't in the logbook any more." />;
+  return <Loaded page={page} Frame={Frame} embedded={embedded} />;
 }
 
-function Loaded({ page }: { page: Page }) {
+/** The picked session below the wide session table, scrolled into view when picked. */
+function Picked({ title, kicker, children }: { title: string; kicker: string; children?: ComponentChildren }) {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    ref.current?.scrollIntoView?.({ block: 'start' });
+  }, []);
+  return (
+    <section ref={ref} class={styles.picked} aria-labelledby="picked-session">
+      <h2 id="picked-session" class={styles.pickedTitle}>
+        {title}
+      </h2>
+      <p class={styles.pickedKicker}>{kicker}</p>
+      {children}
+    </section>
+  );
+}
+
+function Loaded({ page, Frame, embedded }: { page: Page; Frame: Frame; embedded: boolean }) {
   const logbook = useLogbook();
   const [open, setOpen] = useState<Open | undefined>();
   const close = () => setOpen(undefined);
   const flightsHere = page.totals.flights;
 
   return (
-    <Screen title={dayLabel(page.startedAt)} kicker={`${page.spot.name} · ${MODE_LABELS[page.mode]}`}>
-      <a class={styles.back} href={hrefFor('flights')}>
-        ← All flights
-      </a>
+    <Frame title={dayLabel(page.startedAt)} kicker={`${page.spot.name} · ${MODE_LABELS[page.mode]}`}>
+      {!embedded && (
+        <a class={styles.back} href={hrefFor('flights')}>
+          ← All flights
+        </a>
+      )}
       {page.running && <p class={styles.hint}>This session is still running. End it on the Fly tab to merge, split or delete it.</p>}
 
       <section class={styles.group} aria-labelledby="summary">
@@ -232,6 +258,6 @@ function Loaded({ page }: { page: Page }) {
           onClose={close}
         />
       )}
-    </Screen>
+    </Frame>
   );
 }

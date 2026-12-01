@@ -36,6 +36,23 @@
   margin-bottom: 6px;
 }
 
+/* a charge state's column on the wide Packs board (ticket 17) */
+section.column {
+  padding: 14px;
+  background: transparent;
+  border-style: dotted;
+}
+
+.column .hint {
+  margin-top: 0;
+}
+
+.count {
+  font-family: var(--font-body);
+  font-size: 18px;
+  color: var(--color-secondary);
+}
+
 .cards {
   list-style: none;
   display: grid;

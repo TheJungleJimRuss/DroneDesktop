@@ -12,6 +12,115 @@
   font-weight: 700;
 }
 
+/* ---- the wide session table (ticket 17; only rendered from 640px) ---- */
+
+.tableWrap {
+  margin-top: 14px;
+  overflow-x: auto;
+  background: var(--color-raised);
+  border: var(--border) solid var(--color-outline);
+  border-radius: var(--radius-card);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--color-ink);
+}
+
+.table th,
+.table td {
+  padding: 12px 16px;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.table th {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-secondary);
+}
+
+.table tbody tr {
+  border-top: var(--border) dotted var(--color-dotted);
+}
+
+/* the whole row is the date link's tap target */
+.tableRow {
+  position: relative;
+  font-weight: 700;
+}
+
+.rowOpen {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  font-weight: 800;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.rowOpen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.rowOpen:focus-visible {
+  outline: none;
+}
+
+.rowOpen:focus-visible::after {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+}
+
+.tableRow:hover,
+.tableRow[aria-current='true'] {
+  background: var(--color-bg);
+}
+
+.tableRow[aria-current='true'] .rowOpen {
+  color: var(--color-title);
+  text-decoration: underline;
+}
+
+.spotCell {
+  overflow-wrap: anywhere;
+}
+
+.desktopOnly {
+  display: none;
+}
+
+@media (min-width: 1100px) {
+  .desktopOnly {
+    display: table-cell;
+  }
+}
+
+/* the picked session, below the table */
+.picked {
+  margin-top: 28px;
+  max-width: var(--column-max);
+  padding: 20px 22px 24px;
+  border: var(--border-heavy) solid var(--color-outline);
+  border-radius: var(--radius-card);
+  scroll-margin-top: calc(var(--topbar-height) + var(--running-bar-space, 0px) + 12px);
+}
+
+.pickedTitle {
+  font-size: 32px;
+  line-height: 1.1;
+}
+
+.pickedKicker {
+  margin-top: 4px;
+  color: var(--color-secondary);
+}
+
 .cards {
   list-style: none;
   display: grid;

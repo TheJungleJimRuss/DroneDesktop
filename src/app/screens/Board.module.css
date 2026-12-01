@@ -1,0 +1,76 @@
+/*
+ * Boards of panels from tablet width (ticket 17; prototypes/desktop-layout variant C).
+ * Only rendered at 640px and up, so these rules need no phone fallback beyond a single column.
+ */
+.board {
+  display: grid;
+  gap: 18px;
+  align-items: start;
+  margin-top: 14px;
+}
+
+.panel {
+  min-width: 0;
+  padding: 18px 20px 20px;
+  background: var(--color-raised);
+  color: var(--color-ink);
+  border: var(--border) solid var(--color-outline);
+  border-radius: var(--radius-card);
+}
+
+/* a panel's first block sits on the panel's padding, not on its own top margin */
+.panel > :first-child,
+.panel > section:first-of-type,
+.panelHeading + * {
+  margin-top: 0;
+}
+
+.panelHeading {
+  margin-bottom: 10px;
+  font-size: 15px;
+  font-family: var(--font-body);
+  font-variation-settings: normal;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-secondary);
+}
+
+/* Today: the Fly panel is the biggest, with a heavier outline */
+.hero {
+  border-width: var(--border-heavy);
+}
+
+@media (min-width: 640px) {
+  .today {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* tablet: Fly spans the full width above two columns */
+  .today .hero {
+    grid-column: 1 / -1;
+  }
+
+  /* Packs: one column per charge state, two by two on tablet */
+  .states {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1100px) {
+  /* desktop: three columns, Fly the widest and two rows tall */
+  .today {
+    grid-template-columns: 1.3fr 1fr 1fr;
+    /* the last row takes the Fly panel's extra height, so the two rows beside it stay packed at the top */
+    grid-template-rows: auto auto 1fr;
+  }
+
+  .today .hero {
+    grid-column: 1;
+    grid-row: 1 / -1;
+  }
+
+  .states {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

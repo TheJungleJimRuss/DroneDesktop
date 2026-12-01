@@ -18,8 +18,16 @@ import styles from './Field.module.css';
 
 type Open = 'stop' | 'end' | 'checklist' | 'add' | undefined;
 
-/** Fly while a session runs: the arch, Start or Stop, this session's flights, and End. */
-export function FlySession({ session, flight, flights }: { session: SessionView } & Pick<FieldState, 'flight' | 'flights'>) {
+/**
+ * Fly while a session runs: the arch, Start or Stop, this session's flights, and End. With `beside`
+ * (desktop Fly) the flights and Add a flight sit in a column beside the console.
+ */
+export function FlySession({
+  session,
+  flight,
+  flights,
+  beside = false,
+}: { session: SessionView; beside?: boolean } & Pick<FieldState, 'flight' | 'flights'>) {
   const logbook = useLogbook();
   const [open, setOpen] = useState<Open>();
   /** Set when the session's first Start opened the checklist: what "Done · Start" and "Start anyway" run. */
@@ -33,7 +41,7 @@ export function FlySession({ session, flight, flights }: { session: SessionView 
     setProblem('');
     action().catch((error: unknown) => setProblem(error instanceof Error ? error.message : String(error)));
   };
-  return (
+  const console_ = (
     <>
       {flight ? (
         <Running flight={flight} mode={session.mode} onStop={() => setOpen('stop')} attempt={attempt} />
@@ -53,14 +61,41 @@ export function FlySession({ session, flight, flights }: { session: SessionView 
       <p class={styles.problem} role="alert">
         {problem}
       </p>
+    </>
+  );
+  const sessionFlights = (
+    <>
       <FlightList flights={flights} />
       <button type="button" class={`${styles.secondary} ${styles.addFlight}`} onClick={() => setOpen('add')}>
         Add a flight
       </button>
+    </>
+  );
+  const end = (
+    <>
       <SessionWeather session={session} />
       <button type="button" class={styles.endButton} onClick={() => setOpen('end')}>
         End session
       </button>
+    </>
+  );
+  return (
+    <>
+      {beside ? (
+        <div class={styles.focus}>
+          <div>
+            {console_}
+            {end}
+          </div>
+          <div class={styles.focusSide}>{sessionFlights}</div>
+        </div>
+      ) : (
+        <>
+          {console_}
+          {sessionFlights}
+          {end}
+        </>
+      )}
       {open === 'checklist' && <PreflightSheet sessionId={session.id} onStart={gatedStart} onClose={closeChecklist} />}
       {open === 'add' && (
         <FlightForm form={{ kind: 'add', sessionId: session.id, mode: session.mode, day: session.startedAt }} onClose={() => setOpen(undefined)} />

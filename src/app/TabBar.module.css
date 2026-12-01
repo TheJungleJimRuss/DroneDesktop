@@ -89,3 +89,101 @@
   width: 32px;
   height: 32px;
 }
+
+.brand {
+  display: none;
+}
+
+/* ---- from tablet width: a top bar with text tabs and the Fly pill at its right end (ticket 17) ---- */
+@media (min-width: 640px) {
+  .bar {
+    top: 0;
+    bottom: auto;
+    left: 0;
+    transform: none;
+    max-width: none;
+    height: var(--topbar-height);
+    align-items: center;
+    gap: 6px;
+    /* the banded stripe runs along the bar's bottom edge */
+    padding: 0 var(--wide-gutter) 8px;
+    box-shadow: none;
+  }
+
+  .bar::before {
+    top: auto;
+    bottom: 0;
+    height: 8px;
+  }
+
+  .brand {
+    display: block;
+    margin-right: 14px;
+    font-family: var(--font-display);
+    font-variation-settings: var(--display-axes), 'opsz' 72;
+    font-size: 24px;
+    font-weight: 900;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--color-title);
+  }
+
+  .tab {
+    flex: none;
+    flex-direction: row;
+    align-items: center;
+    padding: 0 16px;
+    border-radius: var(--radius-pill);
+    font-size: 19px;
+  }
+
+  .tab[aria-current='page'] {
+    background: var(--tab-active-bg);
+  }
+
+  .icon {
+    display: none;
+  }
+
+  /* Fly: a pill at the right end instead of the raised round button */
+  .fly,
+  .fly[aria-current='page'] {
+    margin-left: auto;
+    gap: 8px;
+    min-height: 52px;
+    padding: 0 26px;
+    background: var(--fly-bg);
+    color: var(--fly-fg);
+    border: var(--border-heavy) solid var(--color-outline);
+    font-family: var(--font-display);
+    font-variation-settings: var(--display-axes);
+    font-size: 22px;
+    font-weight: 900;
+  }
+
+  .fly[aria-current='page'] {
+    box-shadow:
+      0 0 0 3px var(--color-bg),
+      0 0 0 7px var(--fly-ring);
+  }
+
+  .fly .icon,
+  .fly[aria-current='page'] .icon {
+    display: block;
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+  }
+
+  .fly .icon svg {
+    width: 20px;
+    height: 20px;
+  }
+}

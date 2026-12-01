@@ -51,13 +51,14 @@ const PAIRINGS: [string, string, number][] = [
   ['--state-retired-fg', '--color-bg', 4.5],
   ['--state-retired-fg', '--color-raised', 4.5], // a Retired pack's card
   ['--tab-fg', '--color-bg', 4.5],
-  ['--tab-active-fg', '--tab-active-bg', 4.5],
+  ['--tab-active-fg', '--tab-active-bg', 4.5], // also the top bar's current text tab (ticket 17)
   ['--tab-active-fg', '--color-bg', 4.5],
   ['--button-primary-fg', '--button-primary-bg', 4.5],
   ['--choice-selected-fg', '--choice-selected-bg', 4.5],
   ['--color-warn', '--color-raised', 4.5],
-  ['--fly-fg', '--fly-bg', 3],
+  ['--fly-fg', '--fly-bg', 3], // the raised Fly icon, and the top bar's Fly pill label (22px 900: large text)
   ['--color-focus', '--color-bg', 3],
+  ['--color-focus', '--color-raised', 3], // focus rings on the wide board's panels and session table
   // the running flight: timer pill inside the arch, Start / Stop, the running band on other tabs
   ['--timer-fg', '--timer-bg', 4.5],
   ['--arch-label-fg', '--band-4', 4.5], // the line under the timer, on the arch's bottom band

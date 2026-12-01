@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useLayoutEffect, useState } from 'preact/hooks';
 import type { FlightView } from '../../logbook';
 import { hrefFor } from '../router';
 import { StopSheet } from './StopSheet';
@@ -10,7 +10,8 @@ export function RunningBar({ flight }: { flight: FlightView }) {
   const seconds = useElapsed(flight.startedAt);
   const [stopping, setStopping] = useState(false);
   // pages leave room for the bar so nothing hides behind it
-  useEffect(() => {
+  // before paint: from 640px the band sits above the page, which would otherwise jump down a frame late
+  useLayoutEffect(() => {
     document.documentElement.style.setProperty('--running-bar-space', '72px');
     return () => document.documentElement.style.removeProperty('--running-bar-space');
   }, []);

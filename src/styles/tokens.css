@@ -95,6 +95,12 @@
   --border-heavy: 4px;
   --tap: 48px;
   --page-max: 430px;
+
+  /* wide screens (ticket 17): tablet from 640px, desktop from 1100px (media queries repeat these; src/app/viewport.ts) */
+  --wide-max: 1320px; /* boards: Today, Fly, Flights, Packs, More */
+  --column-max: 760px; /* single-column pages (forms, pack and flight pages) on a wide screen */
+  --topbar-height: 76px; /* the top bar, its banded stripe included */
+  --wide-gutter: max(20px, calc((100% - var(--wide-max)) / 2 + 20px)); /* lines bar and band up with the board */
 }
 
 /*

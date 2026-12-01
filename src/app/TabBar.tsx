@@ -1,8 +1,12 @@
 import type { JSX } from 'preact';
 import { TABS, hrefFor, route, type Tab } from './router';
+import { viewport } from './viewport';
 import styles from './TabBar.module.css';
 
 const LABELS: Record<Tab, string> = { today: 'Today', flights: 'Flights', fly: 'Fly', packs: 'Packs', more: 'More' };
+
+/** From tablet width up the bar is a top bar with Fly as a pill at its right end, so Fly comes last there too. */
+const TOP_BAR_ORDER: readonly Tab[] = ['today', 'flights', 'packs', 'more', 'fly'];
 
 // Icon paths from prototypes/visual-direction-r2.
 const ICONS: Record<Tab, JSX.Element> = {
@@ -29,12 +33,21 @@ const ICONS: Record<Tab, JSX.Element> = {
   ),
 };
 
-/** The phone's five bottom tabs, with Fly raised in the centre over the banded stripe. */
+/**
+ * The phone's five bottom tabs, with Fly raised in the centre over the banded stripe. From 640px the
+ * same nav is a top bar (TabBar.module.css): text tabs, and Fly as a pill at the right end.
+ */
 export function TabBar() {
   const current = route.value.tab;
+  const top = viewport.value !== 'phone';
   return (
     <nav class={styles.bar} aria-label="Main">
-      {TABS.map((tab) => (
+      {top && (
+        <span class={styles.brand} aria-hidden="true">
+          Drone Log
+        </span>
+      )}
+      {(top ? TOP_BAR_ORDER : TABS).map((tab) => (
         <a
           key={tab}
           href={hrefFor(tab)}

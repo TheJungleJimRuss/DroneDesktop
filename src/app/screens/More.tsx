@@ -11,6 +11,16 @@ import styles from './More.module.css';
 
 const TO_GEAR: Back = { tab: 'more', rest: ['gear'] };
 
+/** More's sections: a list of rows on a phone, panels with their one-line notes from tablet width. */
+const SECTIONS = [
+  { page: 'gear', title: 'Aircraft & gear', note: 'What you fly and fly with.' },
+  { page: 'checklists', title: 'Checklists', note: 'Your preflight lists.' },
+  { page: 'papers', title: 'Papers', note: 'Your registration, TRUST and Part 107 certificate.' },
+  { page: 'spots', title: 'Spots', note: 'Where you fly from.' },
+  { page: 'stats', title: 'Stats', note: 'How you fly.' },
+  { page: 'backup', title: 'Backup', note: 'One file with everything, kept off this device.' },
+] as const;
+
 export function More() {
   const [page, ...rest] = route.value.rest;
   if (page === 'gear') return <GearPages rest={rest} />;
@@ -20,38 +30,16 @@ export function More() {
   if (page === 'papers') return <PapersPage />;
   if (page === 'stats') return <StatsPage />;
   return (
-    <Screen title="More" kicker="Aircraft, gear, papers and backup.">
+    <Screen title="More" kicker="Aircraft, gear, papers and backup." board>
       <ul class={styles.rows}>
-        <li>
-          <a class={styles.row} href={hrefFor('more', 'gear')}>
-            Aircraft &amp; gear
-          </a>
-        </li>
-        <li>
-          <a class={styles.row} href={hrefFor('more', 'checklists')}>
-            Checklists
-          </a>
-        </li>
-        <li>
-          <a class={styles.row} href={hrefFor('more', 'papers')}>
-            Papers
-          </a>
-        </li>
-        <li>
-          <a class={styles.row} href={hrefFor('more', 'spots')}>
-            Spots
-          </a>
-        </li>
-        <li>
-          <a class={styles.row} href={hrefFor('more', 'stats')}>
-            Stats
-          </a>
-        </li>
-        <li>
-          <a class={styles.row} href={hrefFor('more', 'backup')}>
-            Backup
-          </a>
-        </li>
+        {SECTIONS.map((section) => (
+          <li key={section.page}>
+            <a class={styles.row} href={hrefFor('more', section.page)}>
+              <span class={styles.rowTitle}>{section.title}</span>
+              <span class={styles.note}>{section.note}</span>
+            </a>
+          </li>
+        ))}
       </ul>
     </Screen>
   );

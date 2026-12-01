@@ -355,6 +355,18 @@
   color: var(--color-warn);
 }
 
+/* desktop Fly: the console, with this session's flights beside it (ticket 17) */
+.focus {
+  display: grid;
+  grid-template-columns: minmax(420px, 560px) minmax(0, 1fr);
+  gap: 40px;
+  align-items: start;
+}
+
+.focusSide > .flights {
+  margin-top: 6px;
+}
+
 .endButton {
   display: block;
   margin-top: 22px;
@@ -383,6 +395,23 @@
   border: var(--border-heavy) solid var(--color-outline);
   border-bottom: 0;
   border-radius: 26px 26px 0 0;
+}
+
+/* from tablet width: a centred dialog instead of a bottom sheet (ticket 17) */
+@media (min-width: 640px) {
+  .sheet {
+    inset: 0;
+    width: calc(100% - 40px);
+    max-width: 540px;
+    height: fit-content;
+    margin: auto;
+    border-bottom: var(--border-heavy) solid var(--color-outline);
+    border-radius: 26px;
+  }
+
+  .sheetBody {
+    padding: 24px;
+  }
 }
 
 .sheet::backdrop {
@@ -479,6 +508,37 @@
   color: var(--running-button-fg);
   font-weight: 900;
   font-size: 20px;
+}
+
+/* from tablet width: a full-width band under the top bar (ticket 17) */
+@media (min-width: 640px) {
+  .bar {
+    top: var(--topbar-height);
+    bottom: auto;
+    left: 0;
+    transform: none;
+    width: 100%;
+    max-width: none;
+    /* RunningBar sets --running-bar-space; pages pad their top by it */
+    height: var(--running-bar-space, 72px);
+    padding: 0 var(--wide-gutter);
+    border-radius: 0;
+  }
+
+  .barLink {
+    display: flex;
+    align-items: baseline;
+    gap: 18px;
+  }
+
+  .barTimer {
+    font-size: 32px;
+  }
+
+  .barWhat {
+    font-size: 19px;
+    font-weight: 700;
+  }
 }
 
 /* ---- session end: stale line, summary, resume ---- */

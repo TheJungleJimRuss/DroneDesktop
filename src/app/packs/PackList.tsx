@@ -7,7 +7,9 @@ import { useQuery } from '../use-query';
 import { crashCheckLabel } from '../today/labels';
 import { ageLabel, cyclesLabel, REMINDER_ADVICE, reminderLabel, specLabel, STATE_LABELS } from './labels';
 import { StateChip } from './StateChip';
+import { viewport } from '../viewport';
 import styles from './Packs.module.css';
+import board from '../screens/Board.module.css';
 
 /** `#/packs/waiting/charged` or `/used`: the packs behind one of Today's pack reminders. */
 function waitingFilter(): 'charged' | 'used' | undefined {
@@ -41,6 +43,23 @@ export function PackList() {
     );
   }
   const active = list.charged.length + list.used.length + list.storage.length;
+  if (viewport.value !== 'phone') {
+    // from tablet width: a board with one column per charge state, Retired included (ticket 17)
+    return (
+      <Screen title="Packs" kicker={kicker} board>
+        <a class={styles.add} href={hrefFor('packs', 'new')}>
+          Add packs
+        </a>
+        {active === 0 && <p class={styles.empty}>No packs yet. Add the batch you just unwrapped.</p>}
+        <div class={`${board.board} ${board.states}`}>
+          <Section heading="Charged" packs={list.charged} column />
+          <Section heading="Used" packs={list.used} column />
+          <Section heading="Storage" packs={list.storage} column />
+          <Section heading="Retired" packs={list.retired} column />
+        </div>
+      </Screen>
+    );
+  }
   return (
     <Screen title="Packs" kicker={kicker}>
       <a class={styles.add} href={hrefFor('packs', 'new')}>
@@ -65,11 +84,16 @@ export function PackList() {
   );
 }
 
-function Section({ heading, packs }: { heading: string; packs: Pack[] }) {
-  if (packs.length === 0) return null;
+/** A charge state's packs. As a board `column` it shows even when empty, with its count. */
+function Section({ heading, packs, column = false }: { heading: string; packs: Pack[]; column?: boolean }) {
+  if (packs.length === 0 && !column) return null;
   return (
-    <section class={styles.group} aria-label={heading}>
-      <h2 class={styles.heading}>{heading}</h2>
+    <section class={column ? `${board.panel} ${styles.column}` : styles.group} aria-label={heading}>
+      <h2 class={styles.heading}>
+        {heading}
+        {column && <span class={styles.count}> {packs.length}</span>}
+      </h2>
+      {column && packs.length === 0 && <p class={styles.hint}>None.</p>}
       <ul class={styles.cards}>
         {packs.map((pack) => (
           <PackCard key={pack.number} pack={pack} />

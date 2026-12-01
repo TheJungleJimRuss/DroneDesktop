@@ -22,10 +22,11 @@ export function App({ onReload }: { onReload: () => void }) {
   useEffect(() => (flying ? holdUpdates() : undefined), [flying]);
   return (
     <>
-      <Current />
-      {flight && route.value.tab !== 'fly' && <RunningBar flight={flight} />}
-      <UpdateBanner onReload={onReload} />
+      {/* the nav and the running flight come first: from 640px they sit at the top of the page */}
       <TabBar />
+      {flight && route.value.tab !== 'fly' && <RunningBar flight={flight} />}
+      <Current />
+      <UpdateBanner onReload={onReload} />
     </>
   );
 }

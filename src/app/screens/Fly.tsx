@@ -6,6 +6,7 @@ import { useField } from '../field/use-field';
 import { PutAway } from '../today/PutAway';
 import { hrefFor, route } from '../router';
 import { useQuery } from '../use-query';
+import { viewport } from '../viewport';
 import { Screen } from './Screen';
 import styles from './Fly.module.css';
 
@@ -17,29 +18,44 @@ export function Fly() {
 }
 
 function FlyHome() {
+  const field = useField();
+  const summary = useQuery((logbook) => logbook.pendingSummary());
+  // desktop: a focus view with this session's flights beside the console
+  const beside = viewport.value === 'desktop' && field?.session !== undefined;
+  const kicker = field?.session
+    ? `${field.session.spot.name} · ${field.session.mode === 'part107' ? 'Part 107' : 'Recreational'}`
+    : summary
+      ? 'Session ended.'
+      : 'Pick a spot and start flying.';
+  return (
+    <Screen title="Fly" kicker={kicker} board={beside}>
+      <FlyConsole beside={beside} />
+    </Screen>
+  );
+}
+
+/**
+ * The Fly console: session setup, the running session, or the summary after it ends. Also the
+ * Fly panel on Today's wide board, where `onBoard` leaves Put away to the line above the board.
+ */
+export function FlyConsole({ beside = false, onBoard = false }: { beside?: boolean; onBoard?: boolean }) {
   const aircraftCount = useQuery((logbook) => logbook.aircraftCount());
   const field = useField();
   const summary = useQuery((logbook) => logbook.pendingSummary());
   const stale = useQuery((logbook) => logbook.staleNotice());
-  if (field === undefined || aircraftCount === undefined) return <Screen title="Fly" kicker="Pick a spot and start flying." />;
+  if (field === undefined || aircraftCount === undefined) return null;
 
-  if (field.session) {
-    return (
-      <Screen title="Fly" kicker={`${field.session.spot.name} · ${field.session.mode === 'part107' ? 'Part 107' : 'Recreational'}`}>
-        <FlySession session={field.session} flight={field.flight} flights={field.flights} />
-      </Screen>
-    );
-  }
+  if (field.session) return <FlySession session={field.session} flight={field.flight} flights={field.flights} beside={beside} />;
   if (summary) {
     return (
-      <Screen title="Fly" kicker="Session ended.">
+      <>
         <SessionSummary summary={summary} />
-        <PutAway />
-      </Screen>
+        {!onBoard && <PutAway />}
+      </>
     );
   }
   return (
-    <Screen title="Fly" kicker="Pick a spot and start flying.">
+    <>
       {stale && <StaleLine notice={stale} />}
       {aircraftCount === 0 ? (
         <div class={styles.firstRun}>
@@ -50,6 +66,6 @@ function FlyHome() {
       ) : (
         <SessionSetup />
       )}
-    </Screen>
+    </>
   );
 }
