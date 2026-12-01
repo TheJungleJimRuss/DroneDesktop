@@ -1,0 +1,178 @@
+import { useRef, useState } from 'preact/hooks';
+import { BackupError, type BackupFile, type RestorePreview, type StorageStatus } from '../../logbook';
+import { Sheet } from '../field/Sheet';
+import { useLogbook } from '../logbook-context';
+import { Screen } from '../screens/Screen';
+import { useQuery } from '../use-query';
+import { saveBackupFile } from './save-file';
+import styles from './Backup.module.css';
+
+const KICKER = 'One file with everything, kept off this device.';
+
+/** An iPhone or iPad browsing in Safari rather than from the Home Screen: its storage is separate and can be cleared. */
+export function isIosSafariTab(): boolean {
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  const standalone = (navigator as Navigator & { standalone?: boolean }).standalone === true || matchMedia('(display-mode: standalone)').matches;
+  return ios && !standalone;
+}
+
+export function storageLine(status: StorageStatus, iosTab = isIosSafariTab()): string {
+  if (iosTab) return 'Storage: Install to Home Screen first';
+  return status === 'protected' ? 'Storage: protected' : 'Storage: not protected, back up often';
+}
+
+export const formatDay = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+
+/** More › Backup: Back up, Export flights (later), Restore, the last backup date and storage status. */
+export function BackupPage() {
+  const logbook = useLogbook();
+  const status = useQuery((l) => l.backupStatus());
+  const running = useQuery((l) => l.flightRunning());
+  const [message, setMessage] = useState('');
+  const [problem, setProblem] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<{ text: string; preview: RestorePreview } | null>(null);
+  const picker = useRef<HTMLInputElement>(null);
+
+  /** Builds the file, saves it, and counts it as a backup only when the save or share succeeded. */
+  async function backUp(): Promise<boolean> {
+    const file: BackupFile = await logbook.createBackup();
+    const result = await saveBackupFile(file);
+    if (result === 'cancelled') return false;
+    await logbook.markBackedUp();
+    setMessage(result === 'downloaded' ? 'Backup started. Check your Downloads folder.' : 'Backup saved.');
+    return true;
+  }
+
+  async function onBackUp() {
+    setProblem('');
+    setMessage('');
+    setBusy(true);
+    try {
+      if (!(await backUp())) setMessage('Not saved, so it does not count as a backup.');
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : 'The backup could not be saved');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onFile(event: Event) {
+    const input = event.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    setProblem('');
+    setMessage('');
+    try {
+      const text = await file.text();
+      setPending({ text, preview: await logbook.previewRestore(text) });
+    } catch (error) {
+      setProblem(error instanceof BackupError ? error.message : 'That file could not be read');
+    }
+  }
+
+  return (
+    <Screen title="Backup" kicker={KICKER}>
+      <div class={styles.actions}>
+        <button type="button" class={styles.primary} disabled={busy} onClick={() => void onBackUp()}>
+          Back up
+        </button>
+        <button type="button" class={styles.secondary} disabled title="Coming with the export ticket">
+          Export flights
+        </button>
+        <button type="button" class={styles.secondary} disabled={running !== false} onClick={() => picker.current?.click()}>
+          Restore
+        </button>
+        <input ref={picker} class={styles.hidden} type="file" accept=".txt,text/plain" aria-label="Backup file" onChange={(e) => void onFile(e)} />
+      </div>
+      {running && <p class={styles.note}>Stop the running flight to restore.</p>}
+      <p class={styles.note} role="status" aria-live="polite">
+        {message}
+      </p>
+      {problem && (
+        <p class={styles.warn} role="alert">
+          {problem}
+        </p>
+      )}
+      {status && (
+        <div class={styles.facts}>
+          <p class={styles.fact}>
+            Last backup: <b>{status.lastBackupAt ? formatDay(status.lastBackupAt) : 'never'}</b>
+          </p>
+          <p class={styles.fact}>{storageLine(status.storage)}</p>
+        </div>
+      )}
+      {pending && (
+        <RestoreSheet
+          preview={pending.preview}
+          onClose={() => setPending(null)}
+          onSafety={backUp}
+          onReplace={async () => {
+            await logbook.restoreBackup(pending.text);
+            // everything on screen, the theme included, comes from the restored data
+            location.reload();
+          }}
+        />
+      )}
+    </Screen>
+  );
+}
+
+function RestoreSheet({
+  preview,
+  onClose,
+  onSafety,
+  onReplace,
+}: {
+  preview: RestorePreview;
+  onClose(): void;
+  onSafety(): Promise<boolean>;
+  onReplace(): Promise<void>;
+}) {
+  const [problem, setProblem] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [safe, setSafe] = useState(false);
+  const { file, device } = preview;
+  const run = async (task: () => Promise<void>) => {
+    setProblem('');
+    setBusy(true);
+    try {
+      await task();
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : 'Something went wrong. Nothing was changed.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Sheet title="Replace everything?" onClose={onClose}>
+      <div class={styles.summary}>
+        <p>
+          <b>File:</b> {file.flights} flights, saved {formatDay(file.savedAt)}
+        </p>
+        <p>
+          <b>This device:</b> {device.flights} flights
+        </p>
+      </div>
+      {preview.deviceIsNewer && <p class={styles.warn}>This device has newer flights than the file. Restoring will lose them.</p>}
+      <p class={styles.note}>Restore replaces everything on this device with the file.</p>
+      <div class={styles.sheetActions}>
+        <button type="button" class={styles.secondary} disabled={busy} onClick={() => void run(async () => setSafe(await onSafety()))}>
+          {safe ? 'Safety backup saved' : 'Save a safety backup first'}
+        </button>
+        <button type="button" class={styles.primary} disabled={busy} onClick={() => void run(onReplace)}>
+          Replace everything
+        </button>
+        <button type="button" class={styles.secondary} disabled={busy} onClick={onClose}>
+          Cancel
+        </button>
+      </div>
+      {problem && (
+        <p class={styles.warn} role="alert">
+          {problem}
+        </p>
+      )}
+    </Sheet>
+  );
+}

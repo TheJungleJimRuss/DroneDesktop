@@ -10,6 +10,7 @@ import { LogbookContext } from './app/logbook-context';
 import { startRouter } from './app/router';
 import { followTheme, ThemeContext } from './app/theme';
 import { updates } from './app/updates';
+import { version } from '../package.json';
 import { openLogbook, systemClock } from './logbook';
 
 const root = document.querySelector('#app')!;
@@ -19,7 +20,7 @@ const root = document.querySelector('#app')!;
 const updateSW = registerSW({ onNeedRefresh: () => updates.newVersionWaiting() });
 
 try {
-  const logbook = await openLogbook({ clock: systemClock });
+  const logbook = await openLogbook({ clock: systemClock, appVersion: version });
   // Applied before the first render, so a Night launch never flashes Day.
   const theme = await followTheme(logbook, document.documentElement);
   // The browser chrome follows the page background token of the applied theme.

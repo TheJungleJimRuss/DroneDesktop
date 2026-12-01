@@ -1,5 +1,6 @@
 import { LogbookDb, onDatabaseChange } from './db';
 import { aircraftGearCommands } from './aircraft-gear';
+import { backupCommands } from './backup';
 import { fieldCommands } from './field';
 import { packCommands } from './packs';
 import { sessionEndCommands } from './session-end';
@@ -8,6 +9,8 @@ export * from './aircraft-gear';
 export * from './packs';
 export * from './field';
 export * from './session-end';
+export { BackupError, BACKUP_TABLES, BACKUP_FORMAT } from './backup';
+export type { BackupFile, BackupStatus, RestorePreview, BackupSummary } from './backup';
 
 /**
  * The logbook data module: the only way screens read or change logbook data (ADR 0001).
@@ -41,6 +44,8 @@ export interface LogbookOptions {
   name?: string;
   /** Defaults to `navigator.storage` when the browser has it. */
   storage?: PersistentStorage;
+  /** Written into backup files. */
+  appVersion?: string;
 }
 
 export type AircraftGearCommands = ReturnType<typeof aircraftGearCommands>;
@@ -50,8 +55,14 @@ export type PackCommands = ReturnType<typeof packCommands>;
 export type FieldCommands = ReturnType<typeof fieldCommands>;
 
 export type SessionEndCommands = ReturnType<typeof sessionEndCommands>;
+export type BackupCommands = ReturnType<typeof backupCommands>;
 
-export interface Logbook extends AircraftGearCommands, PackCommands, FieldCommands, SessionEndCommands {
+export interface Logbook
+  extends AircraftGearCommands,
+    PackCommands,
+    FieldCommands,
+    SessionEndCommands,
+    BackupCommands {
   readonly schemaVersion: number;
   readonly clock: Clock;
   readSettings(): Promise<Settings>;
@@ -84,6 +95,7 @@ export async function openLogbook(options: LogbookOptions): Promise<Logbook> {
     ...packCommands(db, options.clock),
     ...fieldCommands(db, options.clock),
     ...sessionEndCommands(db, options.clock),
+    ...backupCommands(db, options.clock, { appVersion: options.appVersion ?? 'dev', storageStatus: status }),
     schemaVersion: db.verno,
     clock: options.clock,
 
