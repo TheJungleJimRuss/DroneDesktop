@@ -75,6 +75,34 @@ export interface SessionRow {
   startedAt: string;
   endedAt?: string;
   endReason?: SessionEndReason;
+  /** Version 5: the preflight check's snapshot; absent until the checklist is first opened. */
+  preflight?: PreflightSnapshot;
+}
+
+/** The flight modes that have a checklist. Part 107 gets its UI in ticket 07; its checklist exists already. */
+export const CHECKLIST_MODES = ['recreational', 'part107'] as const;
+export type ChecklistMode = (typeof CHECKLIST_MODES)[number];
+
+export interface ChecklistItem {
+  id: number;
+  text: string;
+}
+
+/** Version 5: a mode's customised checklist. No row means the default list. */
+export interface ChecklistRow {
+  mode: ChecklistMode;
+  items: ChecklistItem[];
+  /** The next item id to hand out, so ids never repeat after a delete. */
+  nextId: number;
+}
+
+/** A copy of the checklist's items taken when the preflight check opens, with each tick's time. */
+export interface PreflightSnapshot {
+  mode: ChecklistMode;
+  items: (ChecklistItem & { tickedAt?: string })[];
+  openedAt: string;
+  /** Set when Done · Start or Start anyway let the session's first Start through; later Starts skip the checklist. */
+  passedAt?: string;
 }
 
 export const CHARGE_STATES = ['charged', 'used', 'storage', 'retired'] as const;
@@ -117,6 +145,7 @@ export class LogbookDb extends Dexie {
   sessions!: EntityTable<SessionRow, 'id'>;
   packs!: EntityTable<PackRow, 'number'>;
   counters!: EntityTable<CounterRow, 'name'>;
+  checklists!: EntityTable<ChecklistRow, 'mode'>;
 
   constructor(name: string) {
     super(name);
@@ -139,6 +168,10 @@ export class LogbookDb extends Dexie {
       spots: '++id',
       sessions: '++id, spotId',
       flights: '++id, aircraftId, packId, sessionId',
+    });
+    // Checklists (customised lists, keyed by mode). Sessions gain an optional `preflight` snapshot, unindexed: nothing to migrate.
+    this.version(5).stores({
+      checklists: 'mode',
     });
   }
 }

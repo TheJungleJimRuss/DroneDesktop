@@ -1,5 +1,6 @@
 import type { AircraftRow, ChargeState, FlightRow, LogbookDb, PackRow, SessionRow, SpotRow } from './db';
 import type { Clock } from './index';
+import { preflightProgress, type PreflightProgress } from './checklists';
 
 export type { AircraftRow, FlightMode, PackRow, SessionEndReason, SpotRow } from './db';
 
@@ -53,6 +54,8 @@ export interface SessionView {
   mode: SessionRow['mode'];
   startedAt: string;
   spot: SpotRow;
+  /** The preflight check's progress; absent until the checklist is first opened. */
+  preflight?: PreflightProgress;
 }
 
 /** What Fly and the running-flight bar show: the running session, its running flight and its finished flights. */
@@ -285,6 +288,7 @@ export function fieldCommands(db: LogbookDb, clock: Clock) {
             id: session.id,
             mode: session.mode,
             startedAt: session.startedAt,
+            ...(session.preflight && { preflight: preflightProgress(session.preflight) }),
             spot: spot ?? { id: session.spotId, name: 'Unknown spot', addedAt: session.startedAt },
           },
           flight: all.find((f) => f.endedAt === undefined),

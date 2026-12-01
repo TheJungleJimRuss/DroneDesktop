@@ -49,6 +49,7 @@ test('first aircraft, add packs, session, Start, Stop, End', async ({ page }) =>
   await expect(start.getByRole('button', { name: /Pack\s*Pack 1/ })).toBeVisible();
   await noOverflow(page);
   await start.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Start anyway' }).click();
 
   const running = page.getByRole('region', { name: 'Running flight' });
   await expect(running.getByRole('timer')).toBeVisible();
@@ -137,6 +138,7 @@ test('a pack that does not fit offers "Fits from now on"; the nearest spot is ma
   await page.getByRole('dialog').getByRole('button', { name: /Pack 2/ }).click();
   await expect(page.getByText(/isn't marked as fitting Nazgul/)).toBeVisible();
   await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Start anyway' }).click();
   await page.getByRole('button', { name: 'Fits Nazgul from now on' }).click();
   await expect(page.getByText(/isn't marked as fitting/)).toBeHidden();
   await page.getByRole('button', { name: 'Stop', exact: true }).click();
