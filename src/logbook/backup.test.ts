@@ -47,8 +47,15 @@ const BACKUP_FIXTURES: Record<string, Record<string, unknown>> = {
     endReason: 'end',
     authorization: 'LAANC 1234',
     purpose: 'Roof survey',
+    preflight: {
+      mode: 'part107',
+      items: [{ id: 1, text: 'Props tight', tickedAt: '2026-11-20T09:56:00.000Z' }, { id: 2, text: 'Remote ID on' }],
+      openedAt: '2026-11-20T09:56:00.000Z',
+      passedAt: '2026-11-20T09:57:00.000Z',
+    },
   },
   weatherChecks: { id: 1, sessionId: 1, at: '2026-11-20T09:50:00.000Z', wind: 'light', gusty: true, visibility: '3sm-or-more' },
+  checklists: { mode: 'recreational', items: [{ id: 3, text: 'Check the wind sock' }], nextId: 4 },
 };
 
 const RUNNING = { ...BACKUP_FIXTURES, flights: { ...BACKUP_FIXTURES.flights, endedAt: undefined } };

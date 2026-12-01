@@ -24,7 +24,7 @@ afterEach(async () => {
 });
 
 describe('logbook data module', () => {
-  it('opens at schema version 3', async () => {
+  it('opens at the latest schema version', async () => {
     const logbook = await fresh();
     expect(logbook.schemaVersion).toBe(6);
   });

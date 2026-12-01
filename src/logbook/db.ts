@@ -89,6 +89,8 @@ export interface SessionRow {
   authorization?: string;
   /** Version 6, Part 107 only: the purpose or client. */
   purpose?: string;
+  /** Version 5: the preflight check's snapshot; absent until the checklist is first opened. */
+  preflight?: PreflightSnapshot;
 }
 
 export const WIND_BANDS = ['calm', 'light', 'moderate', 'strong'] as const;
@@ -109,6 +111,32 @@ export interface WeatherCheckRow {
   clouds?: (typeof CLOUDS)[number];
   temperature?: (typeof TEMPERATURES)[number];
   precipitation?: (typeof PRECIPITATIONS)[number];
+}
+
+/** The flight modes that have a checklist (the same as FLIGHT_MODES). */
+export const CHECKLIST_MODES = ['recreational', 'part107'] as const;
+export type ChecklistMode = (typeof CHECKLIST_MODES)[number];
+
+export interface ChecklistItem {
+  id: number;
+  text: string;
+}
+
+/** Version 5: a mode's customised checklist. No row means the default list. */
+export interface ChecklistRow {
+  mode: ChecklistMode;
+  items: ChecklistItem[];
+  /** The next item id to hand out, so ids never repeat after a delete. */
+  nextId: number;
+}
+
+/** A copy of the checklist's items taken when the preflight check opens, with each tick's time. */
+export interface PreflightSnapshot {
+  mode: ChecklistMode;
+  items: (ChecklistItem & { tickedAt?: string })[];
+  openedAt: string;
+  /** Set when Done · Start or Start anyway let the session's first Start through; later Starts skip the checklist. */
+  passedAt?: string;
 }
 
 export const CHARGE_STATES = ['charged', 'used', 'storage', 'retired'] as const;
@@ -152,6 +180,7 @@ export class LogbookDb extends Dexie {
   weatherChecks!: EntityTable<WeatherCheckRow, 'id'>;
   packs!: EntityTable<PackRow, 'number'>;
   counters!: EntityTable<CounterRow, 'name'>;
+  checklists!: EntityTable<ChecklistRow, 'mode'>;
 
   constructor(name: string) {
     super(name);
@@ -175,8 +204,12 @@ export class LogbookDb extends Dexie {
       sessions: '++id, spotId',
       flights: '++id, aircraftId, packId, sessionId',
     });
-    // Ticket 07 (5 and 7 belong to other tickets). New optional fields on spots and sessions need no index
-    // or migration; weather checks are a new table, indexed by session.
+    // Ticket 06: checklists (customised lists, keyed by mode). Sessions gain an optional `preflight` snapshot, unindexed: nothing to migrate.
+    this.version(5).stores({
+      checklists: 'mode',
+    });
+    // Ticket 07. New optional fields on spots and sessions need no index or migration; weather checks are a
+    // new table, indexed by session.
     this.version(6).stores({
       weatherChecks: '++id, sessionId',
     });

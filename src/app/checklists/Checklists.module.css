@@ -1,0 +1,119 @@
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.mode {
+  margin-top: 18px;
+}
+
+.heading {
+  font-size: 24px;
+  margin-bottom: 6px;
+}
+
+.items {
+  list-style: none;
+}
+
+.item {
+  display: grid;
+  gap: 6px;
+  padding: 10px 0;
+}
+
+.item + .item {
+  border-top: var(--border) dotted var(--color-dotted);
+}
+
+.item[data-dragging='true'] {
+  background: var(--color-raised);
+  outline: var(--border) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.text {
+  width: 100%;
+  min-height: var(--tap);
+  padding: 10px 14px;
+  font: inherit;
+  color: var(--color-ink);
+  background: var(--color-raised);
+  border: var(--border) solid var(--color-outline);
+  border-radius: 14px;
+}
+
+.controls {
+  display: flex;
+  gap: 8px;
+}
+
+.handle,
+.control {
+  min-width: var(--tap);
+  min-height: var(--tap);
+  display: inline-grid;
+  place-items: center;
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--color-ink);
+  background: var(--color-raised);
+  border: var(--border) solid var(--color-outline);
+  border-radius: var(--radius-pill);
+}
+
+.handle {
+  touch-action: none;
+  cursor: grab;
+}
+
+.control:disabled {
+  opacity: 0.4;
+}
+
+.add {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.add .text {
+  flex: 1;
+  min-width: 0;
+}
+
+.addButton,
+.reset {
+  min-height: var(--tap);
+  padding: 0 22px;
+  border-radius: var(--radius-pill);
+  border: var(--border) solid var(--color-outline);
+  font-weight: 700;
+}
+
+.addButton {
+  background: var(--button-primary-bg);
+  color: var(--button-primary-fg);
+}
+
+.reset {
+  margin-top: 12px;
+  background: var(--color-raised);
+  color: var(--color-ink);
+}
+
+.empty {
+  color: var(--color-secondary);
+}
+
+.problem {
+  margin-top: 10px;
+  color: var(--color-warn);
+}
+
+.problem:empty {
+  display: none;
+}

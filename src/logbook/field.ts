@@ -1,5 +1,6 @@
 import type { AircraftRow, ChargeState, FlightRow, LogbookDb, PackRow, SessionRow, SpotRow, WeatherCheckRow } from './db';
 import type { Clock } from './index';
+import { preflightProgress, type PreflightProgress } from './checklists';
 
 export type { AircraftRow, FlightMode, PackRow, SessionEndReason, SpotRow, WeatherCheckRow } from './db';
 export { CLOUDS, FLIGHT_MODES, PRECIPITATIONS, TEMPERATURES, VISIBILITIES, WIND_BANDS } from './db';
@@ -111,6 +112,8 @@ export interface SessionView {
   purpose?: string;
   /** Weather checks of the session, oldest first. */
   weather: WeatherCheckView[];
+  /** The preflight check's progress; absent until the checklist is first opened. */
+  preflight?: PreflightProgress;
 }
 
 /** What Fly and the running-flight bar show: the running session, its running flight and its finished flights. */
@@ -439,6 +442,7 @@ export function fieldCommands(db: LogbookDb, clock: Clock) {
             id: session.id,
             mode: session.mode,
             startedAt: session.startedAt,
+            ...(session.preflight && { preflight: preflightProgress(session.preflight) }),
             spot: spot ?? { id: session.spotId, name: 'Unknown spot', addedAt: session.startedAt },
             ...(session.authorization && { authorization: session.authorization }),
             ...(session.purpose && { purpose: session.purpose }),

@@ -5,18 +5,25 @@ import { hrefFor } from '../router';
 import { useQuery } from '../use-query';
 import { StateChip } from '../packs/StateChip';
 import { specLabel } from '../packs/labels';
+import { PreflightSheet } from './PreflightSheet';
 import { Sheet } from './Sheet';
 import { SessionWeather } from './SessionWeather';
 import { StopSheet } from './StopSheet';
 import { clockTime, formatTimer, useElapsed } from './use-field';
 import styles from './Field.module.css';
 
-type Open = 'aircraft' | 'pack' | 'stop' | 'end' | undefined;
+type Open = 'stop' | 'end' | 'checklist' | undefined;
 
 /** Fly while a session runs: the arch, Start or Stop, this session's flights, and End. */
 export function FlySession({ session, flight, flights }: { session: SessionView } & Pick<FieldState, 'flight' | 'flights'>) {
   const logbook = useLogbook();
   const [open, setOpen] = useState<Open>();
+  /** Set when the session's first Start opened the checklist: what "Done · Start" and "Start anyway" run. */
+  const [gatedStart, setGatedStart] = useState<(() => Promise<unknown>) | undefined>();
+  const closeChecklist = () => {
+    setOpen(undefined);
+    setGatedStart(undefined);
+  };
   const [problem, setProblem] = useState('');
   const attempt = (action: () => Promise<unknown>) => {
     setProblem('');
@@ -27,8 +34,18 @@ export function FlySession({ session, flight, flights }: { session: SessionView 
       {flight ? (
         <Running flight={flight} onStop={() => setOpen('stop')} attempt={attempt} />
       ) : (
-        <Ready session={session} attempt={attempt} />
+        <Ready
+          session={session}
+          attempt={attempt}
+          gate={(start) => {
+            setGatedStart(() => start);
+            setOpen('checklist');
+          }}
+        />
       )}
+      <button type="button" class={styles.checklistChip} onClick={() => setOpen('checklist')}>
+        {session.preflight ? `Checklist ${session.preflight.ticked}/${session.preflight.total}` : 'Checklist'}
+      </button>
       <p class={styles.problem} role="alert">
         {problem}
       </p>
@@ -37,6 +54,7 @@ export function FlySession({ session, flight, flights }: { session: SessionView 
       <button type="button" class={styles.endButton} onClick={() => setOpen('end')}>
         End session
       </button>
+      {open === 'checklist' && <PreflightSheet sessionId={session.id} onStart={gatedStart} onClose={closeChecklist} />}
       {open === 'stop' && flight && <StopSheet flight={flight} onClose={() => setOpen(undefined)} />}
       {open === 'end' && flight && <StopSheet flight={flight} ending onClose={() => setOpen(undefined)} />}
       {open === 'end' && !flight && (
@@ -87,7 +105,16 @@ function Running({ flight, onStop, attempt }: { flight: FlightView; onStop(): vo
   );
 }
 
-function Ready({ session, attempt }: { session: SessionView; attempt(a: () => Promise<unknown>): void }) {
+function Ready({
+  session,
+  attempt,
+  gate,
+}: {
+  session: SessionView;
+  attempt(a: () => Promise<unknown>): void;
+  /** Opens the checklist; the session's first Start goes through it. */
+  gate(start: () => Promise<unknown>): void;
+}) {
   const logbook = useLogbook();
   const [aircraftId, setAircraftId] = useState<number | undefined>();
   const [packNumber, setPackNumber] = useState<number | undefined>();
@@ -98,13 +125,21 @@ function Ready({ session, attempt }: { session: SessionView; attempt(a: () => Pr
 
   const aircraft = suggestion.aircraft;
   const pack = suggestion.packs.find((p) => p.number === packNumber) ?? suggestion.pack;
+  const begin = async () => {
+    if (!aircraft || !pack) return;
+    await logbook.startFlight({ aircraftId: aircraft.id, packId: pack.number });
+    setPackNumber(undefined);
+  };
+  // The first Start of a session runs the checklist; once it is let through, Start is one tap.
   const start = () =>
     aircraft &&
     pack &&
-    attempt(async () => {
-      await logbook.startFlight({ aircraftId: aircraft.id, packId: pack.number });
-      setPackNumber(undefined);
-    });
+    (session.preflight?.passed
+      ? attempt(begin)
+      : gate(async () => {
+          await logbook.passPreflight(session.id);
+          await begin();
+        }));
 
   return (
     <section aria-label="Start a flight" class={styles.start}>
