@@ -82,7 +82,8 @@ function Arch({ children, label }: { children: string; label: string }) {
     <div class={styles.archWrap}>
       <div class={styles.arch}>
         <p class={`${styles.timer} ${children.length > 5 ? styles.timerLong : ''}`} role="timer" aria-label={`${label} ${children}`}>
-          {children}
+          {/* Fraunces has no tabular figures, so each digit gets a fixed-width cell and the pill holds still */}
+          {[...children].map((ch, i) => (/\d/.test(ch) ? <span key={i} class={styles.digit}>{ch}</span> : ch))}
         </p>
         <p class={styles.archLabel} aria-hidden="true">
           {label}

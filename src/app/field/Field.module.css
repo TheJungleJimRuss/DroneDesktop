@@ -205,6 +205,13 @@
   white-space: nowrap;
 }
 
+/* as wide as Fraunces' widest digit (0 at weight 900), so the timer doesn't resize as it ticks */
+.digit {
+  display: inline-block;
+  width: 0.66em;
+  text-align: center;
+}
+
 /* an hour-long flight (1:02:03) still fits a phone */
 .timerLong {
   padding: 6px 20px;
