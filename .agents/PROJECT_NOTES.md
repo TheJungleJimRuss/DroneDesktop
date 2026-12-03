@@ -27,5 +27,4 @@ v1 of the personal, phone-first, offline PWA drone logbook is built. Next: whate
 ## Next steps
 - Schema is v7; the next schema change is `version(8)`. A new table goes in BACKUP_TABLES and LATER_TABLES (`src/logbook/backup.ts`) plus a fixture row in `backup.test.ts`.
 - Open: ticket 08's a11y items (archive, 2026-11-30); ticket 16/17 decisions listed in the archive (2026-12-01) await the user's review.
-- 9 merged agent worktrees remain under `.claude/worktrees/`; removing them is the user's call.
 - Prototypes still on main; moving them to a throwaway branch is the user's call.

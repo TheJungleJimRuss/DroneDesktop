@@ -2,6 +2,17 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "app-dev",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "--port",
+        "4191",
+        "--strictPort"
+      ],
+      "port": 4191
+    },
+    {
       "name": "app-preview",
       "runtimeExecutable": "npx",
       "runtimeArgs": [
