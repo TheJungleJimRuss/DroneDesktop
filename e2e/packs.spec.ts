@@ -124,6 +124,17 @@ test('the only aircraft is preticked; numbers are never reused; retired is final
   await expect(section(page, 'Retired').getByText('Pack 1', { exact: true })).toBeVisible();
 });
 
+test('saving cells and capacity on a pack page returns to Packs', async ({ page }) => {
+  await page.goto('./#/packs/new');
+  await page.getByRole('button', { name: 'Add pack', exact: true }).click();
+  await card(page, 1).getByRole('link').click();
+  await page.getByRole('combobox', { name: /^Cells/ }).selectOption('4');
+  await page.getByLabel(/Capacity/).fill('1500');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(h1(page, 'Packs')).toBeVisible();
+  await expect(card(page, 1)).toContainText('4S 1500');
+});
+
 test('Packs screens fit a phone with 44px tap targets', async ({ page }) => {
   await addAircraft(page, 'Nazgul', 'FPV');
   await page.goto('./#/packs/new');

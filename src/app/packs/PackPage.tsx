@@ -164,12 +164,13 @@ function SpecForm({ pack, attempt }: { pack: Pack; attempt(action: () => Promise
   const [capacity, setCapacity] = useState(pack.capacity ? String(pack.capacity) : '');
   const submit = (event: Event) => {
     event.preventDefault();
-    attempt(() =>
-      logbook.editPack(pack.number, {
+    attempt(async () => {
+      await logbook.editPack(pack.number, {
         cells: cells ? Number(cells) : null,
         capacity: capacity.trim() ? Number(capacity) : null,
-      }),
-    );
+      });
+      returnTo('packs');
+    });
   };
   return (
     <form class={styles.form} onSubmit={submit}>
