@@ -265,6 +265,46 @@ describe('fits', () => {
   });
 });
 
+describe('editing the cycle count', () => {
+  it('sets the count, and later recharges count on from it', async () => {
+    const logbook = await fresh();
+    await logbook.addPacks({ count: 1 });
+    await logbook.editPack(1, { cycles: 42 });
+    await logbook.setPackState(1, 'used');
+    await logbook.setPackState(1, 'charged');
+    expect((await logbook.pack(1))?.cycles).toBe(43);
+  });
+
+  it('refuses anything but a whole number from 0', async () => {
+    const logbook = await fresh();
+    await logbook.addPacks({ count: 1 });
+    for (const cycles of [-1, 1.5, NaN]) {
+      await expect(logbook.editPack(1, { cycles })).rejects.toThrow(/cycles/i);
+    }
+    expect((await logbook.pack(1))?.cycles).toBe(0);
+  });
+
+  it('brings the Retire? hint back to its usual step when a count is corrected downwards', async () => {
+    const logbook = await fresh();
+    await logbook.addPacks({ count: 1 });
+    await logbook.editPack(1, { cycles: 500 });
+    await logbook.keepFlying(1);
+    await logbook.editPack(1, { cycles: 100 });
+    expect((await logbook.pack(1))?.hint).toBeUndefined();
+    await logbook.editPack(1, { cycles: 150 });
+    expect((await logbook.pack(1))?.hint).toBe('cycles');
+  });
+
+  it('keeps a Keep flying dismissal when the count is saved unchanged', async () => {
+    const logbook = await fresh();
+    await logbook.addPacks({ count: 1 });
+    await logbook.editPack(1, { cycles: 160 });
+    await logbook.keepFlying(1);
+    await logbook.editPack(1, { cycles: 160, cells: 4 });
+    expect((await logbook.pack(1))?.hint).toBeUndefined();
+  });
+});
+
 describe('deleting a pack', () => {
   it('works while it has no flights and reports deletable', async () => {
     const logbook = await fresh();

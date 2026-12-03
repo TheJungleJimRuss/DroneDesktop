@@ -70,6 +70,13 @@ export async function packFlags(db: LogbookDb): Promise<Map<number, PackFlag>> {
 /** The cycle count at which this pack's Retire? hint shows. */
 export const hintThreshold = (row: Pick<PackRow, 'cycleHintAt'>): number => row.cycleHintAt ?? CYCLE_HINT_AT;
 
+/** The first hint step (150, 200, 250, ...) above `cycles`. */
+export function nextHintStep(cycles: number): number {
+  let step = CYCLE_HINT_AT;
+  while (step <= cycles) step += CYCLE_HINT_STEP;
+  return step;
+}
+
 /** When the pack entered its charge state; packs from before the time was kept count from the day they were added. */
 export const stateSince = (row: Pick<PackRow, 'stateSince' | 'addedAt'>): string => row.stateSince ?? row.addedAt;
 
@@ -139,10 +146,8 @@ export function packHealthCommands(db: LogbookDb, clock: Clock) {
       await db.transaction('rw', db.packs, async () => {
         const row = await db.packs.get(packNumber);
         if (!row) throw new Error('That pack was not found');
-        let threshold = hintThreshold(row);
-        if (row.cycles < threshold) return;
-        while (threshold <= row.cycles) threshold += CYCLE_HINT_STEP;
-        await db.packs.update(packNumber, { cycleHintAt: threshold });
+        if (row.cycles < hintThreshold(row)) return;
+        await db.packs.update(packNumber, { cycleHintAt: nextHintStep(row.cycles) });
       });
     },
   };

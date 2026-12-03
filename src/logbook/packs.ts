@@ -1,6 +1,6 @@
 import { CHARGE_STATES, type ChargeState, type LogbookDb, type PackRow } from './db';
 import { crashCheckCounts } from './crashes';
-import { enterState, healthOf, packFlags, type PackFlag, type PackHealth } from './pack-health';
+import { CYCLE_HINT_AT, enterState, healthOf, nextHintStep, packFlags, type PackFlag, type PackHealth } from './pack-health';
 import type { Clock } from './index';
 
 export { CHARGE_STATES };
@@ -49,6 +49,8 @@ export interface PackPatch {
   cells?: number | null;
   /** mAh, or null to clear. */
   capacity?: number | null;
+  /** A correction of the cycle count, 0 or more; recharges count on from it. */
+  cycles?: number;
 }
 
 export const MAX_CELLS = 6;
@@ -152,7 +154,7 @@ export function packCommands(db: LogbookDb, clock: Clock) {
       });
     },
 
-    /** Edits cells and capacity. The number can't be edited, so anything else in the patch is ignored. */
+    /** Edits cells, capacity and the cycle count. The number can't be edited, so anything else in the patch is ignored. */
     async editPack(number: number, patch: PackPatch): Promise<void> {
       await db.transaction('rw', db.packs, async () => {
         const row = await getPack(number);
@@ -161,6 +163,7 @@ export function packCommands(db: LogbookDb, clock: Clock) {
         if (patch.capacity !== undefined) {
           setOrClear(row, 'capacity', patch.capacity === null ? undefined : cleanCapacity(patch.capacity));
         }
+        if (patch.cycles !== undefined) correctCycles(row, cleanCycles(patch.cycles));
         await db.packs.put(row);
       });
     },
@@ -234,6 +237,21 @@ export function packCommands(db: LogbookDb, clock: Clock) {
 function setOrClear<K extends 'cells' | 'capacity'>(row: PackRow, key: K, value: number | undefined): void {
   if (value === undefined) delete row[key];
   else row[key] = value;
+}
+
+function cleanCycles(cycles: number): number {
+  if (!Number.isSafeInteger(cycles) || cycles < 0) throw new Error('Cycles is a whole number, 0 or more');
+  return cycles;
+}
+
+/** Writes a corrected count. Lowering it also lowers a "Keep flying" threshold that was set for the higher count. */
+function correctCycles(row: PackRow, cycles: number): void {
+  if (cycles < row.cycles && row.cycleHintAt !== undefined) {
+    const usual = nextHintStep(cycles);
+    if (usual === CYCLE_HINT_AT) delete row.cycleHintAt;
+    else row.cycleHintAt = Math.min(row.cycleHintAt, usual);
+  }
+  row.cycles = cycles;
 }
 
 function cleanCells(cells: number | undefined): number | undefined {

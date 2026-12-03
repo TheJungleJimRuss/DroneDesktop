@@ -93,9 +93,9 @@ function Loaded({ pack, aircraft }: { pack: Pack; aircraft: Parameters<typeof Fi
 
       <PackNotes number={pack.number} />
 
-      <section class={styles.group} aria-label="Cells and capacity">
-        <h2 class={styles.heading}>Cells and capacity</h2>
-        <SpecForm key={`${pack.cells}-${pack.capacity}`} pack={pack} attempt={attempt} />
+      <section class={styles.group} aria-label="Cells, capacity and cycles">
+        <h2 class={styles.heading}>Cells, capacity and cycles</h2>
+        <SpecForm key={`${pack.cells}-${pack.capacity}-${pack.cycles}`} pack={pack} attempt={attempt} />
       </section>
 
       <section class={styles.group} aria-label="Fits">
@@ -162,12 +162,15 @@ function SpecForm({ pack, attempt }: { pack: Pack; attempt(action: () => Promise
   const logbook = useLogbook();
   const [cells, setCells] = useState(pack.cells ? String(pack.cells) : '');
   const [capacity, setCapacity] = useState(pack.capacity ? String(pack.capacity) : '');
+  const [cycles, setCycles] = useState(String(pack.cycles));
   const submit = (event: Event) => {
     event.preventDefault();
     attempt(async () => {
       await logbook.editPack(pack.number, {
         cells: cells ? Number(cells) : null,
         capacity: capacity.trim() ? Number(capacity) : null,
+        // a blank field is refused rather than read as 0
+        cycles: cycles.trim() ? Number(cycles) : NaN,
       });
       returnTo('packs');
     });
@@ -194,6 +197,17 @@ function SpecForm({ pack, attempt }: { pack: Pack; attempt(action: () => Promise
           autocomplete="off"
           value={capacity}
           onInput={(e) => setCapacity(e.currentTarget.value)}
+        />
+      </label>
+      <label class={styles.field}>
+        <span class={styles.label}>Cycles</span>
+        <input
+          class={styles.input}
+          inputMode="numeric"
+          pattern="[0-9]*"
+          autocomplete="off"
+          value={cycles}
+          onInput={(e) => setCycles(e.currentTarget.value)}
         />
       </label>
       <div class={styles.actions}>

@@ -129,10 +129,12 @@ test('saving cells and capacity on a pack page returns to Packs', async ({ page 
   await page.getByRole('button', { name: 'Add pack', exact: true }).click();
   await card(page, 1).getByRole('link').click();
   await page.getByRole('combobox', { name: /^Cells/ }).selectOption('4');
-  await page.getByLabel(/Capacity/).fill('1500');
+  await page.getByRole('textbox', { name: /^Capacity/ }).fill('1500');
+  await page.getByRole('textbox', { name: 'Cycles', exact: true }).fill('37');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(h1(page, 'Packs')).toBeVisible();
   await expect(card(page, 1)).toContainText('4S 1500');
+  await expect(card(page, 1)).toContainText('37 cycles');
 });
 
 test('Packs screens fit a phone with 44px tap targets', async ({ page }) => {
