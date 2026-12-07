@@ -116,6 +116,21 @@ for (const width of [375, 768]) {
   });
 }
 
+test('with motion on, the tab icons and labels stay above the pill as it slides left', async ({ page }) => {
+  await page.goto('./#/more');
+  await expect(page.getByRole('heading', { level: 1, name: 'More' })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Today' }).click();
+  // the pseudo-elements exist only while the transition runs
+  await page.waitForFunction(() => document.getAnimations().length > 0);
+  const layers = await page.evaluate(() => {
+    for (const animation of document.getAnimations()) animation.pause();
+    const z = (name: string) => Number(getComputedStyle(document.documentElement, `::view-transition-group(${name})`).zIndex) || 0;
+    return { pill: z('tab-pill'), icon: z('tab-icon-today'), label: z('tab-label-today') };
+  });
+  expect(layers.icon).toBeGreaterThan(layers.pill);
+  expect(layers.label).toBeGreaterThan(layers.pill);
+});
+
 test('with motion on, the Papers card opens and closes', async ({ page }) => {
   await page.goto('./#/more/papers');
   await page.getByRole('button', { name: 'Show Papers card' }).click();

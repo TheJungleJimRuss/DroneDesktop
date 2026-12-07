@@ -34,6 +34,9 @@
 /* each tab's icon and label (class tab-part, TabBar.tsx) sit above the sliding pill; the active colour crossfades */
 ::view-transition-group(*.tab-part) {
   animation: none;
+  /* the groups stack in the old screen's paint order, which would put a pill sliding left (or arriving from
+     Fly) on top of the icons it reaches */
+  z-index: 1;
 }
 
 ::view-transition-old(*.tab-part),
