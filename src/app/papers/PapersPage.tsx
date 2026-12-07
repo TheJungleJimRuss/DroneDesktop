@@ -3,6 +3,7 @@ import { FLIGHT_MODES, type FlightMode, type Papers } from '../../logbook';
 import { useLogbook } from '../logbook-context';
 import { BackToMore } from '../screens/BackLink';
 import { Screen } from '../screens/Screen';
+import { useUnsavedInput } from '../sync/holds';
 import { useQuery } from '../use-query';
 import { MODE_LABELS, PapersCard } from './PapersCard';
 import styles from './Papers.module.css';
@@ -30,6 +31,7 @@ function PapersForm({ papers }: { papers: Papers }) {
   const [recurrentDueOn, setRecurrentDueOn] = useState(papers.recurrentDueOn ?? '');
   const [problem, setProblem] = useState('');
   const [saved, setSaved] = useState('');
+  const markSaved = useUnsavedInput([pilotName, registrationNumber, registrationExpiresOn, trustPassed, trustNumber, certificateNumber, recurrentDueOn]);
 
   const submit = (event: Event) => {
     event.preventDefault();
@@ -38,7 +40,7 @@ function PapersForm({ papers }: { papers: Papers }) {
     logbook
       .savePapers({ pilotName, registrationNumber, registrationExpiresOn, trustPassed, trustNumber, certificateNumber, recurrentDueOn })
       .then(
-        () => setSaved('Papers saved.'),
+        () => (markSaved(), setSaved('Papers saved.')),
         (error: unknown) => setProblem(error instanceof Error ? error.message : String(error)),
       );
   };

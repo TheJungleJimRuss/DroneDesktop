@@ -6,6 +6,7 @@ import { NeedsAttention } from '../today/NeedsAttention';
 import { PutAway, PutAwayLine } from '../today/PutAway';
 import { RunningSessionCard, TodayPacks } from '../today/TodayPacks';
 import { hrefFor, route, returnTo } from '../router';
+import { TodaySync } from '../sync/TodaySync';
 import { useQuery } from '../use-query';
 import { viewport } from '../viewport';
 import { FlyConsole } from './Fly';
@@ -31,6 +32,7 @@ function TodayHome() {
       <TodayPacks />
       {running && <RunningSessionCard running={running} />}
       <TodayBackup />
+      <TodaySync />
     </Screen>
   );
 }
@@ -40,6 +42,7 @@ function TodayBoard() {
   return (
     <Screen title="Today" kicker={KICKER} board>
       <PutAwayLine />
+      <TodaySync />
       <div class={`${board.board} ${board.today}`}>
         <section class={`${board.panel} ${board.hero}`} aria-labelledby="panel-fly">
           <h2 id="panel-fly" class={board.panelHeading}>

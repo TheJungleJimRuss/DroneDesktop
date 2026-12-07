@@ -1,6 +1,12 @@
 # DroneDesktop — notes archive
 History moved out of PROJECT_NOTES.md. Newest first. Read only when past context is needed.
 
+## 2026-12-07 — Device sync tickets 01–03 (committed, not pushed)
+Engine in `src/logbook/sync.ts`, UI in `src/app/sync/`; no schema change (v7). Review found 10 data-loss risks, mostly two tabs; all fixed with tests. `npm run check` 590 tests, `npm run test:e2e` 54.
+- Accepted limits: Restore isn't blocked by another tab's unsaved input; a background tab with unsaved input stops every tab applying; input begun at the instant another tab applies could be lost; a cloned browser profile shares the writer id.
+- Not detected as unsaved input: Papers card pickers, inline delete/retire confirms, checklist drag, a focused unchanged field.
+- Left from review (optional): duplicated `pad`, repeated question-outcome checks, two refusal message maps.
+
 ## 2026-12-01 — v1 complete: tickets 09–13, 15–17 on main, deployed
 Batch run one Sonnet subagent per ticket, committed on main, deployed once at the end. 09 → schema v7 (`packNotes`, packs `stateSince`/`cycleHintAt`); 10–17 no schema change. `npm run check` 401 tests, `npm run test:e2e` 47 (6 new wide tests). Merge/integration notes:
 - 12 delete-flight left 10's repair entries dangling: `unlinkRepairs` in `flights.ts`.

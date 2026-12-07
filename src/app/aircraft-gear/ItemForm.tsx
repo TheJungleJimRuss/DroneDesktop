@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { Screen } from '../screens/Screen';
+import { useUnsavedInput } from '../sync/holds';
 import styles from './ItemForm.module.css';
 
 export interface ItemValues<C extends string> {
@@ -46,6 +47,7 @@ export function ItemForm<C extends string>(props: ItemFormProps<C>) {
   const [note, setNote] = useState(initial?.note ?? '');
   const [serial, setSerial] = useState(initial?.serial ?? '');
   const [problem, setProblem] = useState('');
+  useUnsavedInput([name, choice, note, serial]); // saving and Cancel both leave the page
   const attempt = (action: () => Promise<void>) => {
     setProblem('');
     action().catch((error: unknown) => setProblem(error instanceof Error ? error.message : String(error)));

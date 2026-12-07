@@ -7,12 +7,14 @@ import { exportCommands } from './export';
 import { fieldCommands } from './field';
 import { maintenanceCommands } from './maintenance';
 import { flightCommands } from './flights';
+import { defaultLocks, type Locks } from './locks';
 import { packCommands } from './packs';
 import { packHealthCommands } from './pack-health';
 import { papersCommands } from './papers';
 import { putAwayCommands } from './put-away';
 import { sessionEndCommands } from './session-end';
 import { statsCommands } from './stats';
+import { automaticWrite, syncCommands } from './sync';
 import { todayCommands } from './today';
 
 export * from './aircraft-gear';
@@ -31,6 +33,10 @@ export * from './put-away';
 export { EXPORT_COLUMNS, PART_107_COLUMNS, csvField, type FlightExportFile, type FlightExportOptions } from './export';
 export { BackupError, BACKUP_TABLES, BACKUP_FORMAT } from './backup';
 export type { BackupFile, BackupStatus, RestorePreview, BackupSummary } from './backup';
+export { memoryRemoteCopy, type DeviceKind, type RemoteCopy, type SyncedCopy } from './remote-copy';
+export { MAX_SYNCED_BYTES } from './sync';
+export { memoryLocks, type Locks } from './locks';
+export type { SafetyCopies, SafetySlot, SyncChoice, SyncOptions, SyncQuestion, SyncRefusal, SyncResult, SyncStatus } from './sync';
 
 /**
  * The logbook data module: the only way screens read or change logbook data (ADR 0001).
@@ -66,6 +72,8 @@ export interface LogbookOptions {
   storage?: PersistentStorage;
   /** Written into backup files. */
   appVersion?: string;
+  /** What sync coordinates tabs with. Defaults to the browser's Web Locks, or locks within this page without them. */
+  locks?: Locks;
 }
 
 export type AircraftGearCommands = ReturnType<typeof aircraftGearCommands>;
@@ -86,6 +94,7 @@ export type FlightCommands = ReturnType<typeof flightCommands>;
 export type StatsCommands = ReturnType<typeof statsCommands>;
 export type ExportCommands = ReturnType<typeof exportCommands>;
 export type PutAwayCommands = ReturnType<typeof putAwayCommands>;
+export type SyncCommands = ReturnType<typeof syncCommands>;
 
 export interface Logbook
   extends AircraftGearCommands,
@@ -102,7 +111,8 @@ export interface Logbook
     FlightCommands,
     StatsCommands,
     ExportCommands,
-    PutAwayCommands {
+    PutAwayCommands,
+    SyncCommands {
   readonly schemaVersion: number;
   readonly clock: Clock;
   readSettings(): Promise<Settings>;
@@ -130,12 +140,16 @@ export async function openLogbook(options: LogbookOptions): Promise<Logbook> {
     return (await storage.persisted()) ? 'protected' : 'not-protected';
   };
 
+  const sessionEnd = sessionEndCommands(db, options.clock);
+
   return {
     ...aircraftGearCommands(db, options.clock),
     ...packCommands(db, options.clock),
     ...packHealthCommands(db, options.clock),
     ...fieldCommands(db, options.clock),
-    ...sessionEndCommands(db, options.clock),
+    ...sessionEnd,
+    // the app closes sessions by itself, which sync must not mistake for the pilot changing this device
+    closeStale: () => automaticWrite(db, sessionEnd.closeStale),
     ...checklistCommands(db, options.clock),
     ...crashCommands(db, options.clock),
     ...maintenanceCommands(db, options.clock),
@@ -145,6 +159,7 @@ export async function openLogbook(options: LogbookOptions): Promise<Logbook> {
     ...statsCommands(db, options.clock),
     ...exportCommands(db, options.clock),
     ...putAwayCommands(db, options.clock),
+    ...syncCommands(db, options.clock, options.appVersion ?? 'dev', options.locks ?? defaultLocks()),
     ...backupCommands(db, options.clock, { appVersion: options.appVersion ?? 'dev', storageStatus: status }),
     schemaVersion: db.verno,
     clock: options.clock,

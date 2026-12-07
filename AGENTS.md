@@ -8,6 +8,7 @@
 - Fonts: Fraunces and Barlow Semi Condensed are self-hosted in `src/assets/fonts/` and precached; never load fonts from a CDN.
 - Data: only the logbook data module (`src/logbook/`) imports Dexie. Screens get it with `useLogbook()` and call its commands and queries; they never touch tables. It takes an injected `Clock`; never call `new Date()` for logbook rules inside it. Each schema change is a new `version(n)` in `src/logbook/db.ts` with a test.
 - Backup must cover every record type (ticket 14 adds the coverage test); a ticket that adds a record extends backup.
+- Sync holds: incoming synced data reloads the open screen, so an inline form holds it while it has unsaved input (`useUnsavedInput` or `useHoldSync` from `src/app/sync/holds.ts`). Sheets built on `Sheet` already do.
 - Updates: the update banner is held back with `holdUpdates()` from `src/app/updates.ts` (the running flight holds it).
 - Deploy: `.github/workflows/deploy.yml`. `BASE_PATH` (`/<repo>/`) sets Vite's `base` and the manifest `scope`/`start_url`; a build without it targets `/`.
 

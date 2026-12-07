@@ -168,6 +168,18 @@ _Avoid_: Sync, snapshot, save
 Replacing all logbook data on a device with the contents of a backup.
 _Avoid_: Import, merge, load
 
+**Sync**:
+Keeping the whole logbook the same on the pilot's devices, automatically, by way of the synced copy.
+_Avoid_: Backup, merge
+
+**Synced copy**:
+The one online copy of the logbook that signed-in devices send to and receive from.
+_Avoid_: Cloud backup, server data
+
+**Safety copy**:
+A logbook a device held just before sync replaced it, kept on that device: one for the pilot's last choice and one for the last routine update.
+_Avoid_: Backup, undo
+
 **Flight export**:
 A spreadsheet file of chosen flights for reading elsewhere; it is never restored.
 _Avoid_: Backup, report, CSV backup

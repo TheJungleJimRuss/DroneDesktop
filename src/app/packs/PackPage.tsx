@@ -3,6 +3,7 @@ import { CHARGE_STATES, type ChargeState, type Pack } from '../../logbook';
 import { useLogbook } from '../logbook-context';
 import { returnTo } from '../router';
 import { Screen } from '../screens/Screen';
+import { useUnsavedInput } from '../sync/holds';
 import { useQuery } from '../use-query';
 import { crashCheckLabel } from '../today/labels';
 import { FitsPicker } from './FitsPicker';
@@ -163,6 +164,7 @@ function SpecForm({ pack, attempt }: { pack: Pack; attempt(action: () => Promise
   const [cells, setCells] = useState(pack.cells ? String(pack.cells) : '');
   const [capacity, setCapacity] = useState(pack.capacity ? String(pack.capacity) : '');
   const [cycles, setCycles] = useState(String(pack.cycles));
+  useUnsavedInput([cells, capacity, cycles]); // saving leaves the page
   const submit = (event: Event) => {
     event.preventDefault();
     attempt(async () => {

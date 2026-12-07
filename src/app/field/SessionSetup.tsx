@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { useLogbook } from '../logbook-context';
+import { useUnsavedInput } from '../sync/holds';
 import { useQuery } from '../use-query';
 import type { FlightMode, WeatherPicks } from '../../logbook';
 import { getPosition, locationAllowed } from './use-field';
@@ -23,6 +24,7 @@ export function SessionSetup() {
   const [purpose, setPurpose] = useState('');
   const [picks, setPicks] = useState<WeatherPicks>({});
   const [time, setTime] = useState(() => localHHMM(logbook.clock.now()));
+  useUnsavedInput([mode, authorization, purpose, picks, time]); // starting a session leaves the setup
   const attempt = (action: () => Promise<unknown>) => {
     setProblem('');
     action().catch((error: unknown) => setProblem(error instanceof Error ? error.message : String(error)));
@@ -144,6 +146,7 @@ function NewSpot({ first, onSave }: { first: boolean; onSave(spot: { name: strin
   const [name, setName] = useState('');
   const [here, setHere] = useState(true);
   const [busy, setBusy] = useState(false);
+  useUnsavedInput([name, here]);
   const submit = async (event: Event) => {
     event.preventDefault();
     if (!name.trim()) return;

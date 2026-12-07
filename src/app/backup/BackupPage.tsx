@@ -4,6 +4,7 @@ import { Sheet, SheetCloseButton } from '../field/Sheet';
 import { useLogbook } from '../logbook-context';
 import { BackToMore } from '../screens/BackLink';
 import { Screen } from '../screens/Screen';
+import { useSync } from '../sync/sync-controller';
 import { useQuery } from '../use-query';
 import { ExportSheet } from './ExportSheet';
 import { saveBackupFile } from './save-file';
@@ -139,6 +140,7 @@ function RestoreSheet({
   const [busy, setBusy] = useState(false);
   const [safe, setSafe] = useState(false);
   const { file, device } = preview;
+  const syncing = useSync()?.on.value ?? false;
   const run = async (task: () => Promise<void>) => {
     setProblem('');
     setBusy(true);
@@ -162,6 +164,7 @@ function RestoreSheet({
       </div>
       {preview.deviceIsNewer && <p class={styles.warn}>This device has newer flights than the file. Restoring will lose them.</p>}
       <p class={styles.note}>Restore replaces everything on this device with the file.</p>
+      {syncing && <p class={styles.warn}>Sync is on: the restored data will also replace the synced copy.</p>}
       <div class={styles.sheetActions}>
         <button type="button" class={styles.secondary} disabled={busy} onClick={() => void run(async () => setSafe(await onSafety()))}>
           {safe ? 'Safety backup saved' : 'Save a safety backup first'}

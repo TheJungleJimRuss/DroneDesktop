@@ -10,6 +10,10 @@ import { App } from './app/App';
 import { Screen } from './app/screens/Screen';
 import { LogbookContext } from './app/logbook-context';
 import { startRouter } from './app/router';
+import { startAutoSync, syncAtLaunch } from './app/sync/auto-sync';
+import { deviceKind } from './app/sync/device-kind';
+import { configuredProvider } from './app/sync/provider';
+import { createSync, SyncContext } from './app/sync/sync-controller';
 import { followTheme, ThemeContext } from './app/theme';
 import { updates } from './app/updates';
 import { version } from '../package.json';
@@ -39,6 +43,14 @@ try {
   // The installed app asks the browser not to evict its data (iOS Safari can evict unpersisted storage).
   if (isInstalled()) void logbook.requestPersistence();
 
+  // Sync (when configured and on) goes first: before the app writes anything by itself, and listening from now on
+  // so that what it does write gets sent. Nothing here waits long, or at all offline.
+  const provider = configuredProvider();
+  const sync = provider ? await createSync(logbook, provider, deviceKind()) : null;
+  const online = () => navigator.onLine;
+  if (sync) startAutoSync(logbook, sync, { page: document, network: window, online });
+  await syncAtLaunch(sync, online);
+
   // A forgotten session closes itself before the first screen, so a stale one never sends the app to Fly.
   await logbook.closeStale();
   const staleCheck = () => void logbook.closeStale();
@@ -52,7 +64,9 @@ try {
   render(
     <LogbookContext.Provider value={logbook}>
       <ThemeContext.Provider value={theme}>
-        <App onReload={() => void updateSW(true)} />
+        <SyncContext.Provider value={sync}>
+          <App onReload={() => void updateSW(true)} />
+        </SyncContext.Provider>
       </ThemeContext.Provider>
     </LogbookContext.Provider>,
     root,

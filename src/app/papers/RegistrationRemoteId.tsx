@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { RID_METHODS, ridMethodLabel, type Aircraft } from '../../logbook';
 import { useLogbook } from '../logbook-context';
+import { useUnsavedInput } from '../sync/holds';
 import { useQuery } from '../use-query';
 import styles from './Papers.module.css';
 
@@ -15,6 +16,8 @@ export function RegistrationRemoteId({ aircraft }: { aircraft: Aircraft }) {
   const [moduleId, setModuleId] = useState(aircraft.ridModuleId);
   const [problem, setProblem] = useState('');
   const [saved, setSaved] = useState('');
+  // the typed pair only: Remote ID saves as it is picked
+  const markSaved = useUnsavedInput([number, expiresOn]);
   const run = (what: string, action: Promise<unknown>) => {
     setProblem('');
     setSaved('');
@@ -31,7 +34,7 @@ export function RegistrationRemoteId({ aircraft }: { aircraft: Aircraft }) {
         class={styles.form}
         onSubmit={(event) => {
           event.preventDefault();
-          run('Registration', logbook.setAircraftRegistration(aircraft.id, { number, expiresOn }));
+          run('Registration', logbook.setAircraftRegistration(aircraft.id, { number, expiresOn }).then(markSaved));
         }}
       >
         <label class={styles.field}>

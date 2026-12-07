@@ -3,6 +3,7 @@ import { CHECKLIST_MODES, type ChecklistMode, type ChecklistView } from '../../l
 import { useLogbook } from '../logbook-context';
 import { BackToMore } from '../screens/BackLink';
 import { Screen } from '../screens/Screen';
+import { useHoldSync } from '../sync/holds';
 import { useQuery } from '../use-query';
 import styles from './Checklists.module.css';
 
@@ -29,6 +30,10 @@ function ModeList({ list }: { list: ChecklistView }) {
   /** While a handle is dragged: the item and the position it would drop at. */
   const [drag, setDrag] = useState<{ id: number; to: number } | undefined>();
   const listRef = useRef<HTMLOListElement>(null);
+  /** Items whose box holds wording not saved yet (they save on leaving the box). */
+  const [reworded, setReworded] = useState<number[]>([]);
+  const markReworded = (id: number, unsaved: boolean) => setReworded((ids) => [...ids.filter((i) => i !== id), ...(unsaved ? [id] : [])]);
+  useHoldSync(text !== '' || list.items.some((item) => reworded.includes(item.id)));
   const run = (action: Promise<unknown>) => {
     setProblem('');
     action.catch((error: unknown) => setProblem(error instanceof Error ? error.message : String(error)));
@@ -70,11 +75,14 @@ function ModeList({ list }: { list: ChecklistView }) {
               key={item.text}
               maxLength={120}
               autocomplete="off"
+              onInput={(e) => markReworded(item.id, e.currentTarget.value !== item.text)}
               onBlur={(e) => {
                 const value = e.currentTarget.value;
-                if (value.trim() === item.text) return;
-                if (!value.trim()) e.currentTarget.value = item.text;
-                else run(logbook.renameChecklistItem(mode, item.id, value));
+                if (value.trim() === item.text) return markReworded(item.id, false);
+                if (!value.trim()) {
+                  e.currentTarget.value = item.text;
+                  markReworded(item.id, false);
+                } else run(logbook.renameChecklistItem(mode, item.id, value).then(() => markReworded(item.id, false)));
               }}
               onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
             />

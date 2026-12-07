@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { useLogbook } from '../logbook-context';
 import { returnTo, type Tab } from '../router';
 import { Screen } from '../screens/Screen';
+import { useUnsavedInput } from '../sync/holds';
 import { useQuery } from '../use-query';
 import { FitsPicker } from './FitsPicker';
 import styles from './Packs.module.css';
@@ -18,6 +19,7 @@ export function AddPacks({ fromAircraft, back }: { fromAircraft?: number; back: 
   const [capacity, setCapacity] = useState('');
   const [fits, setFits] = useState<number[] | undefined>(undefined);
   const [problem, setProblem] = useState('');
+  useUnsavedInput([count, cells, capacity, fits]); // saving and Cancel both leave the page
   const leave = () => returnTo(back.tab, ...back.rest);
   if (!aircraft) return null;
 

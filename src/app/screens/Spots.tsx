@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { useLogbook } from '../logbook-context';
 import { hrefFor, returnTo } from '../router';
+import { useHoldSync } from '../sync/holds';
 import { useQuery } from '../use-query';
 import { BackToMore } from './BackLink';
 import { Screen } from './Screen';
@@ -44,6 +45,11 @@ function EditSpot({ id }: { id: number }) {
   const [fria, setFria] = useState<boolean>();
   const [confirming, setConfirming] = useState(false);
   const [problem, setProblem] = useState('');
+  // each stays undefined until typed in
+  useHoldSync(
+    !!item &&
+      ((name !== undefined && name !== item.name) || (metar !== undefined && metar !== (item.metar ?? '')) || (fria !== undefined && fria !== (item.fria === true))),
+  );
   if (item === undefined) return null;
   if (item === null) return <Screen title="Spot" kicker="That spot is gone." />;
 

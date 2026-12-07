@@ -1,0 +1,21 @@
+/* buttons, notes and facts come from Backup.module.css */
+.state {
+  margin-top: 8px;
+  color: var(--color-ink);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.safety {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: var(--border) dotted var(--color-dotted);
+}
+
+.heading {
+  color: var(--color-title);
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-axes);
+  font-size: 26px;
+  line-height: 1.15;
+}

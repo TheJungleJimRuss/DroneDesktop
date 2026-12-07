@@ -103,9 +103,10 @@ describe('round trip', () => {
     const b = await fresh();
     await b.restoreBackup(file.text);
     const after = await dump();
-    // the device-local last-backup date is the one row that isn't copied: it becomes the file's save time
+    // device-local rows aren't copied: the last-backup date becomes the file's save time, and the device notes
+    // that its logbook was replaced
     expect(after.settings).toContainEqual({ key: 'lastBackupAt', value: file.savedAt });
-    after.settings = after.settings.filter((r) => (r as { key: string }).key !== 'lastBackupAt');
+    after.settings = after.settings.filter((r) => !['lastBackupAt', 'replacedMark'].includes((r as { key: string }).key));
     for (const name of BACKUP_TABLES) {
       expect(after[name], name).toEqual(before[name]);
       expect(after[name], name).not.toHaveLength(0);

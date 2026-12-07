@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'preact/hooks';
 import type { FlightMode } from '../../logbook';
 import { closeSheet } from '../field/close-sheet';
+import { useHoldSync } from '../sync/holds';
 import { useQuery } from '../use-query';
 import styles from './Papers.module.css';
 
@@ -10,6 +11,7 @@ export const MODE_LABELS: Record<FlightMode, string> = { recreational: 'Recreati
 export function PapersCard({ mode, aircraftId, onClose }: { mode: FlightMode; aircraftId?: number; onClose(): void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const card = useQuery((l) => l.papersCard(mode, aircraftId), [mode, aircraftId]);
+  useHoldSync();
   useEffect(() => {
     const dialog = ref.current;
     if (dialog && !dialog.open) dialog.showModal();

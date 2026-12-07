@@ -1,5 +1,6 @@
 import { createContext, type ButtonHTMLAttributes, type ComponentChildren } from 'preact';
 import { useContext, useEffect, useRef } from 'preact/hooks';
+import { useHoldSync } from '../sync/holds';
 import { closeSheet } from './close-sheet';
 import styles from './Field.module.css';
 
@@ -22,6 +23,7 @@ export function SheetCloseButton(props: Omit<ButtonHTMLAttributes<HTMLButtonElem
  */
 export function Sheet({ title, onClose, children }: { title: string; onClose(): void; children: ComponentChildren }) {
   const ref = useRef<HTMLDialogElement>(null);
+  useHoldSync();
   useEffect(() => {
     const dialog = ref.current;
     if (dialog && !dialog.open) dialog.showModal();

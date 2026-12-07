@@ -19,9 +19,19 @@ export const BACKUP_TABLES = ['settings', 'aircraft', 'gear', 'flights', 'mainte
 const LATER_TABLES: readonly BackupTable[] = ['packNotes'];
 export type BackupTable = (typeof BACKUP_TABLES)[number];
 
-/** Settings that describe this device, not the logbook: never saved, never replaced by a restore. */
-const DEVICE_LOCAL_SETTINGS = ['lastBackupAt'] as const;
 const LAST_BACKUP_KEY = 'lastBackupAt';
+/** Settings rows sync keeps for itself (`sync.ts`). */
+export const SYNC_STATE_KEY = 'syncState';
+/** The two safety copies: what the last routine update replaced, and what the pilot last discarded by choosing. */
+export const SAFETY_COPY_KEY = 'safetyCopy';
+export const CHOSEN_COPY_KEY = 'safetyCopyChosen';
+export const SYNC_ON_KEY = 'syncOn';
+export const SYNC_AUTO_KEY = 'syncAutoChange';
+export const SYNC_DEVICE_KEY = 'syncDevice';
+/** A fresh value each time the whole logbook is replaced, so every open tab can tell. */
+export const REPLACED_KEY = 'replacedMark';
+/** Settings that describe this device, not the logbook: never saved, never replaced by a restore or a sync. */
+const DEVICE_LOCAL_SETTINGS: readonly string[] = [LAST_BACKUP_KEY, SYNC_STATE_KEY, SAFETY_COPY_KEY, CHOSEN_COPY_KEY, SYNC_ON_KEY, SYNC_AUTO_KEY, SYNC_DEVICE_KEY, REPLACED_KEY];
 
 /** Days after which flights newer than the last backup earn a nudge. */
 export const NUDGE_DAYS = 7;
@@ -31,6 +41,8 @@ export interface BackupDocument {
   format: typeof BACKUP_MARKER;
   formatVersion: number;
   appVersion: string;
+  /** The database version the rows were written by. Synced and safety copies carry it; backup files don't. */
+  schemaVersion?: number;
   /** ISO save time. */
   savedAt: string;
   tables: Record<string, Record<string, unknown>[]>;
@@ -134,7 +146,37 @@ export interface BackupOptions {
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-function summarise(tables: Record<string, Record<string, unknown>[]>): BackupSummary {
+export type TableRows = Record<string, Record<string, unknown>[]>;
+
+/** Every table's rows as a backup holds them: without the device-local settings. */
+export async function readBackupTables(db: LogbookDb): Promise<TableRows> {
+  const out: TableRows = {};
+  for (const name of BACKUP_TABLES) out[name] = (await db.table(name).toArray()) as Record<string, unknown>[];
+  out.settings = out.settings.filter((row) => !DEVICE_LOCAL_SETTINGS.includes(row.key as string));
+  return out;
+}
+
+/**
+ * Clears every table and writes `tables` in its place, keeping the device-local settings and any other
+ * settings named in `keep`. Call inside a read-write transaction over all tables.
+ */
+export async function replaceTables(db: LogbookDb, tables: TableRows, keep: readonly string[] = []): Promise<void> {
+  const stays = [...DEVICE_LOCAL_SETTINGS, ...keep];
+  const kept = await db.settings.filter((row) => stays.includes(row.key)).toArray();
+  for (const name of BACKUP_TABLES) await db.table(name).clear();
+  for (const name of BACKUP_TABLES) {
+    await db.table(name).bulkAdd(tables[name].filter((row) => name !== 'settings' || !stays.includes(row.key as string)));
+  }
+  await db.settings.bulkPut(kept);
+  await db.settings.put({ key: REPLACED_KEY, value: crypto.randomUUID() });
+}
+
+/** A flight with a Start and no Stop, not counting Stop missed ones. */
+export async function isFlightRunning(db: LogbookDb): Promise<boolean> {
+  return (await db.flights.filter((f) => f.endedAt === undefined && !f.stopMissed).count()) > 0;
+}
+
+export function summarise(tables: TableRows): BackupSummary {
   const flights = tables.flights ?? [];
   const starts = flights.map((f) => f.startedAt).filter((s): s is string => typeof s === 'string');
   const newest = starts.sort().at(-1);
@@ -157,14 +199,8 @@ export async function lastBackupAt(db: LogbookDb): Promise<string | undefined> {
 export function backupCommands(db: LogbookDb, clock: Clock, options: BackupOptions) {
   const readLast = () => lastBackupAt(db);
 
-  const deviceTables = async () => {
-    const out: Record<string, Record<string, unknown>[]> = {};
-    for (const name of BACKUP_TABLES) out[name] = (await db.table(name).toArray()) as Record<string, unknown>[];
-    out.settings = out.settings.filter((row) => !(DEVICE_LOCAL_SETTINGS as readonly string[]).includes(row.key as string));
-    return out;
-  };
-
-  const flightRunning = async () => (await db.flights.filter((f) => f.endedAt === undefined && !f.stopMissed).count()) > 0;
+  const deviceTables = () => readBackupTables(db);
+  const flightRunning = () => isFlightRunning(db);
 
   return {
     /** Builds the backup file: name, text and save time. It does not count as a backup until `markBackedUp`. */
@@ -226,15 +262,7 @@ export function backupCommands(db: LogbookDb, clock: Clock, options: BackupOptio
       const doc = parseBackup(text);
       await db.transaction('rw', db.tables, async () => {
         if (await flightRunning()) throw new BackupError('Stop the running flight before restoring', 'flight-running');
-        const kept = await db.settings.filter((row) => (DEVICE_LOCAL_SETTINGS as readonly string[]).includes(row.key)).toArray();
-        for (const name of BACKUP_TABLES) await db.table(name).clear();
-        for (const name of BACKUP_TABLES) {
-          const rows = doc.tables[name].filter(
-            (row) => name !== 'settings' || !(DEVICE_LOCAL_SETTINGS as readonly string[]).includes(row.key as string),
-          );
-          await db.table(name).bulkAdd(rows);
-        }
-        await db.settings.bulkPut(kept);
+        await replaceTables(db, doc.tables);
         await db.settings.put({ key: LAST_BACKUP_KEY, value: doc.savedAt });
       });
     },
