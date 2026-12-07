@@ -33,7 +33,7 @@ export * from './put-away';
 export { EXPORT_COLUMNS, PART_107_COLUMNS, csvField, type FlightExportFile, type FlightExportOptions } from './export';
 export { BackupError, BACKUP_TABLES, BACKUP_FORMAT } from './backup';
 export type { BackupFile, BackupStatus, RestorePreview, BackupSummary } from './backup';
-export { memoryRemoteCopy, type DeviceKind, type RemoteCopy, type SyncedCopy } from './remote-copy';
+export { memoryRemoteCopy, type DeviceKind, type RemoteCopy, type SyncAccount, type SyncedCopy } from './remote-copy';
 export { MAX_SYNCED_BYTES } from './sync';
 export { memoryLocks, type Locks } from './locks';
 export type { SafetyCopies, SafetySlot, SyncChoice, SyncOptions, SyncQuestion, SyncRefusal, SyncResult, SyncStatus } from './sync';

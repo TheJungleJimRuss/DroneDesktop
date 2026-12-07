@@ -15,7 +15,18 @@ export interface SyncedCopy {
   content: Uint8Array;
 }
 
+/** Who is signed in. */
+export interface SyncAccount {
+  id: string;
+  email: string;
+}
+
 export interface RemoteCopy {
+  /**
+   * The id of the account this copy belongs to, fixed for the life of the object: its `read` and `write` never reach
+   * another account's. What a device remembers of a sync counts only for the same account.
+   */
+  readonly account?: string;
   /** The synced copy, or null if there is none yet. Rejects when it can't be reached. */
   read(): Promise<SyncedCopy | null>;
   /**
@@ -26,10 +37,11 @@ export interface RemoteCopy {
 }
 
 /** A remote copy held in memory, for tests: share one between two logbooks. */
-export function memoryRemoteCopy(): RemoteCopy {
+export function memoryRemoteCopy(account?: string): RemoteCopy {
   let stored: SyncedCopy | null = null;
   const clone = (copy: SyncedCopy): SyncedCopy => ({ ...copy, content: copy.content.slice() });
   return {
+    account,
     async read() {
       return stored && clone(stored);
     },

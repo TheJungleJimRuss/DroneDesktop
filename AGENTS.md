@@ -20,6 +20,10 @@
 ## Known advisories
 `npm audit` reports moderate advisories in workbox-build (glob/minimatch). Build-time only: nothing ships in the app. Accepted on 2026-11-26; `npm audit fix --force` downgrades vite-plugin-pwa, so don't run it.
 
+`firebase` pulls `@grpc/grpc-js` (high) through `@firebase/firestore`'s Node build. The browser bundle uses `firestore/lite` over `fetch` and ships none of it (checked in `dist/` on 2026-12-07).
+
+`cross-spawn` (critical) comes through vite-plugin-pwa's build tools (workbox-build, glob). Build-time and Windows-only. Accepted on 2026-12-07.
+
 ## Definition of done (on a build via `npm run preview`, with `web-runtime-verification`)
 1. Installability: manifest has name, icons (192, 512, maskable), `start_url`, `scope`, `display: standalone`; the service worker is active.
 2. Offline: load once, go offline, reload: the app opens and keeps its data (`npm run test:e2e` covers the tabs).

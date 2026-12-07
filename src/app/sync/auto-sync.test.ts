@@ -23,11 +23,12 @@ let remote: RemoteCopy;
 
 beforeEach(() => {
   now = new Date('2026-12-07T09:00:00');
-  shared = memoryRemoteCopy();
+  shared = memoryRemoteCopy('pilot');
   reachable = true;
   reads = writes = atOnce = mostAtOnce = 0;
   gate = Promise.resolve();
   remote = {
+    account: 'pilot',
     async read() {
       reads++;
       mostAtOnce = Math.max(mostAtOnce, ++atOnce);
@@ -65,7 +66,11 @@ const addAircraft = (l: Logbook, name: string) => l.addAircraft({ name, kind: 'f
 const aircraftNames = async (l: Logbook): Promise<string[]> =>
   JSON.parse((await l.createBackup()).text).tables.aircraft.map((a: { name: string }) => a.name);
 
-const provider = () => ({ remote, signIn: async () => true, signOut: async () => {} });
+const provider = () => ({
+  session: async () => ({ account: { id: 'pilot', email: 'pilot@example.com' }, remote }),
+  signIn: async () => true,
+  signOut: async () => {},
+});
 
 /** A computer in step with a phone, with sync on. */
 async function paired({ session = false } = {}) {
@@ -301,7 +306,8 @@ describe('what needs the pilot', () => {
     await sync.run();
     expect(sync.waiting.value).toBe('conflict');
     reachable = true;
-    await sync.answer({ keep: 'synced', revision: (question as { revision: number }).revision });
+    const { revision, account } = question as { revision: number; account?: string };
+    await sync.answer({ keep: 'synced', revision, account });
     expect(sync.waiting.value).toBeUndefined();
   });
 });

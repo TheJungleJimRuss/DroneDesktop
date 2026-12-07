@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { BackupFile, SafetySlot, SyncQuestion, SyncRefusal } from '../../logbook';
 import styles from '../backup/Backup.module.css';
 import { saveBackupFile } from '../backup/save-file';
@@ -7,7 +7,8 @@ import { useLogbook } from '../logbook-context';
 import { BackToMore } from '../screens/BackLink';
 import { Screen } from '../screens/Screen';
 import { useQuery } from '../use-query';
-import { useSync, type SyncRun } from './sync-controller';
+import { PopupBlockedError } from './provider';
+import { isQuestion, useSync, type SyncRun } from './sync-controller';
 import { formatWhen, SyncSheet } from './SyncSheet';
 import own from './Sync.module.css';
 
@@ -22,13 +23,25 @@ const REFUSALS: Record<SyncRefusal, string> = {
 const PAUSED: Record<SyncQuestion['outcome'], string> = {
   conflict: 'Paused: this device and the synced copy both changed.',
   'confirm-replace': "Paused: this device's logbook has not been replaced yet.",
+  'confirm-send': 'Paused: nothing has been sent to this account yet.',
 };
+
+const REVIEW: Record<SyncQuestion['outcome'], string> = {
+  conflict: 'Choose which to keep',
+  'confirm-replace': 'Review replacement',
+  'confirm-send': 'Review sending',
+};
+
+const NO_SIGN_IN = "Couldn't sign in. Check your connection and try again.";
 
 /** The current state in one line. `synced` says whether this device has ever synced. */
 function stateLine(on: boolean, busy: boolean, waiting: SyncQuestion['outcome'] | undefined, last: SyncRun | undefined, synced: boolean): string {
   if (busy) return 'Syncing…';
   if (last?.outcome === 'refused') return REFUSALS[last.reason];
+  if (!on && last?.outcome === 'signed-out') return "Couldn't sign in. Tap Turn on sync to try again.";
   if (!on) return 'Off. The logbook stays on this device only.';
+  // nothing, a waiting choice included, can happen until the pilot signs in again
+  if (last?.outcome === 'signed-out') return "You're signed out of Google. Tap Sign out, then Turn on sync.";
   // a choice still waiting outranks how the latest try ended, as on Today
   if (waiting) return PAUSED[waiting];
   switch (last?.outcome) {
@@ -51,9 +64,19 @@ function stateLine(on: boolean, busy: boolean, waiting: SyncQuestion['outcome'] 
 /** More › Sync: turn it on or sign out, how it stands, the choices it asks for, and the safety copy. */
 export function SyncPage() {
   const sync = useSync()!; // More shows this page only when there is a sync
-  const status = useQuery((l) => l.syncStatus());
+  const account = sync.account.value;
+  const status = useQuery((l) => l.syncStatus(account?.id), [account?.id]);
   const [question, setQuestion] = useState<SyncQuestion | null>(null);
   const [problem, setProblem] = useState('');
+  // fetched now, so that Turn on sync can open the Google window within the tap
+  useEffect(() => {
+    const warmUp = () => {
+      if (navigator.onLine) void sync.prepare();
+    };
+    warmUp();
+    window.addEventListener('online', warmUp);
+    return () => window.removeEventListener('online', warmUp);
+  }, [sync]);
   const on = sync.on.value;
   const busy = sync.busy.value;
   const last = sync.last.value;
@@ -64,14 +87,22 @@ export function SyncPage() {
     setProblem('');
     try {
       const result = await task();
-      if (result?.outcome === 'conflict' || result?.outcome === 'confirm-replace') setQuestion(result);
+      if (result && isQuestion(result)) setQuestion(result);
       // the state line keeps saying a choice waits, so why it didn't open is said here
       else if (sync.waiting.peek() && result?.outcome === 'failed') setProblem("Couldn't sync. Check your connection and try again.");
       else if (sync.waiting.peek() && result?.outcome === 'flight-running') setProblem('Stop the running flight to choose.');
     } catch (error) {
       console.warn(failure, error);
-      setProblem(failure);
+      setProblem(error instanceof PopupBlockedError ? 'The sign-in window was blocked. Tap Turn on sync again.' : failure);
     }
+  }
+
+  const signInState = sync.signInState.value;
+  /** Opens the Google window only if it can do so within this tap; otherwise gets ready and asks for another. */
+  function turnOn() {
+    if (signInState === 'ready') return void act(sync.turnOn, NO_SIGN_IN);
+    setProblem('');
+    void sync.prepare().then((ready) => setProblem(ready ? 'Ready. Tap Turn on sync again.' : NO_SIGN_IN));
   }
 
   return (
@@ -82,6 +113,11 @@ export function SyncPage() {
       </p>
       {status && (on || status.lastSyncAt) && (
         <div class={styles.facts}>
+          {on && account && (
+            <p class={`${styles.fact} ${own.account}`}>
+              Signed in as <b>{account.email}</b>
+            </p>
+          )}
           <p class={styles.fact}>
             Last sync: <b>{status.lastSyncAt ? formatWhen(status.lastSyncAt) : 'never'}</b>
           </p>
@@ -92,15 +128,15 @@ export function SyncPage() {
           <>
             {/* a question is always asked afresh, so its counts are current */}
             <button type="button" class={styles.primary} disabled={busy} onClick={() => void act(sync.run, "Couldn't sync.")}>
-              {waiting ? (waiting === 'conflict' ? 'Choose which to keep' : 'Review replacement') : 'Sync now'}
+              {waiting ? REVIEW[waiting] : 'Sync now'}
             </button>
             <button type="button" class={styles.secondary} disabled={busy} onClick={() => void act(async () => void (await sync.turnOff()), "Couldn't sign out of Google. Sync is off.")}>
               Sign out
             </button>
           </>
         ) : (
-          <button type="button" class={styles.primary} disabled={busy} onClick={() => void act(sync.turnOn, "Couldn't sign in. Check your connection and try again.")}>
-            Turn on sync
+          <button type="button" class={styles.primary} disabled={busy || signInState === 'preparing'} onClick={turnOn}>
+            {signInState === 'preparing' ? 'Getting ready…' : 'Turn on sync'}
           </button>
         )}
       </div>

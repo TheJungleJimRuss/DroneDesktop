@@ -16,6 +16,8 @@ export default defineConfig({
     viewport: { width: 375, height: 812 },
     // sheets and screens animate (spec motion-polish); suites run without movement. e2e/motion.spec.ts turns it on.
     reducedMotion: 'reduce',
+    // no test may reach a real service (the sync provider is a live Firebase project): only localhost resolves
+    launchOptions: { args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost'] },
   },
   webServer: {
     command: `npm run build && npx vite preview --port ${PORT} --strictPort`,

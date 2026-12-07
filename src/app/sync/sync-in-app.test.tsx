@@ -7,6 +7,7 @@ import { App } from '../App';
 import { LogbookContext } from '../logbook-context';
 import { route } from '../router';
 import { Today } from '../screens/Today';
+import { SignedOutError } from './provider';
 import { createSync, SyncContext, type Sync } from './sync-controller';
 
 const clock = { now: () => new Date('2026-12-07T09:00:00') };
@@ -24,9 +25,9 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
-  const shared = memoryRemoteCopy();
+  const shared = memoryRemoteCopy('pilot');
   reachable = true;
-  remote = { read: async () => (reachable ? shared.read() : Promise.reject(new Error('offline'))), write: shared.write };
+  remote = { account: 'pilot', read: async () => (reachable ? shared.read() : Promise.reject(new Error('offline'))), write: shared.write };
 });
 
 afterEach(async () => {
@@ -43,6 +44,11 @@ async function device(): Promise<Logbook> {
 
 const addAircraft = (l: Logbook, name: string) => l.addAircraft({ name, kind: 'fpv' });
 const phoneSends = (phone: Logbook) => phone.syncNow(remote, { device: 'phone' });
+const provider = () => ({
+  session: async () => ({ account: { id: 'pilot', email: 'pilot@example.com' }, remote }),
+  signIn: async () => true,
+  signOut: async () => {},
+});
 
 /** A computer in step with a phone, with sync on. */
 async function paired() {
@@ -52,7 +58,7 @@ async function paired() {
   const computer = await device();
   await computer.syncNow(remote, { device: 'computer' });
   await computer.setSyncEnabled(true);
-  const sync = await createSync(computer, { remote, signIn: async () => true, signOut: async () => {} }, 'computer');
+  const sync = await createSync(computer, provider(), 'computer');
   return { phone, computer, sync };
 }
 
@@ -128,9 +134,20 @@ describe('the Today line', () => {
   });
 });
 
+describe('signed out of Google', () => {
+  it('says on Today that sync has stopped, from the first run', async () => {
+    const { computer } = await paired();
+    const gone = { ...provider(), session: () => Promise.reject(new SignedOutError()) };
+    const sync = await createSync(computer, gone, 'computer');
+    show(computer, sync, <Today />);
+    await rendered();
+    expect(await sync.run()).toEqual({ outcome: 'signed-out' });
+    await waitFor(() => expect(line()?.textContent).toMatch(/Sync has stopped.*Sign in again/));
+  });
+});
+
 describe('a second tab on the same device', () => {
   const field = (label: RegExp) => screen.getByLabelText(label) as HTMLInputElement;
-  const provider = () => ({ remote, signIn: async () => true, signOut: async () => {} });
 
   async function twoTabs() {
     const { phone, computer: first, sync: firstSync } = await paired();
@@ -217,7 +234,7 @@ describe('applied data', () => {
     await phoneSends(phone);
     const computer = await device();
     if (ownName) await computer.savePapers({ pilotName: ownName, trustPassed: false });
-    const sync = await createSync(computer, { remote, signIn: async () => true, signOut: async () => {} }, 'computer');
+    const sync = await createSync(computer, provider(), 'computer');
     route.value = { tab: 'more', rest: ['papers'] };
     show(computer, sync, <App onReload={() => {}} />);
     await waitFor(() => expect(field(/^Name/).value).toBe(ownName));
@@ -234,7 +251,7 @@ describe('applied data', () => {
     const sync = await papersBeforeSync('Old Name');
     const question = await sync.turnOn();
     if (question?.outcome !== 'confirm-replace') throw new Error(`got ${question?.outcome}`);
-    expect((await sync.answer({ keep: 'synced', revision: question.revision })).outcome).toBe('applied');
+    expect((await sync.answer({ keep: 'synced', revision: question.revision, account: question.account })).outcome).toBe('applied');
     await waitFor(() => expect(field(/^Name/).value).toBe('A. Pilot'));
   });
 

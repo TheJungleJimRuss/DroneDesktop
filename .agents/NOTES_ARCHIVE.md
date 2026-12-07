@@ -1,7 +1,12 @@
 # DroneDesktop — notes archive
 History moved out of PROJECT_NOTES.md. Newest first. Read only when past context is needed.
 
-## 2026-12-07 — Device sync tickets 01–03 (committed, not pushed)
+## 2026-12-07 — Device sync ticket 04: Firebase (built, not yet tried for real)
+`src/app/sync/firebase-provider.ts` + `firebase-sdk.ts` (only Firebase importer; lazy chunk 61 kB gzip, precached). Sync state, writer id and pending choices are tagged with the account; new device-local row `syncAccount`. `npm run check` 664 tests, e2e 56. cross-spawn advisory accepted (AGENTS.md).
+- Accepted limits: a sign-out landing while the network write is in flight can't be recalled; a hung (not failed) popup-helper load needs an app reload; a Restore picker that never fires `cancel` holds sync until leaving the page.
+- Left from review (optional): `signed-out` checks repeated across screens, `account` optional though always supplied, `SYNC_DEVICE_KEY` name now holds the writer.
+
+## 2026-12-07 — Device sync tickets 01–03 (pushed later with 04)
 Engine in `src/logbook/sync.ts`, UI in `src/app/sync/`; no schema change (v7). Review found 10 data-loss risks, mostly two tabs; all fixed with tests. `npm run check` 590 tests, `npm run test:e2e` 54.
 - Accepted limits: Restore isn't blocked by another tab's unsaved input; a background tab with unsaved input stops every tab applying; input begun at the instant another tab applies could be lost; a cloned browser profile shares the writer id.
 - Not detected as unsaved input: Papers card pickers, inline delete/retire confirms, checklist drag, a focused unchanged field.

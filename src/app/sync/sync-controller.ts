@@ -1,12 +1,15 @@
 import { computed, effect, signal, type ReadonlySignal } from '@preact/signals';
 import { createContext } from 'preact';
 import { useContext } from 'preact/hooks';
-import type { DeviceKind, Logbook, SyncChoice, SyncQuestion, SyncResult } from '../../logbook';
+import type { DeviceKind, Logbook, SyncAccount, SyncChoice, SyncQuestion, SyncResult } from '../../logbook';
 import { syncHeld } from './holds';
-import type { SyncProvider } from './provider';
+import { SignedOutError, type SyncProvider } from './provider';
 
-/** How a run ended: what the logbook said, or the synced copy couldn't be reached. */
-export type SyncRun = SyncResult | { outcome: 'failed' };
+/** How a run ended: what the logbook said, the synced copy couldn't be reached, or nobody is signed in. */
+export type SyncRun = SyncResult | { outcome: 'failed' } | { outcome: 'signed-out' };
+
+export const isQuestion = (run: SyncRun): run is SyncQuestion =>
+  run.outcome === 'conflict' || run.outcome === 'confirm-replace' || run.outcome === 'confirm-send';
 
 /** The app's one sync, outside any screen so that triggers and the Sync page share it. */
 export interface Sync {
@@ -21,6 +24,12 @@ export interface Sync {
   readonly failures: ReadonlySignal<number>;
   /** How often this device's logbook has been replaced: screens start over, so no form keeps old values. */
   readonly applied: ReadonlySignal<number>;
+  /** The signed-in account as last seen (kept across reloads, so it shows offline). */
+  readonly account: ReadonlySignal<SyncAccount | undefined>;
+  /** Whether signing in can start at once: only when `ready` does the sign-in window open within the tap. */
+  readonly signInState: ReadonlySignal<'unready' | 'preparing' | 'ready'>;
+  /** Fetches what signing in needs, ahead of the tap. Resolves false if it couldn't (only logged): call again. */
+  prepare(): Promise<boolean>;
   /**
    * Syncs once, after any run in progress. Does nothing when off. Never rejects for an unreachable copy. Neither this
    * nor `turnOn` replaces the logbook under an open sheet or unsaved input (`held`); `answer` is the pilot's own tap
@@ -28,8 +37,8 @@ export interface Sync {
    */
   run(): Promise<SyncRun | undefined>;
   /**
-   * Signs in and syncs. Stays off when the result is `confirm-replace` (until `answer`) and when the sign-in was
-   * closed, which resolves undefined. Call it straight from a tap.
+   * Signs in and syncs. Stays off when the result is `confirm-replace` or `confirm-send` (until `answer`) and when the
+   * sign-in was closed, which resolves undefined. Call it straight from a tap, once `signInState` is `ready`.
    */
   turnOn(): Promise<SyncRun | undefined>;
   /** Syncs with the pilot's answer to a question. */
@@ -65,21 +74,49 @@ export async function createSync(logbook: Logbook, provider: SyncProvider, devic
     applied.value++;
   }
 
-  async function syncOnce(choice?: SyncChoice): Promise<SyncRun> {
+  const account = signal(await logbook.syncAccount());
+  async function seeAccount(seen: SyncAccount): Promise<void> {
+    // asked of the device, not of this tab's copy, which may be behind another tab
+    const recorded = await logbook.syncAccount();
+    if (recorded?.id !== seen.id || recorded.email !== seen.email) await logbook.setSyncAccount(seen);
+    if (account.peek()?.id !== seen.id || account.peek()?.email !== seen.email) account.value = seen;
+  }
+
+  const signInState = signal<'unready' | 'preparing' | 'ready'>(provider.prepare ? 'unready' : 'ready');
+  let preparing: Promise<boolean> | undefined;
+  function prepare(): Promise<boolean> {
+    if (signInState.peek() === 'ready') return Promise.resolve(true);
+    if (preparing) return preparing;
+    signInState.value = 'preparing';
+    return (preparing = provider.prepare!()
+      .then(
+        () => true,
+        (error: unknown) => (console.warn('Sign-in not ready yet', error), false),
+      )
+      .then((ready) => {
+        preparing = undefined;
+        signInState.value = ready ? 'ready' : 'unready';
+        return ready;
+      }));
+  }
+
+  /** `since` is the sign-out count from before the run was decided on. */
+  async function syncOnce(since: number, choice?: SyncChoice): Promise<SyncRun> {
     let result: SyncRun;
     try {
-      result = await logbook.syncNow(provider.remote, { device, choice, mayApply: () => choice !== undefined || !syncHeld.peek() });
+      // one session for the whole run, so every read and write of it is the same account's
+      const session = await provider.session();
+      await seeAccount(session.account);
+      result = await logbook.syncNow(session.remote, { device, choice, since, mayApply: () => choice !== undefined || !syncHeld.peek() });
     } catch (error) {
       console.warn('Sync failed', error); // offline is ordinary, so not an error
-      result = { outcome: 'failed' };
+      result = { outcome: error instanceof SignedOutError ? 'signed-out' : 'failed' };
     }
     if (result.outcome === 'failed') failures.value++;
-    else if (result.outcome !== 'flight-running') {
+    else if (result.outcome !== 'flight-running' && result.outcome !== 'signed-out' && result.outcome !== 'stopped') {
       failures.value = 0;
       // a held answer was not carried out, so its question still waits
-      if (!(choice && result.outcome === 'held')) {
-        waiting.value = result.outcome === 'conflict' || result.outcome === 'confirm-replace' ? result.outcome : undefined;
-      }
+      if (!(choice && result.outcome === 'held')) waiting.value = isQuestion(result) ? result.outcome : undefined;
     }
     if (result.outcome === 'applied') await noticeReplaced();
     return result;
@@ -103,6 +140,8 @@ export async function createSync(logbook: Logbook, provider: SyncProvider, devic
       on.value = enabled;
       if (!enabled) forget();
     }
+    const recorded = await logbook.syncAccount();
+    if (recorded?.id !== account.peek()?.id || recorded?.email !== account.peek()?.email) account.value = recorded;
     await noticeReplaced();
   }
   // for as long as the app is open: other tabs hear that this one has something open
@@ -116,36 +155,48 @@ export async function createSync(logbook: Logbook, provider: SyncProvider, devic
     waiting,
     failures,
     applied,
+    account,
+    signInState,
+    prepare,
 
     run: () =>
       queue(async () => {
+        const since = await logbook.signOutCount(); // before the check below, so no sign-out slips between
         // asked of the device, not just this tab: the pilot may have signed out in another one
         if (!on.value || !(await logbook.syncEnabled())) return undefined;
-        const result = await syncOnce();
-        return (last.value = result);
+        const result = await syncOnce(since);
+        if (result.outcome !== 'stopped') last.value = result;
+        return result;
       }),
 
     async turnOn() {
       if (!(await provider.signIn())) return undefined; // first, while the tap still allows a popup
       return queue(async () => {
-        const result = await syncOnce();
-        if (result.outcome !== 'confirm-replace') await setOn(true);
+        const result = await syncOnce(await logbook.signOutCount());
+        if (result.outcome === 'stopped') return result;
+        // not before the pilot has said yes to replacing or to sending, nor with nobody signed in
+        if (result.outcome !== 'confirm-replace' && result.outcome !== 'confirm-send' && result.outcome !== 'signed-out') await setOn(true);
         return (last.value = result);
       });
     },
 
     answer: (choice) =>
       queue(async () => {
-        const result = await syncOnce(choice);
+        const result = await syncOnce(await logbook.signOutCount(), choice);
         if (result.outcome === 'sent' || result.outcome === 'applied' || result.outcome === 'nothing') await setOn(true);
-        // the question still stands when the answer couldn't be carried out
-        if (result.outcome !== 'failed' && result.outcome !== 'flight-running' && result.outcome !== 'held') last.value = result;
+        // The question still stands when the answer couldn't be carried out. Signed out is kept as `last`: the page
+        // has to say how to sign in again.
+        const undone = ['failed', 'flight-running', 'held', 'stopped'].includes(result.outcome);
+        if (!undone) last.value = result;
         return result;
       }),
 
     turnOff: () =>
       queue(async () => {
         await setOn(false);
+        // always written, whatever this tab last saw: it is what stops a run under way in another one
+        await logbook.setSyncAccount(undefined);
+        account.value = undefined;
         forget();
         await provider.signOut();
       }),

@@ -14,8 +14,10 @@ const REFUSED = {
 /** What sync needs from the pilot, as [what, detail]; undefined while there is nothing to say. */
 function need(sync: Sync): [string, string] | undefined {
   if (!sync.on.value) return undefined;
+  if (sync.last.value?.outcome === 'signed-out') return ['Sync has stopped.', 'Sign in again.'];
   if (sync.waiting.value === 'conflict') return ['Sync is paused.', 'Choose which to keep.'];
   if (sync.waiting.value === 'confirm-replace') return ['Sync is paused.', 'Review the replacement.'];
+  if (sync.waiting.value === 'confirm-send') return ['Sync is paused.', 'Check the account.'];
   const last = sync.last.value;
   if (last?.outcome === 'refused') return ['Sync has stopped.', REFUSED[last.reason]];
   if (sync.failures.value >= FAILURES_BEFORE_SAYING) return ['Sync keeps failing.', 'See how it stands.'];

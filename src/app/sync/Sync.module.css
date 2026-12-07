@@ -6,6 +6,11 @@
   font-weight: 700;
 }
 
+/* a long address wraps rather than widening a phone screen */
+.account {
+  overflow-wrap: anywhere;
+}
+
 .safety {
   margin-top: 22px;
   padding-top: 16px;

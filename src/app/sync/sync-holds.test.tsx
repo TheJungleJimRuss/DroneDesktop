@@ -33,9 +33,10 @@ beforeAll(() => {
 
 beforeEach(() => {
   vi.stubGlobal('matchMedia', () => ({ matches: false })); // the Backup page asks; jsdom has none
-  const shared = memoryRemoteCopy();
+  const shared = memoryRemoteCopy('pilot');
   duringRead = undefined;
   remote = {
+    account: 'pilot',
     async read() {
       const run = duringRead;
       duringRead = undefined;
@@ -76,7 +77,8 @@ async function showing(...at: [tab: 'today' | 'fly' | 'packs' | 'more', ...rest:
   const computer = await device();
   await computer.syncNow(remote, { device: 'computer' });
   await computer.setSyncEnabled(true);
-  const sync = await createSync(computer, { remote, signIn: async () => true, signOut: async () => {} }, 'computer');
+  const session = async () => ({ account: { id: 'pilot', email: 'pilot@example.com' }, remote });
+  const sync = await createSync(computer, { session, signIn: async () => true, signOut: async () => {} }, 'computer');
   // a change is synced only after a minute here, so what lands sooner landed because the input went
   stop = startAutoSync(computer, sync, {
     page: Object.assign(new EventTarget(), { visibilityState: 'visible' }),
@@ -110,6 +112,44 @@ async function held(computer: Logbook, sync: Sync) {
   expect(await sync.run()).toEqual({ outcome: 'held' });
   expect(await names(computer)).toEqual(['Nazgul']);
 }
+
+describe("Restore's file picker", () => {
+  /** The picker open on the Backup page, with newer data waiting. */
+  async function picking() {
+    const pair = await showing('more', 'backup');
+    const restore = (await screen.findByRole('button', { name: 'Restore' })) as HTMLButtonElement;
+    await waitFor(() => expect(restore.disabled).toBe(false));
+    fireEvent.click(restore);
+    const file = await input('Backup file');
+    await pair.phoneAddsMavic();
+    await held(pair.computer, pair.sync);
+    expect(file.isConnected).toBe(true); // the file chosen in it still arrives
+    return { ...pair, file };
+  }
+
+  it('holds incoming data until it is dismissed', async () => {
+    const { computer, file } = await picking();
+    fireEvent(file, new Event('cancel'));
+    await landed(computer);
+  });
+
+  it('holds until the chosen file has been looked at, and on while the confirmation is open', async () => {
+    const { computer, sync, file } = await picking();
+    const { text } = await computer.createBackup();
+    fireEvent.change(file, { target: { files: [{ text: async () => text }] } });
+    await screen.findByRole('dialog', { name: 'Replace everything?' });
+    await held(computer, sync);
+    await tap('Cancel');
+    await landed(computer);
+  });
+
+  it('lets go when the file turns out to be unreadable', async () => {
+    const { computer, file } = await picking();
+    fireEvent.change(file, { target: { files: [{ text: async () => 'not a backup' }] } });
+    await screen.findByRole('alert');
+    await landed(computer);
+  });
+});
 
 describe('an open sheet', () => {
   it('holds incoming data, keeps what was typed, and takes it once closed', async () => {

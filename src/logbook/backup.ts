@@ -28,10 +28,11 @@ export const CHOSEN_COPY_KEY = 'safetyCopyChosen';
 export const SYNC_ON_KEY = 'syncOn';
 export const SYNC_AUTO_KEY = 'syncAutoChange';
 export const SYNC_DEVICE_KEY = 'syncDevice';
+export const SYNC_ACCOUNT_KEY = 'syncAccount';
 /** A fresh value each time the whole logbook is replaced, so every open tab can tell. */
 export const REPLACED_KEY = 'replacedMark';
 /** Settings that describe this device, not the logbook: never saved, never replaced by a restore or a sync. */
-const DEVICE_LOCAL_SETTINGS: readonly string[] = [LAST_BACKUP_KEY, SYNC_STATE_KEY, SAFETY_COPY_KEY, CHOSEN_COPY_KEY, SYNC_ON_KEY, SYNC_AUTO_KEY, SYNC_DEVICE_KEY, REPLACED_KEY];
+const DEVICE_LOCAL_SETTINGS: readonly string[] = [LAST_BACKUP_KEY, SYNC_STATE_KEY, SAFETY_COPY_KEY, CHOSEN_COPY_KEY, SYNC_ON_KEY, SYNC_AUTO_KEY, SYNC_DEVICE_KEY, SYNC_ACCOUNT_KEY, REPLACED_KEY];
 
 /** Days after which flights newer than the last backup earn a nudge. */
 export const NUDGE_DAYS = 7;

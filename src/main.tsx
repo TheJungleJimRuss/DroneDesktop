@@ -12,7 +12,7 @@ import { LogbookContext } from './app/logbook-context';
 import { startRouter } from './app/router';
 import { startAutoSync, syncAtLaunch } from './app/sync/auto-sync';
 import { deviceKind } from './app/sync/device-kind';
-import { configuredProvider } from './app/sync/provider';
+import { configuredProvider } from './app/sync/firebase-provider';
 import { createSync, SyncContext } from './app/sync/sync-controller';
 import { followTheme, ThemeContext } from './app/theme';
 import { updates } from './app/updates';

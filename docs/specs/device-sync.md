@@ -39,7 +39,8 @@ device at a time; if both changed anyway, the app asks which to keep. Whatever g
 - **Whole-logbook snapshot, not record merge** (ADR 0003). The synced copy is the backup document, gzip-compressed,
   with a revision number, the time and the kind of device that wrote it. No Dexie schema change.
 - **Firebase** (Spark plan): Authentication with Google popup sign-in, and one Firestore document per user.
-  Security rules allow only that user. The SDK is loaded only once sync is turned on.
+  Security rules allow only that user. The SDK is loaded when the Sync page is opened or sync is on, never at launch
+  with sync off (user, 2026-12-07).
 - **A sync engine inside the logbook data module**, talking to a small **remote copy** interface (read; write only if
   the revision is still the one expected). Firebase is one adapter; tests use an in-memory one.
 - **Change detection**: a hash of the synced content compared with the hash at the last sync.
@@ -53,7 +54,9 @@ device at a time; if both changed anyway, the app asks which to keep. Whatever g
 
 - **First sync**: with no synced copy, this device's data is sent; a device holding nothing sends nothing and waits. A device that has never synced and holds data,
   meeting an existing synced copy, shows what will replace it (source device, date, counts) with Replace / Cancel.
-  Cancel leaves sync off.
+  Cancel leaves sync off. A device that has synced with one account, signing in to another that has no synced copy,
+  asks before sending, naming the account; Cancel leaves sync off and signs out. A first-ever sign-in sends with no
+  question (user, 2026-12-07).
 - **When it runs**: at launch, on return to the app, on coming back online, and a few seconds after a change.
 - **Running flight**: nothing is sent or applied until Stop.
 - **Device-only facts**: theme, last backup date, sync state and the safety copy are never synced. Theme stays in

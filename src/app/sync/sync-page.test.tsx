@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { memoryRemoteCopy, openLogbook, type Logbook, type RemoteCopy } from '../../logbook';
 import { LogbookContext } from '../logbook-context';
 import { More } from '../screens/More';
 import { route } from '../router';
-import type { SyncProvider } from './provider';
+import { PopupBlockedError, SignedOutError, type SyncProvider } from './provider';
 import { createSync, SyncContext, type Sync } from './sync-controller';
 import { SyncPage } from './SyncPage';
 
@@ -17,7 +17,12 @@ let remote: RemoteCopy;
 let signedIn: boolean;
 /** What the next sign-in does: false is the pilot closing the Google window. */
 let accepts: boolean;
+/** Who the sign-in is, and whether Google has since dropped the session. */
+let who: { id: string; email: string };
+let expired: boolean;
+let prepared: number;
 let provider: SyncProvider;
+const PILOT = { id: 'pilot', email: 'pilot@example.com' };
 
 beforeAll(() => {
   // jsdom has no modal dialog yet: opening one just sets the attribute
@@ -32,18 +37,30 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
-  remote = memoryRemoteCopy();
+  remote = memoryRemoteCopy(PILOT.id);
   signedIn = false;
   accepts = true;
+  who = PILOT;
+  expired = false;
+  prepared = 0;
   provider = {
-    remote,
-    signIn: async () => (signedIn = accepts),
+    prepare: async () => void prepared++,
+    session: async () => {
+      if (expired) throw new SignedOutError();
+      return { account: who, remote };
+    },
+    signIn: async () => {
+      if (accepts) expired = false;
+      return (signedIn = accepts);
+    },
     signOut: async () => void (signedIn = false),
   };
 });
 
 afterEach(async () => {
   cleanup();
+  // let queries already under way finish before their database goes
+  await new Promise((resolve) => setTimeout(resolve, 50));
   await Promise.all(opened.map((l) => l.delete()));
   opened = [];
 });
@@ -73,13 +90,19 @@ async function show(logbook: Logbook): Promise<Sync> {
 
 const press = (name: string | RegExp, within_: HTMLElement = document.body) => fireEvent.click(within(within_).getByRole('button', { name }));
 const state = () => screen.getByRole('status').textContent;
+/** Turn on sync is offered and can be pressed: ready, and nothing else under way. */
+const offered = () => waitFor(() => expect((screen.getByRole('button', { name: 'Turn on sync' }) as HTMLButtonElement).disabled).toBe(false));
+const turnOn = async () => {
+  await offered();
+  press('Turn on sync');
+};
 
 describe('turning sync on', () => {
   it('sends this device when there is no synced copy, and stays on', async () => {
     const mac = await device('Nazgul');
     await show(mac);
     expect(state()).toMatch(/^Off/);
-    press('Turn on sync');
+    await turnOn();
     await screen.findByRole('button', { name: 'Sign out' });
     await waitFor(() => expect(state()).toBe('Synced.'));
     expect((await remote.read())!.device).toBe('computer');
@@ -89,7 +112,7 @@ describe('turning sync on', () => {
 
   it('says it is waiting for another device when nothing has ever synced', async () => {
     await show(await device());
-    press('Turn on sync');
+    await turnOn();
     await waitFor(() => expect(state()).toMatch(/Waiting for another device/));
     expect(screen.getByText(/Last sync:/).textContent).toContain('never');
   });
@@ -98,7 +121,7 @@ describe('turning sync on', () => {
     const mac = await device('Nazgul');
     await show(mac);
     accepts = false;
-    press('Turn on sync');
+    await turnOn();
     await waitFor(() => expect(screen.getByRole('button', { name: 'Turn on sync' })).toHaveProperty('disabled', false));
     expect(await mac.syncEnabled()).toBe(false);
     expect(await remote.read()).toBeNull();
@@ -110,7 +133,7 @@ describe('the replace sheet', () => {
     await send(await device('Nazgul'));
     const mac = await device('Mavic', 'Avata');
     await show(mac);
-    press('Turn on sync');
+    await turnOn();
     const dialog = await screen.findByRole('dialog', { name: "Replace this device's logbook?" });
     return { mac, dialog };
   }
@@ -327,10 +350,187 @@ describe('state, safety copy and signing out', () => {
     await mac.setSyncEnabled(true);
     await show(mac);
     press('Sign out');
-    await screen.findByRole('button', { name: 'Turn on sync' });
+    await offered();
     expect(signedIn).toBe(false);
     expect(await mac.syncEnabled()).toBe(false);
     expect(await aircraftNames(mac)).toEqual(['Nazgul']);
+  });
+});
+
+describe('the account', () => {
+  async function turnedOn() {
+    const mac = await device('Nazgul');
+    const sync = await show(mac);
+    await turnOn();
+    await waitFor(() => expect(state()).toBe('Synced.'));
+    return { mac, sync };
+  }
+
+  it('is shown while on, and gone after signing out', async () => {
+    await turnedOn();
+    expect(screen.getByText(/Signed in as/).textContent).toContain(PILOT.email);
+    press('Sign out');
+    await offered();
+    expect(screen.queryByText(/Signed in as/)).toBeNull();
+  });
+
+  it('is still shown after a reload with no connection', async () => {
+    const { mac } = await turnedOn();
+    cleanup();
+    provider.session = () => Promise.reject(new Error('offline'));
+    await show(mac);
+    expect((await screen.findByText(/Signed in as/)).textContent).toContain(PILOT.email);
+  });
+
+  it('says how to sign in again when the session is gone', async () => {
+    const { mac, sync } = await turnedOn();
+    expired = true;
+    press('Sync now');
+    await waitFor(() => expect(state()).toBe("You're signed out of Google. Tap Sign out, then Turn on sync."));
+    expect(sync.failures.value).toBe(0);
+    expect(await mac.syncEnabled()).toBe(true);
+    press('Sign out');
+    await offered();
+    await turnOn();
+    await waitFor(() => expect(state()).toMatch(/^Synced/));
+  });
+
+  it('asks before replacing this device when a different account has a synced copy', async () => {
+    const { mac } = await turnedOn();
+    press('Sign out');
+    await offered();
+    who = { id: 'other', email: 'other@example.com' };
+    remote = memoryRemoteCopy('other');
+    await send(await device('Mavic'));
+    await turnOn();
+    await screen.findByRole('dialog', { name: "Replace this device's logbook?" });
+    expect((await remote.read())!.revision).toBe(1);
+    expect(await aircraftNames(mac)).toEqual(['Nazgul']);
+    expect(await mac.syncEnabled()).toBe(false);
+  });
+});
+
+describe('a second account with no synced copy', () => {
+  const OTHER = { id: 'other', email: 'other@example.com' };
+
+  /** Synced with the pilot's account and signed out, then signing in as an account with nothing synced. */
+  async function asked() {
+    const mac = await device('Nazgul');
+    const sync = await show(mac);
+    await turnOn();
+    await waitFor(() => expect(state()).toBe('Synced.'));
+    press('Sign out');
+    await offered();
+    who = OTHER;
+    remote = memoryRemoteCopy(OTHER.id);
+    await turnOn();
+    const dialog = await screen.findByRole('dialog', { name: 'Send this logbook to this account?' });
+    return { mac, sync, dialog };
+  }
+
+  it('names the account and sends nothing until told to', async () => {
+    const { mac, dialog } = await asked();
+    expect(dialog.textContent).toContain(OTHER.email);
+    expect(dialog.textContent).toContain('1 aircraft');
+    expect(await remote.read()).toBeNull();
+    expect(await mac.syncEnabled()).toBe(false);
+  });
+
+  it('sends on Send, and turns sync on', async () => {
+    const { mac, dialog } = await asked();
+    press('Send', dialog);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect((await remote.read())!.device).toBe('computer');
+    expect(await mac.syncEnabled()).toBe(true);
+  });
+
+  it('leaves sync off and signs out on Cancel', async () => {
+    const { mac, dialog } = await asked();
+    press('Cancel', dialog);
+    await waitFor(() => expect(signedIn).toBe(false));
+    await waitFor(() => expect(state()).toMatch(/^Off/));
+    expect(await remote.read()).toBeNull();
+    expect(await mac.syncEnabled()).toBe(false);
+  });
+
+  it('does not turn sync on, or send, when the sign-in changed before the answer', async () => {
+    const { mac, dialog } = await asked();
+    who = PILOT;
+    remote = memoryRemoteCopy(PILOT.id);
+    press('Send', dialog);
+    await waitFor(() => expect(within(dialog).getByRole('alert').textContent).toMatch(/signed out or changed accounts/));
+    expect(await remote.read()).toBeNull();
+    expect(await mac.syncEnabled()).toBe(false);
+  });
+});
+
+describe('signing out in another tab while a sync is under way', () => {
+  it('sends nothing', async () => {
+    const mac = await device('Nazgul');
+    const sync = await createSync(mac, provider, 'computer');
+    const other = await openLogbook({ name: `test-sync-page-${n}`, clock, storage: null });
+    const otherSync = await createSync(other, provider, 'computer');
+    const read = remote.read;
+    remote.read = async () => (await otherSync.turnOff(), read());
+    expect(await sync.turnOn()).toEqual({ outcome: 'stopped' });
+    expect(await read()).toBeNull();
+    expect(await mac.syncEnabled()).toBe(false);
+    other.close();
+  });
+});
+
+describe('getting ready to sign in', () => {
+  afterEach(() => vi.restoreAllMocks());
+  const button = (name: string | RegExp) => screen.getByRole('button', { name }) as HTMLButtonElement;
+
+  it('holds Turn on sync until ready', async () => {
+    let ready!: () => void;
+    provider.prepare = () => new Promise<void>((resolve) => (ready = resolve));
+    await show(await device());
+    await waitFor(() => expect(button('Getting ready…').disabled).toBe(true));
+    ready();
+    await waitFor(() => expect(button('Turn on sync').disabled).toBe(false));
+  });
+
+  it('when that failed, a tap tries again and opens nothing yet', async () => {
+    let offline = true;
+    provider.prepare = async () => {
+      if (offline) throw new Error('offline');
+    };
+    await show(await device());
+    await waitFor(() => expect(button('Turn on sync').disabled).toBe(false));
+    await turnOn();
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/Couldn't sign in.*connection/));
+    offline = false;
+    await turnOn();
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Ready. Tap Turn on sync again.'));
+    expect(signedIn).toBe(false);
+    await turnOn();
+    await waitFor(() => expect(signedIn).toBe(true));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('says when the browser blocked the sign-in window', async () => {
+    provider.signIn = () => Promise.reject(new PopupBlockedError());
+    await show(await device());
+    await waitFor(() => expect(button('Turn on sync').disabled).toBe(false));
+    await turnOn();
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('The sign-in window was blocked. Tap Turn on sync again.'));
+  });
+
+  it('starts when the page is shown, before any tap', async () => {
+    await show(await device());
+    await waitFor(() => expect(prepared).toBe(1));
+  });
+
+  it('waits for a connection', async () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    await show(await device());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(prepared).toBe(0);
+    online.mockReturnValue(true);
+    fireEvent(window, new Event('online'));
+    expect(prepared).toBe(1);
   });
 });
 

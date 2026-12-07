@@ -16,6 +16,7 @@ import {
   replaceTables,
   SAFETY_COPY_KEY,
   summarise,
+  SYNC_ACCOUNT_KEY,
   SYNC_AUTO_KEY,
   SYNC_DEVICE_KEY,
   SYNC_ON_KEY,
@@ -28,7 +29,7 @@ import {
 import type { LogbookDb } from './db';
 import type { Clock } from './index';
 import type { Locks } from './locks';
-import type { DeviceKind, RemoteCopy, SyncedCopy } from './remote-copy';
+import type { DeviceKind, RemoteCopy, SyncAccount, SyncedCopy } from './remote-copy';
 
 /** Settings that stay per device although backup files carry them. */
 const UNSYNCED_SETTINGS: readonly string[] = ['theme'];
@@ -37,6 +38,8 @@ const UNSYNCED_SETTINGS: readonly string[] = ['theme'];
 export interface SyncChoice {
   keep: 'device' | 'synced';
   revision: number;
+  /** The account of the copy they were shown. */
+  account?: string;
 }
 
 export interface SyncOptions {
@@ -49,17 +52,29 @@ export interface SyncOptions {
    * while the pilot has a form open. Sending is not affected.
    */
   mayApply?(): boolean;
+  /**
+   * For a run on behalf of whoever is signed in: `signOutCount()` as it was before the account was asked for. The run
+   * then sends and applies nothing (`stopped`) once the pilot has signed out, or the recorded account is not the
+   * remote's, in this tab or another.
+   */
+  since?: number;
 }
 
-/** Both sides of a replacement, for the pilot to compare. */
-export interface SyncQuestion {
-  /** First sync of a device with data (`keep: 'synced'` only), or both sides changed. */
-  outcome: 'confirm-replace' | 'conflict';
+/** What a question shows and what its answer must carry back. */
+interface Asked {
   /** Goes back in `SyncChoice.revision`. */
   revision: number;
-  synced: BackupSummary & { writtenAt: string; device: DeviceKind };
+  /** Goes back in `SyncChoice.account`. */
+  account?: string;
   device: BackupSummary;
 }
+
+/** Something only the pilot can decide. */
+export type SyncQuestion =
+  /** Both sides of a replacement: first sync of a device with data (`keep: 'synced'` only), or both sides changed. */
+  | (Asked & { outcome: 'confirm-replace' | 'conflict'; synced: BackupSummary & { writtenAt: string; device: DeviceKind } })
+  /** This device has synced with another account, and this one has no copy: send it there? (`keep: 'device'` only) */
+  | (Asked & { outcome: 'confirm-send' });
 
 export type SyncRefusal =
   /** The synced copy was written by a newer app: update this one. */
@@ -76,6 +91,8 @@ export type SyncResult =
   | { outcome: 'flight-running' }
   /** There is something to apply, but `mayApply` said not now, or (`elsewhere`) another tab holds. */
   | { outcome: 'held'; elsewhere?: true }
+  /** The run, or the answer it carried, was for an account that is no longer the one signed in. Nothing was done. */
+  | { outcome: 'stopped' }
   | { outcome: 'refused'; reason: SyncRefusal }
   | SyncQuestion;
 
@@ -94,6 +111,8 @@ export interface SyncStatus {
 
 /** What this device remembers of its last sync, in one device-local settings row. */
 interface SyncState {
+  /** Whose synced copy it was; for any other account this device has never synced. */
+  account?: string;
   revision: number;
   writtenAt: string;
   /** Hash of the synced content at that moment. */
@@ -143,6 +162,32 @@ async function pipe(data: BodyInit, through: CompressionStream | DecompressionSt
 }
 const gzip = (text: string) => pipe(text, new CompressionStream('gzip'));
 const gunzip = async (bytes: Uint8Array) => new TextDecoder().decode(await pipe(bytes.slice(), new DecompressionStream('gzip')));
+
+/** Whether a synced copy as read has the shape of one; what the content holds is checked when it is opened. */
+function wellFormed({ revision, writtenAt, device, writer, content }: SyncedCopy): boolean {
+  return (
+    Number.isInteger(revision) &&
+    revision > 0 &&
+    typeof writtenAt === 'string' &&
+    !Number.isNaN(Date.parse(writtenAt)) &&
+    (device === 'phone' || device === 'computer') &&
+    typeof writer === 'string' &&
+    content instanceof Uint8Array &&
+    content.byteLength > 0
+  );
+}
+
+/** The signed-in account and how often this device has signed out, in one device-local settings row. */
+interface SignIn {
+  account?: SyncAccount;
+  signOuts: number;
+}
+
+/** This device's name in one account's synced copy, in a device-local settings row. */
+interface Writer {
+  account?: string;
+  id: string;
+}
 
 /** Content hashes either side of what the app changed by itself, in one device-local settings row. */
 interface AutomaticChange {
@@ -195,6 +240,14 @@ interface Snapshot {
 
 export function syncCommands(db: LogbookDb, clock: Clock, appVersion: string, locks: Locks) {
   const readState = async () => (await db.settings.get(SYNC_STATE_KEY))?.value as SyncState | undefined;
+  const readSignIn = async (): Promise<SignIn> => ((await db.settings.get(SYNC_ACCOUNT_KEY))?.value as SignIn | undefined) ?? { signOuts: 0 };
+
+  /** Whether the account this run is for is no longer the signed-in one. */
+  async function signedAway(remote: RemoteCopy, { since }: SyncOptions): Promise<boolean> {
+    if (since === undefined) return false;
+    const { account, signOuts } = await readSignIn();
+    return signOuts !== since || account?.id !== remote.account;
+  }
 
   /** Undefined while a flight runs. */
   const look = (): Promise<Snapshot | undefined> =>
@@ -218,10 +271,15 @@ export function syncCommands(db: LogbookDb, clock: Clock, appVersion: string, lo
       JSON.stringify(state) === JSON.stringify(seen.state) && canonical(syncContent(await readBackupTables(db))) === canonical(seen.tables);
     return same ? undefined : MOVED;
   }
-  const saveState = (copy: SyncedCopy, hash: string) =>
-    db.settings.put({
-      key: SYNC_STATE_KEY,
-      value: { revision: copy.revision, writtenAt: copy.writtenAt, hash, syncedAt: clock.now().toISOString() } satisfies SyncState,
+  /** Records a sync with `account`, and forgets this device's name in any other account's copy. */
+  const saveState = (copy: SyncedCopy, hash: string, account: string | undefined) =>
+    db.transaction('rw', db.settings, async () => {
+      await db.settings.put({
+        key: SYNC_STATE_KEY,
+        value: { account, revision: copy.revision, writtenAt: copy.writtenAt, hash, syncedAt: clock.now().toISOString() } satisfies SyncState,
+      });
+      const writer = await readWriter();
+      if (writer && writer.account !== account) await db.settings.delete(SYNC_DEVICE_KEY);
     });
 
   const document = (tables: TableRows): BackupDocument => ({
@@ -233,16 +291,24 @@ export function syncCommands(db: LogbookDb, clock: Clock, appVersion: string, lo
     tables,
   });
 
-  const readWriter = async () => (await db.settings.get(SYNC_DEVICE_KEY))?.value as string | undefined;
-  /** This device's name in the synced copy: made once, kept before anything is first written under it. */
-  const writerId = () =>
+  const readWriter = async () => (await db.settings.get(SYNC_DEVICE_KEY))?.value as Writer | undefined;
+  /**
+   * This device's name in an account's synced copy, kept before anything is first written under it. It lasts only
+   * while the device stays with that account: a copy it wrote there before switching away must not be taken for one
+   * it may write over.
+   */
+  const writerId = (account: string | undefined) =>
     db.transaction('rw', db.settings, async () => {
       const kept = await readWriter();
-      if (kept) return kept;
-      const made = crypto.randomUUID();
+      if (kept && kept.account === account) return kept.id;
+      const made: Writer = { account, id: crypto.randomUUID() };
       await db.settings.put({ key: SYNC_DEVICE_KEY, value: made });
-      return made;
+      return made.id;
     });
+  const wroteIt = async (copy: SyncedCopy, account: string | undefined) => {
+    const writer = await readWriter();
+    return writer !== undefined && writer.account === account && writer.id === copy.writer;
+  };
 
   async function send(
     remote: RemoteCopy,
@@ -257,14 +323,16 @@ export function syncCommands(db: LogbookDb, clock: Clock, appVersion: string, lo
       revision: (current?.revision ?? 0) + 1,
       writtenAt: clock.now().toISOString(),
       device: options.device,
-      writer: await writerId(),
+      writer: await writerId(remote.account),
       content,
     };
     // looked at again as near the write as can be
-    const stop = await db.transaction('r', db.tables, () => overtaken(seen));
+    const stop = await db.transaction('r', db.tables, async () =>
+      (await signedAway(remote, options)) ? ({ outcome: 'stopped' } as const) : overtaken(seen),
+    );
     if (stop) return stop;
     if (!(await remote.write(copy, current?.revision ?? null))) return MOVED;
-    await saveState(copy, hash);
+    await saveState(copy, hash, remote.account);
     return { outcome: 'sent' };
   }
 
@@ -295,6 +363,7 @@ export function syncCommands(db: LogbookDb, clock: Clock, appVersion: string, lo
   const holdsElsewhere = async () => (await locks.held()).filter((name) => name.startsWith(holdPrefix) && name !== ownHold);
 
   async function apply(
+    remote: RemoteCopy,
     copy: SyncedCopy,
     incoming: TableRows,
     seen: Snapshot,
@@ -304,13 +373,14 @@ export function syncCommands(db: LogbookDb, clock: Clock, appVersion: string, lo
     const hash = await contentHash(incoming);
     try {
       return await db.transaction('rw', db.tables, async (): Promise<SyncResult | typeof MOVED> => {
+        if (await signedAway(remote, options)) return { outcome: 'stopped' };
         const stop = await overtaken(seen);
         if (stop) return stop;
         // another tab's open input counts even against the pilot's own answer here: this tap cannot see it
         if ((await Dexie.waitFor(holdsElsewhere())).length > 0) return { outcome: 'held', elsewhere: true };
         await saveSafetyCopy(slot);
         await replaceTables(db, incoming, UNSYNCED_SETTINGS);
-        await saveState(copy, hash);
+        await saveState(copy, hash, remote.account);
         // asked last, as near the commit as can be: a form may have opened while the above was written
         if (options.mayApply?.() === false) throw HELD;
         return { outcome: 'applied' };
@@ -325,11 +395,24 @@ export function syncCommands(db: LogbookDb, clock: Clock, appVersion: string, lo
   async function round(remote: RemoteCopy, options: SyncOptions): Promise<SyncResult | typeof MOVED> {
     const seen = await look();
     if (!seen) return { outcome: 'flight-running' };
-    const { tables, state, auto } = seen;
+    const { tables, auto } = seen;
+    const { account } = remote;
+    // an answer is only ever for the copy the pilot was shown
+    if (options.choice && options.choice.account !== account) return { outcome: 'stopped' };
+    // another account's record counts for nothing: to this one the device has never synced
+    const state = seen.state?.account === account ? seen.state : undefined;
     const hash = await contentHash(tables);
     const copy = await remote.read();
-    // An empty device sends nothing, so an empty synced copy can never be offered in place of a real logbook.
-    if (!copy) return holdsAnything(tables) ? send(remote, options, seen, hash, null) : { outcome: 'nothing' };
+    if (copy && !wellFormed(copy)) return { outcome: 'refused', reason: 'corrupt' };
+    if (!copy) {
+      // An empty device sends nothing, so an empty synced copy can never be offered in place of a real logbook.
+      if (!holdsAnything(tables)) return { outcome: 'nothing' };
+      // The logbook has been with another account (a send whose reply was lost counts): not on to this one unasked.
+      const elsewhere = [seen.state, await readWriter()].some((record) => record !== undefined && record.account !== account);
+      const yes = options.choice?.keep === 'device' && options.choice.revision === 0;
+      if (!elsewhere || yes) return send(remote, options, seen, hash, null);
+      return { outcome: 'confirm-send', revision: 0, ...(account !== undefined && { account }), device: summarise(tables) };
+    }
 
     // A never-synced device has "changed" if it holds anything at all.
     const changed = state ? hash !== state.hash : holdsAnything(tables);
@@ -342,19 +425,20 @@ export function syncCommands(db: LogbookDb, clock: Clock, appVersion: string, lo
     const incoming = await readContent(copy.content, db.verno);
     if (typeof incoming === 'string') return { outcome: 'refused', reason: incoming };
     if ((await contentHash(incoming)) === hash) {
-      await saveState(copy, hash);
+      await saveState(copy, hash, account);
       return { outcome: 'nothing' };
     }
     // Written here, though the reply never arrived: nobody else has written since, so there is nothing to take in.
-    if (copy.writer === (await readWriter())) return send(remote, options, seen, hash, copy);
+    if (await wroteIt(copy, account)) return send(remote, options, seen, hash, copy);
     const choice = options.choice?.revision === copy.revision ? options.choice : undefined;
-    if (choice?.keep === 'synced') return apply(copy, incoming, seen, options, 'chosen');
-    if (!pilotChanged) return apply(copy, incoming, seen, options, 'routine');
+    if (choice?.keep === 'synced') return apply(remote, copy, incoming, seen, options, 'chosen');
+    if (!pilotChanged) return apply(remote, copy, incoming, seen, options, 'routine');
 
     if (choice?.keep === 'device' && state) return send(remote, options, seen, hash, copy);
     return {
       outcome: state ? 'conflict' : 'confirm-replace',
       revision: copy.revision,
+      ...(account !== undefined && { account }),
       synced: { ...summarise(incoming), writtenAt: copy.writtenAt, device: copy.device },
       device: summarise(tables),
     };
@@ -405,9 +489,29 @@ export function syncCommands(db: LogbookDb, clock: Clock, appVersion: string, lo
       await db.settings.put({ key: SYNC_ON_KEY, value: on });
     },
 
-    async syncStatus(): Promise<SyncStatus> {
+    /** With `account`, what another account's sync left behind doesn't count. */
+    async syncStatus(account?: string): Promise<SyncStatus> {
       const state = await readState();
-      return state ? { lastSyncAt: state.syncedAt } : {};
+      return state && (account === undefined || state.account === account) ? { lastSyncAt: state.syncedAt } : {};
+    },
+
+    /** The account sync was last signed in with on this device, to show offline; undefined once signed out. */
+    async syncAccount(): Promise<SyncAccount | undefined> {
+      return (await readSignIn()).account;
+    },
+
+    /** Records the signed-in account; undefined is a sign-out. */
+    async setSyncAccount(account: SyncAccount | undefined): Promise<void> {
+      await db.transaction('rw', db.settings, async () => {
+        const { signOuts } = await readSignIn();
+        const value: SignIn = account ? { account: { id: account.id, email: account.email }, signOuts } : { signOuts: signOuts + 1 };
+        await db.settings.put({ key: SYNC_ACCOUNT_KEY, value });
+      });
+    },
+
+    /** How often this device has signed out; see `SyncOptions.since`. */
+    async signOutCount(): Promise<number> {
+      return (await readSignIn()).signOuts;
     },
 
     /** The logbooks kept from before replacements, as backup files; a slot with none is absent. */

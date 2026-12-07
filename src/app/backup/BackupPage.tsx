@@ -4,6 +4,7 @@ import { Sheet, SheetCloseButton } from '../field/Sheet';
 import { useLogbook } from '../logbook-context';
 import { BackToMore } from '../screens/BackLink';
 import { Screen } from '../screens/Screen';
+import { useHoldSync } from '../sync/holds';
 import { useSync } from '../sync/sync-controller';
 import { useQuery } from '../use-query';
 import { ExportSheet } from './ExportSheet';
@@ -37,6 +38,9 @@ export function BackupPage() {
   const [exporting, setExporting] = useState(false);
   const [pending, setPending] = useState<{ text: string; preview: RestorePreview } | null>(null);
   const picker = useRef<HTMLInputElement>(null);
+  const [picking, setPicking] = useState(false);
+  // incoming sync data starts the screen over, which would drop the file being chosen
+  useHoldSync(picking || pending !== null);
 
   /** Builds the file, saves it, and counts it as a backup only when the save or share succeeded. */
   async function backUp(): Promise<boolean> {
@@ -65,7 +69,7 @@ export function BackupPage() {
     const input = event.currentTarget as HTMLInputElement;
     const file = input.files?.[0];
     input.value = '';
-    if (!file) return;
+    if (!file) return setPicking(false);
     setProblem('');
     setMessage('');
     try {
@@ -73,6 +77,8 @@ export function BackupPage() {
       setPending({ text, preview: await logbook.previewRestore(text) });
     } catch (error) {
       setProblem(error instanceof BackupError ? error.message : 'That file could not be read');
+    } finally {
+      setPicking(false);
     }
   }
 
@@ -86,10 +92,26 @@ export function BackupPage() {
         <button type="button" class={styles.secondary} onClick={() => setExporting(true)}>
           Export flights
         </button>
-        <button type="button" class={styles.secondary} disabled={running !== false} onClick={() => picker.current?.click()}>
+        <button
+          type="button"
+          class={styles.secondary}
+          disabled={running !== false}
+          onClick={() => {
+            setPicking(true);
+            picker.current?.click();
+          }}
+        >
           Restore
         </button>
-        <input ref={picker} class={styles.hidden} type="file" accept=".txt,text/plain" aria-label="Backup file" onChange={(e) => void onFile(e)} />
+        <input
+          ref={picker}
+          class={styles.hidden}
+          type="file"
+          accept=".txt,text/plain"
+          aria-label="Backup file"
+          onChange={(e) => void onFile(e)}
+          onCancel={() => setPicking(false)}
+        />
       </div>
       {running && <p class={styles.note}>Stop the running flight to restore.</p>}
       <p class={styles.note} role="status" aria-live="polite">

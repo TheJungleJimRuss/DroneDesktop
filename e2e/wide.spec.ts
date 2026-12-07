@@ -178,7 +178,7 @@ for (const size of [
 
       await nav(page).getByRole('link', { name: 'More' }).click();
       const panels = page.getByRole('main').getByRole('link');
-      await expect(panels).toHaveCount(6);
+      await expect(panels).toHaveCount(7);
       const [first, second] = await Promise.all([panels.nth(0).boundingBox(), panels.nth(1).boundingBox()]);
       expect(second!.y).toBe(first!.y); // side by side
       await expect(panels.nth(5)).toContainText('One file with everything');

@@ -4,9 +4,9 @@
 ## Status
 2026-12-01 — v1 complete: all tickets 01–18 closed on main (schema v7); `npm run check` (401 tests) and `npm run test:e2e` (47, incl. 768/1440 px) green. Live at https://thejunglejimruss.github.io/DroneDesktop/ (Pages source: GitHub Actions, `deploy.yml` only).
 2026-12-01 — Motion and polish built (spec `docs/specs/motion-polish.md`, tickets `docs/wayfinder/motion-polish/` 01–05 closed): 442 unit, 52 e2e green.
-2026-12-07 — Device sync tickets 01–03 built and reviewed, committed on main, **not pushed**; 590 unit, 54 e2e green. No sync service yet, so the Sync section is hidden.
+2026-12-07 — Device sync 01–04 built and reviewed; 664 unit, 56 e2e green. Committed and pushed to deploy (user OK). Firebase never exercised for real.
 ## Current goal
-Sync between the user's Android phone and Mac (spec `docs/specs/device-sync.md`, tickets `docs/wayfinder/device-sync/`). Ticket 04 (Firebase) waits for the user's Firebase project.
+Sync between the user's Android phone and Mac (spec `docs/specs/device-sync.md`, tickets `docs/wayfinder/device-sync/`). Firebase project `dronedesktop` is set up (2026-12-07; web config in ticket 04). Next: check ticket 04 by hand on the phone, then the Mac.
 ## Active decisions
 - The spec is the source of truth; each decision's reasoning is in the wayfinder ticket it cites (`docs/wayfinder/logbook-v1/`). Terms: `GLOSSARY.md`. Architecture: `docs/adr/` (Dexie only inside the logbook data module; Preact + signals).
 - Stack: new-pwa template (Vite + TS, vite-plugin-pwa, GitHub Pages), plain CSS tokens + CSS Modules, hash routes.
@@ -28,8 +28,8 @@ Sync between the user's Android phone and Mac (spec `docs/specs/device-sync.md`,
 - Worktree subagents branch from origin/main, not local main: have them `git merge --ff-only main` first. Merge conflicts land in `src/logbook/index.ts` (keep both sides' command lines).
 - Subagents have used `sed -i`/python on files despite AGENTS.md; remind them in each brief.
 ## Next steps
-- Ticket 04: the provider stores the copy's `writer` id, times out its calls (a hung call blocks sync in every tab), restores the session after reload or rejects, records the account, loads the SDK dynamically without getting the sign-in popup blocked. Check an open Restore file picker is not overwritten by sync.
-- Sync not yet checked: real devices, installed app, Safari, accessibility audit, wide layout of the Sync page.
+- Ticket 04 hand check: Google popup (installed Android app, Mac, Safari), reads/writes under `firestore.rules`, session after reload, two-device sync, Spark terms. Also unchecked: accessibility audit, wide layout of the Sync page.
+- `src/app/sync/firebase-sdk.ts` relies on private SDK members (`_shouldInitProactively`, `_initialize`): recheck on any Firebase upgrade.
 - Schema is v7; the next schema change is `version(8)`. A new table goes in BACKUP_TABLES and LATER_TABLES (`src/logbook/backup.ts`) plus a fixture row in `backup.test.ts`.
 - Open: ticket 08's a11y items (archive, 2026-11-30); ticket 16/17 decisions listed in the archive (2026-12-01) await the user's review.
 - Prototypes still on main; moving them to a throwaway branch is the user's call.
